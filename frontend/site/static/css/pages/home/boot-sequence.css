@@ -1,9 +1,16 @@
 /* 首页独立开机场景：资源汇聚、退场与首页镜头入场。 */
+html.is-booting,
+html.is-booting body{
+  overflow:hidden!important;
+}
 .site-boot-overlay.home-boot-sequence{
   /* 以短边计算，16:9 与超宽屏都能完整看见 12 片叶子。 */
   --home-boot-leaf-radius:min(42vmin, 520px);
   position:fixed!important;
   inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
   z-index:2147483000!important;
   display:grid!important;
   place-items:center!important;
@@ -18,6 +25,7 @@
   content:"";
   position:absolute;
   inset:0;
+  pointer-events:none;
   background:
     radial-gradient(circle at 50% 50%, rgba(255,222,220,.07), transparent 15%),
     radial-gradient(ellipse at 50% 50%, rgba(91,104,174,.05), transparent 42%);

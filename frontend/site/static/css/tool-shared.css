@@ -43,16 +43,6 @@ html.boot-frame-settling .container{
 }
 .tool-card h2{margin:0 0 8px;font-size:26px}
 .tool-card p{margin:0;color:var(--muted)}
-.tool-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.tool-tags span{
-  padding:5px 10px;
-  border-radius:999px;
-  background:rgba(234,246,255,.9);
-  color:var(--accent-2);
-  font-size:12.5px;
-  font-weight:700;
-}
-body.dark .tool-tags span{background:rgba(19,43,66,.86)}
 @media(max-width:620px){
   .tool-card{
     grid-template-columns:1fr;

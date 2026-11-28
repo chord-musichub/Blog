@@ -1,6 +1,6 @@
 {{ $class := default "" .class }}
-<a class="tool-card tool-link-card{{ with $class }} {{ . }}{{ end }}" href="{{ .href }}" data-tool-title="{{ .title }}" data-tool-description="{{ .desc }}" data-tool-node data-tool-side="{{ default "left" .side }}" data-tool-index="{{ default 0 .index }}"{{ with .id }} data-tool-id="{{ . }}"{{ end }}{{ with .keywords }} data-tool-keywords="{{ delimit . " " }}"{{ end }}>
-  <span class="tool-node-connector" aria-hidden="true"><i></i></span>
+<a class="tool-card tool-link-card{{ with $class }} {{ . }}{{ end }}" href="{{ .href }}" data-tool-title="{{ .title }}" data-tool-description="{{ .desc }}" data-tool-node data-tool-side="{{ default "left" .side }}" data-tool-index="{{ default 0 .index }}"{{ with .id }} data-tool-id="{{ . }}"{{ end }}{{ with .keywords }} data-tool-keywords="{{ delimit . " " }}"{{ end }}{{ with .tags }} data-tool-tags="{{ . | jsonify }}"{{ end }}>
+  <span class="tool-node-connector" aria-hidden="true"></span>
   <div class="tool-card-icon">
     {{ with .icon_url }}
       {{ $iconURL := partial "media-preview-url.html" (dict "url" . "size" 160) }}
@@ -16,9 +16,6 @@
   <div class="tool-card-copy">
     <h2 data-i18n-ui>{{ .title }}</h2>
     <p data-i18n-ui>{{ .desc }}</p>
-    <div class="tool-tags">
-      {{ range .tags }}<span data-i18n-ui>{{ . }}</span>{{ end }}
-    </div>
   </div>
   <span class="tool-card-arrow">{{ partial "ui-icon.html" "arrow-right" }}</span>
 </a>

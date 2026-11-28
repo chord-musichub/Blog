@@ -4,12 +4,9 @@
   {{ $isToolsSurface := hasPrefix .RelPermalink "/tools/" }}
   {{ $isAudioStudio := hasPrefix .RelPermalink "/tools/audio-visualizer/" }}
   {{ $isNoticeSurface := or (eq .Layout "site-notice") (eq .RelPermalink "/tags/site-notice/") }}
-  {{ $isSearchSurface := or .IsHome (eq .Section "posts") (eq .Section "friends") $isNoticeSurface (and $isToolsSurface (not $isAudioStudio)) }}
+  {{ $isSearchSurface := or .IsHome (eq .Section "posts") (eq .Section "friends") $isNoticeSurface (eq .RelPermalink "/tools/") }}
   <link rel="stylesheet" href="/css/foundation.css?v={{ $assetVersion }}">
   <link rel="stylesheet" href="/css/site.css?v={{ $assetVersion }}">
-  {{ if .IsHome }}
-  <link id="songline-home-runtime-style" rel="stylesheet" href="/css/site-runtime.css?v={{ $assetVersion }}">
-  {{ end }}
   <link rel="stylesheet" href="/css/site-modern.css?v={{ $assetVersion }}">
   {{ if $isSearchSurface }}
   <link id="songline-search-overrides-style" rel="stylesheet" href="/css/site-search-overrides.css?v={{ $assetVersion }}">
@@ -33,7 +30,6 @@
 <link id="songline-home-style" rel="stylesheet" href="/css/pages/home/scene.css?v={{ $assetVersion }}">
 <link id="songline-home-message-board-style" rel="stylesheet" href="/css/pages/home/message-board.css?v={{ $assetVersion }}">
 <link id="songline-home-night-style" rel="stylesheet" href="/css/pages/home/night-mode.css?v={{ $assetVersion }}">
-<link id="songline-home-boot-style" rel="stylesheet" href="/css/pages/home/boot-sequence.css?v={{ $assetVersion }}">
 {{ end }}
 {{ if eq .Layout "friends-list" }}
 <link id="songline-friends-galaxy-style" rel="stylesheet" href="/css/pages/friends/galaxy.css?v={{ $assetVersion }}">

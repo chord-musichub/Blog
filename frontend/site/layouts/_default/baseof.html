@@ -14,6 +14,9 @@
   {{ $cfg := .Site.Data.site }}
   {{ $siteTitle := default .Site.Title $cfg.site.title }}
   {{ $favicon := default $cfg.site.logo_icon $cfg.site.favicon }}
+  {{ if and $favicon (eq $favicon $cfg.site.logo_icon) }}
+    {{ $favicon = partial "media-preview-url.html" (dict "url" $favicon "size" 160) }}
+  {{ end }}
   {{ $isFriendsSurface := hasPrefix .RelPermalink "/friends/" }}
   {{ $isFixedFriendsScene := $isFriendsSurface }}
   {{ $isToolsSurface := hasPrefix .RelPermalink "/tools/" }}
@@ -66,25 +69,32 @@
   </style>
   <script>
     (function(){
-      try{
-        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var arrival = performance.getEntriesByType('navigation')[0];
-        var played = window.__songlineDocumentArrival || (arrival && arrival.type === 'reload') || sessionStorage.getItem('songline-home-boot-v21.4') === '1';
-        if(!reduced && !played){
-          document.documentElement.classList.add('is-boot-preparing');
-          document.documentElement.style.backgroundColor = '#000';
-          // v20.20.6：刷新兜底。若延迟启动脚本被缓存、中断，
-          // 或在创建遮罩前失败，不能让整个页面一直隐藏。
-          window.__songlineBootPrepFallback = window.setTimeout(function(){
-            try{
-              var root = document.documentElement;
-              var overlay = document.querySelector('.site-boot-overlay');
-              root.classList.remove('is-boot-preparing','is-booting','boot-frame-settling');
-              if(overlay && !overlay.classList.contains('is-opening')) overlay.classList.add('is-opening');
-            }catch(err){}
-          }, 4200);
+      var arrival = performance.getEntriesByType('navigation')[0];
+      if(window.__songlineDocumentArrival || (arrival && arrival.type === 'reload') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      try{ if(sessionStorage.getItem('songline-home-boot-v21.4') === '1') return; }catch(e){}
+
+      var root = document.documentElement;
+      var style = document.createElement('link');
+      style.rel = 'stylesheet';
+      style.href = '/css/pages/home/boot-sequence.css?v=' + {{ $assetVersion }};
+      var script = document.createElement('script');
+      script.src = '/js/pages/home/boot-sequence.js?v=' + {{ $assetVersion }};
+      root.classList.add('is-boot-preparing');
+      window.__songlineHomeBootAssets = new Promise(function(resolve){
+        var pending = 2;
+        function loaded(){ if(--pending === 0) resolve(true); }
+        function skip(){
+          clearTimeout(window.__songlineBootPrepFallback);
+          root.classList.remove('is-boot-preparing');
+          style.remove();
+          script.remove();
+          resolve(false);
         }
-      }catch(e){}
+        window.__songlineBootPrepFallback = window.setTimeout(skip, 4200);
+        style.onload = script.onload = loaded;
+        style.onerror = script.onerror = skip;
+        document.head.append(style, script);
+      });
     })();
   </script>
   {{ end }}

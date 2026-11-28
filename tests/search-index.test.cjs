@@ -13,7 +13,8 @@ function fixture(query=''){
  let empty;
  const list={querySelectorAll:selector=>selector==='.tools-strata'?layers:items,appendChild(node){empty=node;}};
  const document={querySelector:selector=>({'[data-tools-search]':input,'.modern-tools-grid':list,'[data-tools-search-count]':count})[selector]||null,querySelectorAll:()=>[],createElement:()=>({style:style()})};
- const window={location:{search:query}};
+ const window={location:{search:query},SonglineI18n:{english:value=>value==='手速 练习'?'Speed practice':value,setText:(node,value)=>{if(node)node.textContent=value;}}};
+ items[0].dataset.toolTags=JSON.stringify(['手速 练习']);
  const context={window,document,URLSearchParams};
  vm.runInNewContext(read('frontend/site/static/js/search-utils.js'),context);
  const utils=window.SonglineSearchUtils;
@@ -38,6 +39,13 @@ test('tool search builds text once and parses a query once per input, preserving
  assert.equal(f.count.textContent,'找到 1 / 3 个工具');
  f.search('不存在');assert.equal(f.empty.hidden,false);
  f.search('');assert.equal(f.empty.hidden,true);assert(f.layers.every(layer=>!layer.hidden));
+});
+test('hidden tool tags remain searchable in Chinese and English',()=>{
+ const f=fixture();
+ for(const query of ['手速 练习','speed practice']){
+  f.search(query);
+  assert.deepEqual(f.items.map(item=>item.hidden),[false,true,true]);
+ }
 });
 test('URL query, native clearing, Enter and repeated initialization retain existing behavior',()=>{
  const f=fixture('?q=markdown');assert.deepEqual(f.items.map(item=>item.hidden),[false,true,true]);

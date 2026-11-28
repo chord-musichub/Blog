@@ -160,7 +160,13 @@
 
 
   function initToolsSearch(){
-    bindManualSearch({input:'[data-tools-search]', button:'[data-tools-search-submit]', list:'.modern-tools-grid', item:'.tool-app-card, .tool-card', count:'[data-tools-search-count]', unit:'个工具', strata:true, live:true, feedbackText:'搜索工具中', text:function(item){ var i18n=window.SonglineI18n; return [item.dataset.toolKeywords,item.dataset.toolTitle,item.dataset.toolDescription,item.textContent,i18n && i18n.english(item.dataset.toolTitle),i18n && i18n.english(item.dataset.toolDescription)].filter(Boolean).join(' '); }});
+    bindManualSearch({input:'[data-tools-search]', button:'[data-tools-search-submit]', list:'.modern-tools-grid', item:'.tool-app-card, .tool-card', count:'[data-tools-search-count]', unit:'个工具', strata:true, live:true, feedbackText:'搜索工具中', text:function(item){
+      var i18n = window.SonglineI18n;
+      var tags = JSON.parse(item.dataset.toolTags || '[]');
+      var labels = [item.dataset.toolTitle, item.dataset.toolDescription].concat(tags).filter(Boolean);
+      var translations = i18n ? labels.map(i18n.english) : [];
+      return labels.concat(translations, item.dataset.toolKeywords, item.textContent).filter(Boolean).join(' ');
+    }});
   }
 
   function initAllSearch(root){

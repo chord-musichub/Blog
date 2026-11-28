@@ -79,6 +79,7 @@ async function fixture(browser,options={}){
   console.log('privacy cross-tab withdrawal PASS');await f.context.close();
   const first=await fixture(browser,{boot:true});await first.ready('/');
   await first.page.waitForFunction(()=>!document.documentElement.classList.contains('is-booting')&&!document.documentElement.classList.contains('is-boot-preparing'));
+  assert.equal(await first.page.evaluate(()=>sessionStorage.getItem('songline-home-boot-v21.4')),'1','The first visit completed the intro');
   await first.page.locator('[data-privacy-choice="necessary"]').click();await first.page.locator('#privacyPreferences').waitFor({state:'hidden'});
   await first.page.getByRole('button',{name:'隐私偏好',exact:true}).click();
   assert(await first.page.locator('#privacyPreferences').evaluate(el=>el.getAnimations().length>0),'Normal motion slides the drawer open');
@@ -89,6 +90,8 @@ async function fixture(browser,options={}){
   await first.page.locator('#privacyPreferences').waitFor({state:'hidden'});
   await first.page.evaluate(()=>{SonglinePrivacy.open();document.querySelector('[data-privacy-choice="necessary"]').click();SonglinePrivacy.open();});
   await first.page.waitForTimeout(350);assert(await first.page.locator('#privacyPreferences').isVisible(),'A cancelled close cannot hide the reopened drawer');
+  await first.page.reload();
+  assert.equal(await first.page.evaluate(()=>performance.getEntriesByType('resource').some(r=>/\/boot-sequence\.(?:css|js)(?:\?|$)/.test(r.name))),false,'Refresh skips the intro assets');
   assert.deepEqual(first.errors,[]);console.log('privacy first home boot PASS');await first.context.close();
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

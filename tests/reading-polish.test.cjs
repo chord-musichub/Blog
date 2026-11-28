@@ -20,14 +20,17 @@ test('shared reader builds a six-level escaped directory with unique anchors',()
  assert(toc.innerHTML.includes('<ul><li'),'Nested tree is shared with article CSS');
  window.SonglineReading.buildToc({querySelectorAll:()=>[]},toc);assert(!toc.innerHTML.includes('href='),'Empty content clears old links');
 });
-test('native refresh skips the home intro, but a first visit still uses it',()=>{
- function boot(type,reduced=false){
+test('the home intro starts only when its assets and preparation are current',async()=>{
+ async function boot(assets,{prepared=true,reduced=false}={}){
   const result={intro:0,entry:0};
-  const window={matchMedia:()=>({matches:reduced}),SonglineHomeBoot:{run(){result.intro++;}},SonglineResources:{enter(){result.entry++;}}};
-  vm.runInNewContext(read('frontend/site/static/js/page-transition.js'),{window,document:{readyState:'complete',body:{dataset:{pageKind:'home'}},documentElement:{classList:{remove(){}}}},sessionStorage:{getItem:()=>null},performance:{getEntriesByType:()=>[{type}]},clearTimeout(){}});
+  const window={__songlineHomeBootAssets:assets,matchMedia:()=>({matches:reduced}),SonglineHomeBoot:{run(){result.intro++;}},SonglineResources:{enter(){result.entry++;}}};
+  await vm.runInNewContext(read('frontend/site/static/js/page-transition.js').replace('else initialize();','else return initialize();'),{window,document:{readyState:'complete',documentElement:{classList:{contains:()=>prepared,remove(){}}}},clearTimeout(){}});
   return result;
  }
- assert.deepEqual(boot('reload'),{intro:0,entry:1});assert.deepEqual(boot('navigate'),{intro:1,entry:0});assert.deepEqual(boot('navigate',true),{intro:0,entry:1});
+ assert.deepEqual(await boot(undefined),{intro:0,entry:1});
+ assert.deepEqual(await boot(Promise.resolve(true)),{intro:1,entry:0});
+ for(const flag of [{prepared:false},{reduced:true}])assert.deepEqual(await boot(Promise.resolve(true),flag),{intro:0,entry:1});
+ assert.deepEqual(await boot(Promise.resolve(false)),{intro:0,entry:1});
 });
 test('preview uses the actual reader structure and has no old layout stylesheet',()=>{
  const template=read('frontend/site/layouts/tools/markdown-previewer.html');

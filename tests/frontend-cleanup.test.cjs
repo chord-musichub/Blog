@@ -8,14 +8,16 @@ test('retired scripts and the slider stylesheet have no delivery entry',()=>{
   for(const file of files){assert(!fs.existsSync(path.join(root,file)),file+' is removed');assert(!entry.includes(path.basename(file)),file+' has no template entry');}
   assert(fs.existsSync(path.join(root,'frontend/site/static/js/space-ribbons.js')),'Keep the active planetary-trail background');
 });
-test('boot foundation is home-only and navigation feedback stays in the existing cascade slot',()=>{
+test('boot assets are on demand and navigation feedback stays in the existing cascade slot',()=>{
   const styles=read('frontend/site/layouts/partials/assets/page-styles.html');
-  assert.match(styles,/{{ if \.IsHome }}\s*<link id="songline-home-runtime-style"[^>]*site-runtime\.css/);
+  const core=read('frontend/site/layouts/partials/assets/core-scripts.html');
+  assert(!styles.includes('boot-sequence.css'));
+  assert(!core.includes('boot-sequence.js'));
   assert(!styles.includes('navigation-motion.css'));
   const navigation=read('frontend/site/static/css/navigation.css');
   assert(navigation.indexOf('.header-icons .header-submit-link')>navigation.indexOf('has-desktop-fixed-nav'));
   assert(read('frontend/site/static/css/site-navigation-overrides.css').includes('.songline-site-map__region:focus-visible'));
-  assert(!read('frontend/site/static/css/site-runtime.css').includes('.boot-panel'),'Old split-door boot UI is not shipped');
+  assert(!fs.existsSync(path.join(root,'frontend/site/static/css/site-runtime.css')));
 });
 test('removed component families do not survive as positive CSS rules',()=>{
   const css=walk('frontend/site/static/css').filter(f=>f.endsWith('.css')).map(read).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');

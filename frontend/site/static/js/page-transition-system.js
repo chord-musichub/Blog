@@ -266,6 +266,15 @@
     var nextBody = doc.body;
     var nextScene = doc.getElementById('songline-scene-resources');
     if(nextBody){
+      // The audio studio hides the shared header. Load its logo on the first
+      // transition to a page that shows it, before preparing visible resources.
+      if(nextBody.dataset.pageScene !== 'audio'){
+        var logo = document.querySelector('.logo-icon[data-nav-logo-src]');
+        if(logo){
+          logo.src = logo.dataset.navLogoSrc;
+          logo.removeAttribute('data-nav-logo-src');
+        }
+      }
       var dark = document.body.classList.contains('dark');
       // Friends forces a local night scene. Resolve the destination preference
       // before applying its CSS, or the browser downloads an unused night/day

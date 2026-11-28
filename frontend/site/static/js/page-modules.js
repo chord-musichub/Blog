@@ -27,7 +27,7 @@
     // 注入归档页，尤其是在无刷新过场后造成列表样式被污染。
     var isArticleSurface = path.indexOf('/tools/markdown-previewer/') === 0 || !!query(root, '.markdown-body, [data-article-renderer="songline-markdown"]');
     var isToolsPage = path.indexOf('/tools/') === 0 || !!query(root, '.tools-grid, .tool-card, .md-tool-layout, [data-snake-game], [data-game-2048]');
-    var isSearchSurface = !isAudioStudio && (isToolsPage || path === '/' || path.indexOf('/posts/') === 0 || path.indexOf('/friends/') === 0 || !!query(root, '[data-content-archive], [data-search-submit], [data-tools-search], .home-friends-section'));
+    var isSearchSurface = !isAudioStudio && (path === '/tools/' || path === '/' || path.indexOf('/posts/') === 0 || path.indexOf('/friends/') === 0 || !!query(root, '[data-content-archive], [data-search-submit], [data-tools-search], .home-friends-section'));
     if(isArticleSurface){
       ensureStylesheet('songline-markdown-renderer-style', '/css/pages/content/markdown-renderer.css');
     }

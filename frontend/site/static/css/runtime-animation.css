@@ -27,13 +27,6 @@ html.songline-animation-resuming *::after{
 }
 
 
-/* v20.20.6：刷新异常兜底。boot JS 如果竞态失败，不能让页面永久隐藏。 */
-html:not(.is-booting).is-boot-preparing body > :not(.site-boot-overlay){
-  opacity:1 !important;
-  visibility:visible !important;
-}
-
-
 /* v20.20.6：统一旧动画逻辑后的相位恢复层。只软化，不再长时间隐藏。 */
 .songline-starstream-layer.is-starstream-soft-sync{
   opacity:.72!important;

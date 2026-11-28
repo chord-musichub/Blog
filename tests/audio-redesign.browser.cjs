@@ -106,6 +106,14 @@ async function trackSettings(p,width,theme,titleBefore){
    assert.equal(await p.locator('body').getAttribute('data-page-scene'),'audio');
    assert.equal(await p.locator('.av-source-panel h2').textContent(),'享受你的音乐');
    for(const selector of ['.modern-site-header','[data-site-map]','.site-bg-layer'])assert.equal(await p.locator(selector).isVisible(),false,'No site chrome: '+selector);
+   const logo=p.locator('.modern-site-header .logo-icon');
+   let deferredLogo;
+   if(await logo.count()){
+    deferredLogo=await logo.getAttribute('data-nav-logo-src');
+    assert(deferredLogo,'Cold entry preserves the logo source for in-document return');
+    assert.equal(await logo.getAttribute('src'),null,'Hidden header does not request its logo');
+   }
+   const documentStart=await p.evaluate(()=>performance.timeOrigin);
    assert.equal(await p.locator('.tool-detail-surface').count(),0);
    assert.equal(await p.locator('[data-av-linework]').getAttribute('aria-hidden'),'true');
    assert.equal(await p.locator('[data-av-linework]').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
@@ -286,6 +294,11 @@ async function trackSettings(p,width,theme,titleBefore){
    assert.equal(await p.locator('body').getAttribute('data-page-scene'),null,'Standalone marker is removed after return');
    assert.notEqual(await p.locator('.modern-site-header').evaluate(e=>getComputedStyle(e).display),'none','Site header shell is restored after return');
    assert(await p.locator('.modern-site-header .logo').isVisible(),'Site logo is restored after return (desktop HUD shell has zero height)');
+   assert.equal(await p.evaluate(()=>performance.timeOrigin),documentStart,'Return uses the same document');
+   if(deferredLogo){
+    assert.equal(await logo.getAttribute('src'),deferredLogo);
+    await p.waitForFunction(()=>document.querySelector('.modern-site-header .logo-icon').naturalWidth>0);
+   }
    assert(await p.locator('[data-site-map]').isVisible(),'Site map is restored after return');
    await p.evaluate(()=>SonglinePageTransition.navigateLink(location.origin+'/tools/audio-visualizer/'));
    await ready(p);

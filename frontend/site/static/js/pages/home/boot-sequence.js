@@ -11,7 +11,7 @@
     logoDeparture:300,
     revealStart:520,
     revealFinish:1100,
-    logoFallback:'/uploads/admin/logo/main_logo.png'
+    logoFallback:'/uploads/admin/logo/main_logo.png?preview=160'
   });
   var root = document.documentElement;
   var active = false;
@@ -38,7 +38,7 @@
 
   function createOverlay(count){
     var logo = document.querySelector('.logo-icon');
-    var logoSrc = logo && logo.currentSrc ? logo.currentSrc : CONFIG.logoFallback;
+    var logoSrc = (logo && (logo.currentSrc || logo.src)) || CONFIG.logoFallback;
     var overlay = document.createElement('div');
     overlay.className = 'site-boot-overlay home-boot-sequence';
     overlay.setAttribute('aria-hidden', 'true');
@@ -50,8 +50,9 @@
     overlay.innerHTML = [
       '<div class="home-boot-petal-field">', petals.join(''), '</div>',
       '<i class="home-boot-flare"></i>',
-      '<div class="home-boot-core"><img class="home-boot-logo" src="', logoSrc, '" alt=""></div>'
+      '<div class="home-boot-core"><img class="home-boot-logo" alt=""></div>'
     ].join('');
+    overlay.querySelector('.home-boot-logo').src = logoSrc;
     document.documentElement.appendChild(overlay);
     return overlay;
   }
