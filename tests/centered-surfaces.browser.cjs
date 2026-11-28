@@ -30,7 +30,7 @@ async function completeScene(p,theme){
   assert(scene.bottom>=scene.viewport-1,'Body texture covers the bottom of the document: '+JSON.stringify(scene));
   assert(scene.height>=scene.scroll-1,'Panel margins cannot extend below the body background');
   assert.equal(scene.repeat,'no-repeat, no-repeat, repeat-y');
-  assert(scene.image.includes(theme==='dark'?'under-ground-black.png':'under-ground.png'));
+  assert(scene.image.includes(theme==='dark'?'under-ground-black.webp':'under-ground.webp'));
   assert.equal(scene.root,theme==='dark'?'rgb(19, 9, 6)':'rgb(37, 18, 8)');
   await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
 }

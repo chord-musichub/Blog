@@ -27,7 +27,12 @@
         var date = card.querySelector('time');
         date.dateTime = item.date; date.textContent = item.displayDate;
         var image = card.querySelector('img');
-        image.src = item.cover;
+        if(index === 0){
+          if(image.getAttribute('src') !== item.cover) image.src = item.cover;
+        }else{
+          if(image.dataset.homeCoverSrc !== item.cover) image.removeAttribute('src');
+          image.dataset.homeCoverSrc = item.cover;
+        }
       });
     }catch(error){ console.warn('[recommendations] using server selection', error); }
     var cards = Array.prototype.slice.call(panel.querySelectorAll('[data-home-recommendation-card]'));
@@ -92,6 +97,7 @@
       if(next === current || next < 0 || next >= cards.length) return;
       var request = ++switchRequest;
       var img = cards[next].querySelector('img');
+      if(img && img.dataset.homeCoverSrc && !img.getAttribute('src')) img.src = img.dataset.homeCoverSrc;
       if(img && window.SonglineResources){
         var result = await window.SonglineResources.image(img);
         if(result && result.failed) return;
@@ -108,7 +114,11 @@
         window.cancelAnimationFrame(directFrame);
         directFrame = window.requestAnimationFrame(function(){ directFrame = 0; panel.classList.remove('is-direct-switch'); });
       }
-      leavingTimer = window.setTimeout(function(){ previous.classList.remove('is-leaving'); }, reduced ? 120 : 680);
+      leavingTimer = window.setTimeout(function(){
+        leavingTimer = 0;
+        // A rapid switch may leave more than one card finishing its fade.
+        cards.forEach(function(card){ card.classList.remove('is-leaving'); });
+      }, reduced ? 120 : 680);
     }
 
     function pause(){

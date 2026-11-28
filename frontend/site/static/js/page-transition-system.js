@@ -339,7 +339,8 @@
     });
     await Promise.all(pending);
     window.dispatchEvent(new CustomEvent('songline:page-swap', {detail:{root:scope, modulesManaged:true}}));
-    if(window.SonglinePageModules) await window.SonglinePageModules.ready(scope);
+    var modules = window.SonglinePageModules;
+    if(modules) await (modules.readyForReveal || modules.ready)(scope);
   }
 
   function setEnterState(main, direction){

@@ -116,20 +116,9 @@ func (app *App) uploadMediaFile(w http.ResponseWriter, r *http.Request, media me
 		app.renderMediaLibrary(w, r, media, map[string]any{"Error": "只允许上传图片、视频（mp4/webm/mov）、音频、pdf、zip、txt、md"})
 		return
 	}
-	categoryDir, category, err := mediaDirectoryForCategory(media, r.FormValue("category"))
+	categoryDir, category, name, err := mediaUploadDestination(media, header.Filename, r.FormValue("filename"), r.FormValue("category"))
 	if err != nil {
-		app.renderMediaLibrary(w, r, media, map[string]any{"Error": "上传失败：无法创建素材分类"})
-		return
-	}
-	name := safeUploadName(strings.TrimSpace(r.FormValue("filename")))
-	if name == "" {
-		name = uniqueUploadName(categoryDir, safeUploadName(header.Filename))
-	}
-	if filepath.Ext(name) == "" {
-		name += ext
-	}
-	if strings.ToLower(filepath.Ext(name)) != ext {
-		app.renderMediaLibrary(w, r, media, map[string]any{"Error": "上传失败：自定义文件名扩展名需要和原文件一致"})
+		app.renderMediaLibrary(w, r, media, map[string]any{"Error": err.Error()})
 		return
 	}
 
@@ -153,6 +142,29 @@ func (app *App) uploadMediaFile(w http.ResponseWriter, r *http.Request, media me
 		log.Printf("hugo build after media upload error: %v", err)
 	}
 	app.redirect(w, r, mediaLibraryURL(media, "已上传："+userMediaPublicPath(media.owner, filepath.Join(category, name))), http.StatusSeeOther)
+}
+
+func mediaUploadDestination(media mediaLibraryContext, original, customName, category string) (string, string, string, error) {
+	dir, category, err := mediaDirectoryForCategory(media, category)
+	if err != nil {
+		return "", "", "", errors.New("上传失败：无法创建素材分类")
+	}
+	ext := strings.ToLower(filepath.Ext(original))
+	name := safeUploadName(customName)
+	if name == "" {
+		name = safeUploadName(original)
+		if name == "" {
+			name = "media" + ext
+		}
+		name = uniqueUploadName(dir, name)
+	}
+	if filepath.Ext(name) == "" {
+		name += ext
+	}
+	if strings.ToLower(filepath.Ext(name)) != ext {
+		return "", "", "", errors.New("上传失败：自定义文件名扩展名需要和原文件一致")
+	}
+	return dir, category, name, nil
 }
 
 // saveCoverUpload is the lightweight editor-side upload path. Unlike a general
@@ -203,7 +215,7 @@ func (app *App) saveCoverUpload(w http.ResponseWriter, r *http.Request, media me
 	}
 	n, copyErr := io.Copy(out, io.LimitReader(file, maxBytes+1))
 	closeErr := out.Close()
-	if copyErr != nil || closeErr != nil || n > maxBytes {
+	if copyErr != nil || closeErr != nil || n > maxBytes || r.Context().Err() != nil {
 		_ = os.Remove(outputPath)
 		writeError(http.StatusBadRequest, "封面保存失败或超过大小限制")
 		return

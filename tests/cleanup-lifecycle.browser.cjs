@@ -63,6 +63,14 @@ async function navigate(page,route){await page.evaluate(route=>SonglinePageTrans
    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
    const indicators=await page.locator('[data-home-recommend-indicator]').count();
    if(indicators>1){await page.locator('[data-home-recommend-indicator]').nth(1).evaluate(e=>e.click());await page.waitForFunction(()=>document.querySelectorAll('[data-home-recommendation-card]')[1].classList.contains('is-active'));}
+   if(mode==='after'&&indicators>2){
+    await page.locator('[data-home-recommend-indicator]').nth(2).evaluate(e=>e.click());
+    await page.waitForFunction(()=>{
+     const cards=[...document.querySelectorAll('[data-home-recommendation-card]')];
+     return cards[2].classList.contains('is-active')&&cards.every(card=>!card.classList.contains('is-leaving'));
+    });
+    assert(await page.locator('[data-home-recommendation-card]').first().evaluate(card=>getComputedStyle(card).visibility==='hidden'));
+   }
    assert(beforeCache);
    if(mode==='after'){assert.equal(codeListeners,0);assert.equal(feedbackTimers,0);assert.equal(lateFeedbackTimers,0);assert.equal(scrollQueries,0);assert(survivesCache);}
    assert.deepEqual(errors,[]);const stats={mode,width,codeListeners,feedbackTimers,lateFeedbackTimers,scrollQueries,survivesCache};results.push(stats);console.log('PASS',JSON.stringify(stats));await context.close();

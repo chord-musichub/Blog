@@ -13,7 +13,7 @@
   <section class="card workspace-section">
     <h2 data-i18n-ui>添加素材</h2>
     <form method="post" action="{{.MediaURL}}" enctype="multipart/form-data" class="media-upload-form">
-      <input type="file" name="media" accept=".jpg,.jpeg,.png,.webp,.svg,.gif,.ico,.pdf,.zip,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.mov,.txt,.md,.markdown,image/*,application/pdf,audio/*,video/mp4,video/webm,video/quicktime">
+      <input type="file" name="media" required accept=".jpg,.jpeg,.png,.webp,.svg,.gif,.ico,.pdf,.zip,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.mov,.txt,.md,.markdown,image/*,application/pdf,audio/*,video/mp4,video/webm,video/quicktime">
       <label class="media-name-field"><span class="i18n-copy" data-i18n-ui>文件名（选填）
         </span><input name="filename" placeholder="留空使用原文件名" data-i18n-attrs="placeholder">
       </label>
@@ -22,7 +22,13 @@
           {{range .Categories}}<option data-i18n-ui value="{{.Key}}">{{.Label}}</option>{{end}}
         </select>
       </label>
-      <button><span class="btn-ico" aria-hidden="true">⇧</span><span class="btn-text" data-i18n-ui>上传素材</span></button>
+      <button type="submit"><span class="btn-ico" aria-hidden="true">⇧</span><span class="btn-text" data-i18n-ui>上传素材</span></button>
+      <div class="media-upload-status" data-upload-status hidden>
+        <progress max="100" value="0" aria-label="上传进度" data-i18n-attrs="aria-label"></progress>
+        <output class="meta" aria-live="off" data-upload-percent>0%</output>
+        <span class="meta" role="status" data-upload-message></span>
+        <button class="btn small secondary" type="button" data-upload-cancel data-i18n-ui>取消上传</button>
+      </div>
     </form>
   </section>
 
@@ -83,6 +89,7 @@
   </section>
 </main>
 {{template "media-crop-dialog" .}}
+<script src="/static/media-upload.js?v=1"></script>
 <script src="/static/cover-cropper.js?v=21.0.1"></script>
 </body>
 </html>

@@ -27,15 +27,18 @@ async function fixture(browser,build,width){
   let hidden=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
   window.homeAuditHidden=value=>{hidden=value;document.dispatchEvent(new Event('visibilitychange'));};
  });
- const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const page=await context.newPage(),errors=[],metadataRequests=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('request',request=>{if(new URL(request.url()).pathname==='/js/tools/audio-metadata.js')metadataRequests.push(request.url());});
  await page.goto(base+'/');await page.evaluate(()=>SonglinePageModules.ready(document));
- return {context,page,errors};
+ return {context,page,errors,metadataRequests};
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:'msedge',args:['--mute-audio']});
  try{
   for(const width of [1440,390])for(const [mode,build] of Object.entries(builds)){
-   const {context,page,errors}=await fixture(browser,build,width);
+   const {context,page,errors,metadataRequests}=await fixture(browser,build,width);
+   if(mode==='after')assert.equal(metadataRequests.length,0,'Opening the homepage does not need the audio parser');
    await page.locator('[data-home-music-folder]').evaluate(input=>{
     const wav=new Uint8Array(44+8000*2*60),view=new DataView(wav.buffer),text=(offset,value)=>[...value].forEach((c,i)=>wav[offset+i]=c.charCodeAt(0));
     text(0,'RIFF');view.setUint32(4,wav.length-8,true);text(8,'WAVEfmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,8000,true);view.setUint32(28,16000,true);view.setUint16(32,2,true);view.setUint16(34,16,true);text(36,'data');view.setUint32(40,wav.length-44,true);
@@ -44,6 +47,8 @@ async function fixture(browser,build,width){
    });
    await page.waitForFunction(()=>document.querySelector('[data-home-music-playlist-list]').children.length===30);
    await page.waitForFunction(()=>document.querySelector('[data-home-music-audio]').readyState>=2);
+   await page.waitForFunction(()=>typeof window.SonglineAudioMetadata?.read==='function');
+   assert.equal(metadataRequests.length,1);
    await page.locator('[data-home-music-list-toggle]').click();
    await page.evaluate(()=>{homeAudit.rows=[...document.querySelector('[data-home-music-playlist-list]').children];homeAudit.replacements=0;homeAudit.observer=new MutationObserver(entries=>homeAudit.replacements+=entries.length);homeAudit.observer.observe(document.querySelector('[data-home-music-playlist-list]'),{childList:true});});
    for(const index of [1,3,17,0]){

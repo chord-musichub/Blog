@@ -28,6 +28,27 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><re
     assert.equal(await page.evaluate(()=>SonglineResources.lastReport.timedOut),false);
     console.log('PASS visible images block until decoded; offscreen lazy images do not block');
 
+    let releaseIcon;
+    const iconGate = new Promise(resolve=>releaseIcon=resolve);
+    await page.route('https://loading.test/icon.svg',async route=>{
+      await iconGate;
+      await route.fulfill({contentType:'image/svg+xml',body:svg});
+    });
+    await page.evaluate(()=>{
+      const icon=document.createElement('img');
+      icon.id='deferred-icon';icon.width=36;icon.height=36;
+      icon.dataset.imageSrc='https://loading.test/icon.svg';
+      document.body.prepend(icon);
+      SonglineResources.observe(document);
+    });
+    await page.waitForFunction(()=>document.querySelector('#deferred-icon').getAttribute('src'));
+    const iconReport=await page.evaluate(()=>SonglineResources.prepare(document,{modules:false,timeout:200}));
+    assert.equal(iconReport.timedOut,false,'A deferred icon must not hold up the curtain after src is assigned');
+    assert.equal(await page.locator('#deferred-icon').getAttribute('data-image-state'),'pending');
+    releaseIcon();
+    await page.waitForFunction(()=>document.querySelector('#deferred-icon').dataset.imageState==='ready');
+    console.log('PASS deferred icon completes independently of reveal');
+
     await page.route('https://loading.test/fail.svg', route=>route.abort());
     await page.evaluate(()=>{const img=new Image(); img.id='bad';img.src='https://loading.test/fail.svg';img.width=120;img.height=80;document.body.append(img);});
     await page.evaluate(()=>SonglineResources.prepare(document,{modules:false}));

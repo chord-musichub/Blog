@@ -33,7 +33,8 @@
   function sceneEnabled(){
     if(!document.body || motionQuery && motionQuery.matches) return false;
     var page = document.body.dataset;
-    return page.pageKind !== 'home' && page.pageSection !== 'posts' && page.pageLayout !== 'tools' && page.pageLayout !== 'site-notice';
+    return page.pageKind !== 'home' && page.pageSection !== 'posts' && page.pageSection !== 'tools' &&
+      page.pageScene !== 'tools' && page.pageScene !== 'audio' && page.pageLayout !== 'tools' && page.pageLayout !== 'site-notice';
   }
 
   function releaseLayer(){

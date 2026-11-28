@@ -13,7 +13,7 @@ body:is([data-page-scene="tools"],[data-page-section="tools"]){
   min-height:100dvh;
   color:#fff0d4;
   background-color:#251208!important;
-background-image:linear-gradient(180deg,rgba(52,21,4,.06),rgba(25,9,2,.46) 100%),url('/uploads/admin/background/under-ground.png'),url('/uploads/admin/background/tools-underground-soil-light-v1.png')!important;
+background-image:linear-gradient(180deg,rgba(52,21,4,.06),rgba(25,9,2,.46) 100%),url('/uploads/admin/background/under-ground.webp'),url('/uploads/admin/background/tools-underground-soil-light-v1.webp')!important;
   background-repeat:no-repeat,no-repeat,repeat-y!important;
   background-position:center top,center top,center 190px!important;
   background-size:100% auto,100% auto,100% auto!important;
@@ -21,7 +21,7 @@ background-image:linear-gradient(180deg,rgba(52,21,4,.06),rgba(25,9,2,.46) 100%)
 
 body.dark:is([data-page-scene="tools"],[data-page-section="tools"]){
   background-color:#130906!important;
-background-image:linear-gradient(180deg,rgba(4,7,16,.14),rgba(8,3,2,.60) 100%),url('/uploads/admin/background/under-ground-black.png'),url('/uploads/admin/background/tools-underground-soil-dark-v1.png')!important;
+background-image:linear-gradient(180deg,rgba(4,7,16,.14),rgba(8,3,2,.60) 100%),url('/uploads/admin/background/under-ground-black.webp'),url('/uploads/admin/background/tools-underground-soil-dark-v1.webp')!important;
 }
 
 body[data-page-section="tools"]::before,

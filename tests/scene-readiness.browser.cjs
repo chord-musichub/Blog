@@ -34,7 +34,7 @@ async function fixture(browser,{mode='after',width=390,theme='dark',boot=false,r
   if(u.pathname.startsWith('/api/'))return route.fulfill({json:u.pathname==='/api/views'?{views:83}:{items:[],messages:[]}});
   if(u.pathname.startsWith('/uploads/admin/background/')){
    if(slow)await gate;
-   return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static',decodeURIComponent(u.pathname))),contentType:'image/png'});
+   return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static',decodeURIComponent(u.pathname))),contentType:u.pathname.endsWith('.webp')?'image/webp':'image/png'});
   }
   if(u.pathname.startsWith('/uploads/'))return route.fulfill({body:svg,contentType:'image/svg+xml'});
   if(mode==='before'&&['/static/resource-readiness.js','/static/document-transition.js'].includes(u.pathname)){
@@ -81,9 +81,8 @@ async function syntheticCases(browser){
  const context=await browser.newContext(),page=await context.newPage();
  let releaseA,releaseB,releaseLate,fail=true;
  const gateA=new Promise(resolve=>releaseA=resolve),gateB=new Promise(resolve=>releaseB=resolve),gateLate=new Promise(resolve=>releaseLate=resolve);
- const calls=[];
  await page.route('https://scene-delay.test/**',async route=>{
-  const url=route.request().url();calls.push(url);
+  const url=route.request().url();
   if(url.endsWith('/a.svg'))await gateA;
   if(url.endsWith('/b.svg'))await gateB;
   if(url.endsWith('/late.svg'))await gateLate;
@@ -91,6 +90,15 @@ async function syntheticCases(browser){
   return route.fulfill({body:svg,contentType:'image/svg+xml'});
  });
  await page.setContent('<style>body{min-height:100vh;background-image:url(https://scene-delay.test/a.svg)}</style>',{waitUntil:'domcontentloaded'});
+ await page.evaluate(()=>{
+  const decode=HTMLImageElement.prototype.decode;
+  window.sceneDecodeCounts=new Map();
+  HTMLImageElement.prototype.decode=function(){
+   const url=this.src;
+   sceneDecodeCounts.set(url,(sceneDecodeCounts.get(url)||0)+1);
+   return decode.call(this);
+  };
+ });
  await page.addScriptTag({content:fs.readFileSync(path.join(repo,'frontend/shared/js/resource-readiness.js'),'utf8')});
  let result=await page.evaluate(()=>SonglineResources.scene({timeout:40}));
  assert.equal(result.sceneReady,false);assert.equal(result.scenePending,1);assert.equal(result.sceneTimedOut,true);
@@ -104,8 +112,11 @@ async function syntheticCases(browser){
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.sceneState),'pending','Old scene completion cannot mark the new scene ready');
  releaseB();await page.waitForFunction(()=>document.documentElement.dataset.sceneState==='ready');
  assert(!await page.getByRole('status').isVisible(),'Late decoded scene clears pending notice');
- await page.evaluate(()=>{document.body.style.backgroundImage='url(https://scene-delay.test/a.svg)';return SonglineResources.scene();});
- assert.equal(calls.filter(url=>url.endsWith('/a.svg')).length,1,'Shared background warm-up survives navigation and is reused');
+ const restored=await page.evaluate(()=>{document.body.style.backgroundImage='url(https://scene-delay.test/a.svg)';return SonglineResources.scene();});
+ assert.equal(restored.sceneReady,true);
+ // Routing disables the browser HTTP cache, so CSS may request the image
+ // again. The readiness layer should still reuse its finished decode.
+ assert.equal(await page.evaluate(()=>sceneDecodeCounts.get('https://scene-delay.test/a.svg')),1,'Shared background warm-up survives navigation and is reused');
  await page.evaluate(()=>{document.body.style.backgroundImage='url(https://scene-delay.test/error.svg)';return SonglineResources.scene();});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.sceneState),'error');
  assert(await page.getByRole('button',{name:'重试',exact:true}).isVisible());
@@ -198,13 +209,13 @@ async function syntheticCases(browser){
     await f.page.mouse.move(0,0);
     const start=Date.now();await f.page.evaluate(route=>SonglinePageTransition.navigateLink(route),route);await ready(f.page,route);await assertScene(f.page);
     assert.equal(await f.page.locator('[data-site-map]').count(),1);
-    if(route==='/')assert(!f.requests.includes('/uploads/admin/background/qiandai-background-black.png'),'Leaving friends restores the target theme before requesting its background');
+    if(route==='/')assert(!f.requests.includes('/uploads/admin/background/qiandai-background-black.webp'),'Leaving friends restores the target theme before requesting its background');
     if(cycle)assert(Date.now()-start<2200,'Warm navigation should not gain a fixed scene delay');
    }
    // Block only the next theme's home image, not the already loaded night sky.
    await f.page.evaluate(()=>SonglinePageTransition.navigateLink('/'));
    let releaseTheme;const themeGate=new Promise(resolve=>releaseTheme=resolve);
-   await f.page.route('**/qiandai-background-black.png',async route=>{await themeGate;return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static/uploads/admin/background/qiandai-background-black.png')),contentType:'image/png'});});
+   await f.page.route('**/qiandai-background-black.webp',async route=>{await themeGate;return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static/uploads/admin/background/qiandai-background-black.webp')),contentType:'image/webp'});});
    await f.page.locator('[data-theme-toggle]').click();await f.page.waitForTimeout(1500);
    assert(await f.page.locator('.songline-theme-transition').count());
    assert(!await f.page.locator('.songline-theme-transition').evaluate(node=>node.classList.contains('is-leaving')),'Theme curtain cannot leave on the old fixed timer');

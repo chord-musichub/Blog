@@ -69,6 +69,11 @@ func (app *App) renderMediaLibrary(w http.ResponseWriter, r *http.Request, media
 func (app *App) handleMediaLibrary(w http.ResponseWriter, r *http.Request) {
 	user, _ := app.currentUser(r)
 	media := app.mediaLibraryForRequest(user, r)
+	switch r.URL.Query().Get("action") {
+	case "upload-start", "upload-content", "upload-confirm", "upload-cancel":
+		app.handlePendingMediaUpload(w, r, media)
+		return
+	}
 	if err := os.MkdirAll(media.dir, 0755); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

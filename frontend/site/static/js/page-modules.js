@@ -8,6 +8,7 @@
   }catch(e){}
   var loaded = Object.create(null);
   var loading = Object.create(null);
+  var pageGeneration = 0;
 
   function ensureStylesheet(id, href){
     if(document.getElementById(id)) return;
@@ -139,13 +140,15 @@
       test:function(){
         // 行星轨迹仍是现用背景；仅在可见场景且未要求减少动画时加载。
         var page = document.body.dataset;
-        return page.pageKind !== 'home' && page.pageSection !== 'posts' && page.pageScene !== 'audio' && page.pageLayout !== 'tools' && page.pageLayout !== 'site-notice' &&
+        return page.pageKind !== 'home' && page.pageSection !== 'posts' && page.pageSection !== 'tools' &&
+          page.pageScene !== 'tools' && page.pageScene !== 'audio' && page.pageLayout !== 'tools' && page.pageLayout !== 'site-notice' &&
           !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       },
       init:function(){ if(window.SonglineInitSpaceRibbons) window.SonglineInitSpaceRibbons(); }
     },
     {
       key:'views',
+      blocksReveal:false,
       src:'/js/views.js?v=' + VERSION,
       test:function(root){
         return !!query(root, '.real-views[data-view-path]');
@@ -186,6 +189,7 @@
     },
     {
       key:'article-comments',
+      blocksReveal:false,
       src:'/js/pages/content/article-comments.js?v=' + VERSION,
       test:function(root){ return !!query(root, '[data-article-comments]'); },
       init:function(root){ window.SonglineInitArticleComments(root || document); }
@@ -322,7 +326,7 @@
       key:'audio-metadata',
       src:'/js/tools/audio-metadata.js?v=' + VERSION,
       test:function(root){
-        return !!query(root, '[data-audio-visualizer], .audio-visualizer-page, .av-canvas, [data-home-music]');
+        return !!query(root, '[data-audio-visualizer], .audio-visualizer-page, .av-canvas');
       },
       init:function(){}
     },
@@ -431,41 +435,42 @@
     'search':['search-utils'], 'markdown-previewer':['markdown-renderer','article-reading','article-toc-controls'],
     'snake':['snake-leaderboard','snake-renderer'],
     '2048':['2048-engine','2048-renderer','2048-leaderboard','2048-audio'],
-    'home-music':['audio-metadata'], 'audio-visualizer':['audio-metadata','audio-visualizer-renderer']
+    'audio-visualizer':['audio-metadata','audio-visualizer-renderer']
   };
   function isReady(mod){ return !!window[exports[mod.key]]; }
-  function initCurrent(mod, root){
+  function initCurrent(mod, root, generation){
     root = root || document;
-    if(root !== document && root.isConnected === false) return;
+    if(generation !== pageGeneration || (root !== document && root.isConnected === false)) return;
     mod.init(root);
   }
   function loadScript(mod, root, scanLoads){
     if(scanLoads && scanLoads.has(mod.key)) return scanLoads.get(mod.key);
+    var generation = pageGeneration;
     var deps = dependencies[mod.key] || [];
     var task = Promise.all(deps.map(function(key){
       return loadScript(moduleByKey[key], root, scanLoads);
-    })).then(function(){ return loadScriptFile(mod, root); });
+    })).then(function(){ return loadScriptFile(mod, root, generation); });
     if(scanLoads) scanLoads.set(mod.key, task);
     return task;
   }
-  function loadScriptFile(mod, root){
+  function loadScriptFile(mod, root, generation){
+    if(generation !== pageGeneration) return Promise.resolve();
     if(loaded[mod.key]){
-      initCurrent(mod, root);
+      initCurrent(mod, root, generation);
       return Promise.resolve();
     }
-    if(loading[mod.key]) return loading[mod.key].then(function(){ initCurrent(mod, root); });
+    if(loading[mod.key]) return loading[mod.key].then(function(){ initCurrent(mod, root, generation); });
 
     if(isReady(mod)){
       loaded[mod.key] = true;
-      initCurrent(mod, root);
+      initCurrent(mod, root, generation);
       return Promise.resolve();
     }
 
     loading[mod.key] = new Promise(function(resolve, reject){
     var script = document.createElement('script');
-    // 站内换页时，存在依赖关系的工具脚本也要按插入顺序执行。
-    script.async = false;
-    script.defer = true;
+    // Independent enhancements must not delay later ordered scripts.
+    script.async = mod.blocksReveal === false;
     script.src = mod.src;
     script.dataset.pageScript = mod.key;
     script.dataset.loadedBy = 'page-modules';
@@ -473,7 +478,7 @@
       loading[mod.key] = false;
       try{
         if(!isReady(mod)) throw new Error('Module API missing: ' + mod.key);
-        initCurrent(mod, root);
+        initCurrent(mod, root, generation);
         loaded[mod.key] = true;
         resolve();
       }
@@ -510,17 +515,19 @@
     scanTimer = 0; scanType = '';
   }
 
-  function scanNow(root){
+  function scanNow(root, revealOnly){
     root = root || pendingRoot || document;
     if(pendingRoot && pendingRoot !== root) root = document;
     cancelScheduledScan();
     pendingRoot = null;
     if(root !== document && root.isConnected === false) return Promise.resolve();
-    if(activeScans.has(root)) return activeScans.get(root);
+    var result = revealOnly ? 'essential' : 'all';
+    if(activeScans.has(root)) return activeScans.get(root)[result];
     var now = Date.now();
     if(window.SonglinePageModules) window.SonglinePageModules.lastScanAt = now;
+    var generation = pageGeneration;
     var task = Promise.resolve().then(function(){
-      if(root !== document && root.isConnected === false) return;
+      if(generation !== pageGeneration || (root !== document && root.isConnected === false)) return {essentials:[], all:[]};
       // Share DOM feature queries only during this synchronous selection pass.
       // Never retain answers across initialization, navigation or injected Markdown.
       var previousQueries = scanQueries, previousRoot = scanQueryRoot, selected;
@@ -532,11 +539,25 @@
         scanQueries = previousQueries; scanQueryRoot = previousRoot;
       }
       var scanLoads = new Map();
-      return Promise.all(selected.map(function(mod){ return loadScript(mod, root, scanLoads); }));
+      var essentials = [];
+      var all = selected.map(function(mod){
+        var pending = loadScript(mod, root, scanLoads);
+        if(mod.blocksReveal !== false) essentials.push(pending);
+        return pending;
+      });
+      return {essentials:essentials, all:all};
     });
-    activeScans.set(root, task);
-    task.then(function(){ activeScans.delete(root); }, function(){ activeScans.delete(root); });
-    return task;
+    var scan = {
+      essential:task.then(function(tasks){ return Promise.all(tasks.essentials); }),
+      all:task.then(function(tasks){ return Promise.all(tasks.all); })
+    };
+    function done(){
+      if(activeScans.get(root) === scan) activeScans.delete(root);
+    }
+    scan.essential.catch(function(){});
+    scan.all.then(done, done);
+    activeScans.set(root, scan);
+    return scan[result];
   }
 
   function scan(root){
@@ -566,6 +587,10 @@
   window.SonglinePageModules = {
     scan: scan,
     ready: scanNow,
+    readyForReveal:function(root){ return scanNow(root, true); },
+    loadAudioMetadata:function(){
+      return loadScript(moduleByKey['audio-metadata'], document).then(function(){ return window.SonglineAudioMetadata; });
+    },
     loaded: loaded,
     assetVersion: VERSION,
     lastScanAt: 0
@@ -579,7 +604,12 @@
   }
 
   window.addEventListener('pageshow', function(event){ if(event.persisted) scan(document); });
-  window.addEventListener('songline:page-transition-start', function(){ cancelScheduledScan(); pendingRoot = null; });
+  window.addEventListener('songline:page-transition-start', function(){
+    pageGeneration++;
+    activeScans = new WeakMap();
+    cancelScheduledScan();
+    pendingRoot = null;
+  });
   window.addEventListener('songline:page-swap', function(event){
     var root = event.detail && event.detail.root ? event.detail.root : document;
     if(!(event.detail && event.detail.modulesManaged)) scan(root);

@@ -4,7 +4,7 @@ body[data-page-kind="home"]{
   background:#f3c3ad!important;
 }
 body[data-page-kind="home"] .site-bg-layer{
-  --site-bg-image:url('/uploads/admin/background/qiandai_background.png')!important;
+  --site-bg-image:url('/uploads/admin/background/qiandai_background.webp')!important;
   --site-bg-height:100svh!important;
   --site-bg-blur:0px!important;
   --site-bg-opacity:1!important;
@@ -609,6 +609,7 @@ body[data-page-kind="home"] .songline-home-system{
   transform:translate3d(16px, 0, 0) scale(1.014);
   transition:opacity .56s ease, transform .62s cubic-bezier(.24,.72,.24,1);
 }
+.songline-terminal-feature-card:not(.is-active,.is-leaving){ visibility:hidden; }
 .songline-terminal-feature-card.is-active{ z-index:2; opacity:1; pointer-events:auto; transform:translate3d(0, 0, 0) scale(1); }
 .songline-terminal-feature-card.is-leaving{ z-index:1; opacity:0; transform:translate3d(-15px, 0, 0) scale(.992); }
 [data-home-recommendations].is-direct-switch .songline-terminal-feature-card.is-active{

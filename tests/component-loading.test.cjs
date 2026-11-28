@@ -13,10 +13,10 @@ function modulesFor(dataset,reduced=false){
  return window.testModules;
 }
 test('planetary trails remain lazy-loaded in visible scenes and respect reduced motion',()=>{
- for(const dataset of [{pageKind:'home'},{pageSection:'posts'},{pageLayout:'tools'},{pageSection:'tags',pageLayout:'site-notice'}]){
+ for(const dataset of [{pageKind:'home'},{pageSection:'posts'},{pageLayout:'tools'},{pageSection:'tools',pageLayout:'random-number'},{pageScene:'tools'},{pageScene:'audio'},{pageSection:'tags',pageLayout:'site-notice'}]){
   assert.equal(modulesFor(dataset).find(m=>m.key==='space-ribbons').test(),false);
  }
- for(const dataset of [{pageLayout:'friends-list'},{pageLayout:'memories'},{pageLayout:'random-number'}]){
+ for(const dataset of [{pageLayout:'friends-list'},{pageLayout:'memories'}]){
   assert.equal(modulesFor(dataset).find(m=>m.key==='space-ribbons').test(),true);
   assert.equal(modulesFor(dataset,true).find(m=>m.key==='space-ribbons').test(),false);
  }

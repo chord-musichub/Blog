@@ -11,6 +11,8 @@
 | `frontend/site/static/uploads/admin/background/tools-underground-soil-light-v1.png` | 工具页日间可延展土层 | 同上。 |
 | `frontend/site/static/uploads/admin/background/tools-underground-soil-dark-v1.png` | 工具页夜间可延展土层 | 同上。 |
 
+首页、校园和地下场景使用同名的无损 WebP 衍生图，CSS 与场景预加载使用同一地址。PNG 原图保留兼容地址和素材来源。更新这些预设时同步生成衍生图，并核对尺寸及解码后的 RGBA 像素。
+
 ## 不进入此表的文件
 
 - `frontend/site/static/uploads/admin/` 下未登记的其他公开素材：受版本控制；非 admin 用户目录默认忽略。运行时上传文件写入 `data/media/<用户>/`，由同一 `/uploads/` URL 提供。

@@ -7,7 +7,7 @@ function fixture(mode='idle'){
  const events=new Map(),tasks=new Map(),elements=new Map(),features=new Set(),queries=new Map(),inits=new Map();let serial=0;
  const schedule=fn=>{const id=++serial;tasks.set(id,fn);return id;},cancel=id=>tasks.delete(id);
  function querySelector(selector){queries.set(selector,(queries.get(selector)||0)+1);return selector.split(',').some(part=>features.has(part.trim()))?{}:null;}
- const document={body:{dataset:{}},readyState:'loading',querySelector,currentScript:null,addEventListener(){},getElementById:id=>elements.get(id),createElement:()=>({dataset:{},remove(){}}),head:{appendChild(node){elements.set(node.id,node);}}};
+ const document={body:{dataset:{}},readyState:'loading',querySelector,currentScript:null,addEventListener(){},getElementById:id=>elements.get(id),createElement:()=>({dataset:{},remove(){}}),head:{appendChild(node){elements.set(node.id||node.dataset.pageScript,node);}}};
  const window={location:{href:'https://modules.test/',pathname:'/other/'},matchMedia:()=>({matches:true}),addEventListener:(type,fn)=>events.set(type,fn),setTimeout:schedule,clearTimeout:cancel,initCounts:inits};
  if(mode==='idle'){window.requestIdleCallback=schedule;window.cancelIdleCallback=cancel;}
  if(mode==='raf'){window.requestAnimationFrame=schedule;window.cancelAnimationFrame=cancel;}
@@ -19,7 +19,7 @@ function fixture(mode='idle'){
   });
   var scanTimer = 0;`);
  vm.runInNewContext(instrumented,{window,document,URL,console});
- return {window,document,events,tasks,features,queries,inits,root:{isConnected:true,querySelector},api:window.SonglinePageModules,flush:async()=>{for(const [id,fn] of [...tasks]){tasks.delete(id);fn();}await new Promise(resolve=>setImmediate(resolve));}};
+ return {window,document,events,tasks,features,queries,inits,elements,root:{isConnected:true,querySelector},api:window.SonglinePageModules,flush:async()=>{for(const [id,fn] of [...tasks]){tasks.delete(id);fn();}await new Promise(resolve=>setImmediate(resolve));}};
 }
 test('one selection pass shares repeated DOM tests and dependency initializers',async()=>{
  const f=fixture();f.features.add('[data-game-2048]');
@@ -71,4 +71,36 @@ test('audio requests only shared help, not retired glass layout or tool search s
  const layout=fs.readFileSync(path.join(repo,'frontend/site/static/css/tools/detail-layout.css'),'utf8');
  assert(!layout.includes('.audio-visualizer-page'),'The shared glass layout no longer patches the independent studio');
  assert(!layout.includes('.tool-help-dialog'),'Shared help has a single narrower owner');
+});
+test('a slow reading counter leaves reveal ready and skips stale initialization on the reused main',async()=>{
+ const f=fixture();
+ f.features.add('.real-views[data-view-path]');
+ f.features.add('.article-shell');
+ delete f.window.SonglineInitViews;
+ const all=f.api.ready(f.root);
+ await f.api.readyForReveal(f.root);
+ assert.equal(f.inits.get('article-toc-controls'),1);
+ assert.equal(f.inits.get('views'),undefined);
+ assert.equal(f.elements.get('views').async,true);
+ f.events.get('songline:page-transition-start')();
+ f.features.delete('.real-views[data-view-path]');
+ await f.api.readyForReveal(f.root);
+ f.window.SonglineInitViews=()=>{};
+ f.elements.get('views').onload();
+ await all;
+ assert.equal(f.inits.get('views'),undefined);
+ f.features.add('.real-views[data-view-path]');
+ await f.api.ready(f.root);
+ assert.equal(f.inits.get('views'),1);
+});
+
+test('a tool detail does not initialize its hidden starstream even with motion enabled',async()=>{
+ const f=fixture();
+ f.window.matchMedia=()=>({matches:false});
+ f.document.body.dataset={pageSection:'tools',pageLayout:'reaction-test'};
+ await f.api.ready(f.document);
+ assert.equal(f.inits.get('space-ribbons'),undefined);
+ f.document.body.dataset={pageSection:'friends',pageLayout:'friends-list'};
+ await f.api.ready(f.document);
+ assert.equal(f.inits.get('space-ribbons'),1);
 });

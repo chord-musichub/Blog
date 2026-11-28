@@ -77,7 +77,7 @@ async function settledScroll(page){
   for(const [width,theme] of (process.env.BLOG_UI_BACK_ONLY?[]:[[1440,'dark'],[1440,'light'],[1024,'dark'],[390,'dark'],[390,'light']])){
    const f=await fixture(browser,width,theme),p=f.page;
    await p.goto(base+'/tools/markdown-previewer/');await ready(p,'/tools/markdown-previewer/');
-   const previewScene=await scene(p);assert(previewScene.backgroundImage.includes(theme==='dark'?'under-ground-black.png':'under-ground.png'));assert(!previewScene.backgroundImage.includes('ground-background.png'));assert.equal(await p.locator('.site-bg-layer').isVisible(),false);
+   const previewScene=await scene(p);assert(previewScene.backgroundImage.includes(theme==='dark'?'under-ground-black.webp':'under-ground.webp'));assert(!previewScene.backgroundImage.includes('ground-background.webp'));assert.equal(await p.locator('.site-bg-layer').isVisible(),false);
    await bareBack(p);
    // body is the scrolling container and reserves its own scrollbar gutter;
    // html.clientWidth includes that reserved area even when overflow is clipped.

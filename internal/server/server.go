@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"log"
+	"time"
 )
 
 // Run starts the blog service from the repository or release root.
@@ -22,6 +23,16 @@ func Run() {
 	}
 
 	app := newApp(cfg, store)
+	app.sweepPendingMedia()
+	go func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			app.mediaUploads.mu.Lock()
+			app.sweepPendingMedia()
+			app.mediaUploads.mu.Unlock()
+		}
+	}()
 	if err := app.runHugo(context.Background()); err != nil {
 		log.Printf("initial site build error: %v", err)
 	}

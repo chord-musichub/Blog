@@ -3,7 +3,7 @@ const {launch,fixture}=require('./helpers/interaction-fixture.cjs');
 const build=process.env.BLOG_ARTICLE_PRESENTATION_BUILD||'local-only/article-summary-visible-2026-10-10/build';
 (async()=>{const browser=await launch(),f=await fixture(browser,build,{width:1440});let release;
 try{
- await f.page.route('**/uploads/admin/background/ground-back-black.png',route=>new Promise(resolve=>{release=async()=>{await route.continue();resolve();};}));
+ await f.page.route('**/uploads/admin/background/ground-back-black.webp',route=>new Promise(resolve=>{release=async()=>{await route.continue();resolve();};}));
  await f.page.goto(f.origin+'/posts/linux-note/',{waitUntil:'domcontentloaded'});
  await f.page.evaluate(()=>SonglinePageModules.ready(document));
  const summary=f.page.locator('[data-article-summary]');

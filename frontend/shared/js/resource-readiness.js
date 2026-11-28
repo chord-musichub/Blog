@@ -321,8 +321,10 @@
     // a multi-megabyte background only after every page module has finished.
     preloadScene(document);
     // Geometry must reflect initialized modules, including the selected memory month.
-    if(options.modules !== false && window.SonglinePageModules && window.SonglinePageModules.ready){
-      await bounded(window.SonglinePageModules.ready(scope), POLICY.moduleBudget);
+    var modules = window.SonglinePageModules;
+    if(options.modules !== false && modules){
+      var readyForReveal = modules.readyForReveal || modules.ready;
+      if(readyForReveal) await bounded(readyForReveal(scope), POLICY.moduleBudget);
     }
     // Scene initializers schedule geometry in animation frames, not image load events.
     await paintReady();
@@ -331,7 +333,9 @@
     var criticalURLs = sceneURLs();
     var sceneTask = waitForScene({urls:criticalURLs, timeout:options.sceneTimeout});
     // Batch geometry reads before any image/attribute writes.
-    var images = Array.from(scope.querySelectorAll('img[src], img[data-image-src]')).filter(function(img){ return visible(img); });
+    // Deferred icons have a painted fallback. The viewport observer loads
+    // them independently, even if it has already assigned their src.
+    var images = Array.from(scope.querySelectorAll('img[src]:not([data-image-src])')).filter(function(img){ return visible(img); });
     var lazyScenes = Array.from(scope.querySelectorAll('.lazy-bg[data-bg]')).filter(function(node){ return visible(node); });
     // Backgrounds defined in CSS and pseudo elements are part of the scene too.
     var nodes = [];

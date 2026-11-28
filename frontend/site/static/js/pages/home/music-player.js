@@ -368,7 +368,10 @@
       var token = ++metadataToken;
       var result = null;
       try{
-        if(window.SonglineAudioMetadata && typeof window.SonglineAudioMetadata.read === 'function') result = await window.SonglineAudioMetadata.read(track.file, {cover:false});
+        var parser = window.SonglineAudioMetadata;
+        if(!parser && window.SonglinePageModules) parser = await window.SonglinePageModules.loadAudioMetadata();
+        if(disposed || token !== metadataToken || index !== current) return;
+        if(parser && typeof parser.read === 'function') result = await parser.read(track.file, {cover:false});
       }catch(e){}
       if(disposed || token !== metadataToken || index !== current) return;
       result = result || {};
