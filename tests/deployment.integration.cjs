@@ -36,13 +36,15 @@ function fixture(t, extra = {}) {
   fs.symlinkSync(path.join(app,'releases/stable'),path.join(app,'current'));
   const log = path.join(root,'commands.jsonl');
   const shim = `#!/usr/bin/env python3
-import json, os, pathlib, shutil, subprocess, sys
+import json, os, pathlib, shutil, subprocess, sys, time
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 app = pathlib.Path(os.environ['BLOG_APP_ROOT'])
 log = pathlib.Path(os.environ['TEST_COMMAND_LOG'])
 with log.open('a') as f: f.write(json.dumps([name, args])+'\\n')
 if name == 'git':
+    if args and args[0] == 'clone' and os.environ.get('TEST_CLONE_HANG'):
+        time.sleep(30)
     result = subprocess.run([os.environ['TEST_REAL_GIT'], *args])
     if args and args[0] == 'clone' and os.environ.get('TEST_ADVANCE_REMOTE') and not (app/'advanced').exists():
         (app/'advanced').touch()
@@ -114,6 +116,20 @@ test('direct candidate deployment still fetches once and build failure preserves
     const f=fixture(t,fail?{TEST_BUILD_FAIL:'1'}:{}),result=f.run('release-deploy.sh',['main']);
     assert.equal(result.status,fail?1:0,result.stderr+result.stdout);assert.equal(f.clones(),1);
     assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');f.unchanged();
+  }
+});
+
+test('both deployment entry points stop a stalled clone before building',t=>{
+  for(const script of ['server-update.sh','release-deploy.sh']) {
+    const f=fixture(t,{TEST_CLONE_HANG:'1',BLOG_GIT_CLONE_TIMEOUT:'1s'});
+    const result=f.run(script);
+    assert.equal(result.status,124,result.stderr+result.stdout);
+    assert.match(result.stderr,/拉取失败.*124/);
+    assert.equal(f.clones(),1);
+    assert(!fs.existsSync(path.join(f.app,'next')));
+    assert(!fs.existsSync(path.join(f.app,'shared/data/build.json')));
+    assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');
+    f.unchanged();
   }
 });
 

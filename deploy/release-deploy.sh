@@ -11,8 +11,9 @@ fi
 
 APP_ROOT="${BLOG_APP_ROOT:-/opt/songline-blog}"
 REPOSITORY_URL="${BLOG_REPOSITORY_URL:-git@github.com:chord-musichub/Blog.git}"
-GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -i /root/.ssh/id_ed25519_blog_deploy -o IdentitiesOnly=yes}"
+GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -i /root/.ssh/id_ed25519_blog_deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=15 -o ServerAliveCountMax=2}"
 export GIT_SSH_COMMAND
+GIT_CLONE_TIMEOUT="${BLOG_GIT_CLONE_TIMEOUT:-600s}"
 RELEASE_REF="${1:-${BLOG_RELEASE_REF:-main}}"
 RELEASES_DIR="$APP_ROOT/releases"
 SHARED_DIR="$APP_ROOT/shared"
@@ -80,7 +81,14 @@ if ! grep -q '^RUNTIME_STATIC_DIR=' "$SHARED_DIR/blog-admin.env" \
 fi
 
 if [[ -z "${BLOG_RELEASE_SOURCE:-}" ]]; then
-  git clone --quiet --branch "$RELEASE_REF" --depth 1 "$REPOSITORY_URL" "$SOURCE_DIR"
+  require_command timeout
+  echo "正在拉取 $RELEASE_REF（上限 $GIT_CLONE_TIMEOUT）…"
+  GIT_TERMINAL_PROMPT=0 timeout --kill-after=10s "$GIT_CLONE_TIMEOUT" \
+    git clone --progress --depth 1 --single-branch --branch "$RELEASE_REF" -- "$REPOSITORY_URL" "$SOURCE_DIR" || {
+    status=$?
+    echo "拉取失败（退出状态 $status）。请检查上面的 Git 或 SSH 错误；124 表示达到拉取时限。" >&2
+    exit "$status"
+  }
 fi
 # .gitignore cannot protect files that were already committed. Reject a release
 # containing private/runtime payloads before linking or touching shared data.

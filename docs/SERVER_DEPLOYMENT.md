@@ -168,6 +168,14 @@ sudo songline-blog-update
 
 入口脚本拉取一次源码，再将该干净临时克隆交给同版本发布脚本构建，避免重复下载和两次拉取之间的分支变化。检查候选页面后，使用下方的提升命令切换。需要自动切换时可使用 `sudo songline-blog-update --promote`，成功后会更新服务器上的迭代入口。
 
+如果停在「正在拉取」，可以先结束卡住的命令。此仓库可公开读取，下面的命令用 HTTPS 构建候选版本，绕过默认的 SSH 连接。私有仓库仍需使用有权限的凭据。
+
+```bash
+sudo env BLOG_REPOSITORY_URL=https://github.com/chord-musichub/Blog.git songline-blog-update --ref main
+```
+
+新版脚本显示 Git 下载进度。默认 SSH 连接等待上限为 12 秒，整次拉取上限为 600 秒。慢线路可通过 `BLOG_GIT_CLONE_TIMEOUT=900s` 调整整次拉取上限。
+
 从更早的入口升级时，可在切换完成后安装新版入口，之后的迭代才使用单次拉取流程：
 
 ```bash

@@ -14,7 +14,8 @@ set -euo pipefail
 APP_ROOT="${BLOG_APP_ROOT:-/opt/songline-blog}"
 REPOSITORY_URL="${BLOG_REPOSITORY_URL:-git@github.com:chord-musichub/Blog.git}"
 RELEASE_REF="${BLOG_RELEASE_REF:-main}"
-SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -i /root/.ssh/id_ed25519_blog_deploy -o IdentitiesOnly=yes}"
+SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -i /root/.ssh/id_ed25519_blog_deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o ServerAliveInterval=15 -o ServerAliveCountMax=2}"
+GIT_CLONE_TIMEOUT="${BLOG_GIT_CLONE_TIMEOUT:-600s}"
 PROMOTE=false
 
 # sudo 的 secure_path 经常不包含手动安装的 Go；构建脚本需要它。
@@ -32,7 +33,7 @@ usage() {
   -h, --help          显示此帮助
 
 可通过环境变量覆盖默认值：BLOG_APP_ROOT、BLOG_REPOSITORY_URL、
-BLOG_RELEASE_REF、GIT_SSH_COMMAND。
+BLOG_RELEASE_REF、GIT_SSH_COMMAND、BLOG_GIT_CLONE_TIMEOUT（默认 600s）。
 EOF
 }
 
@@ -64,7 +65,7 @@ if [[ ${EUID} -ne 0 ]]; then
     exit 1
 fi
 
-for command in git curl systemctl; do
+for command in git curl systemctl timeout; do
     command -v "$command" >/dev/null 2>&1 || {
         echo "缺少命令：$command" >&2
         exit 1
@@ -78,9 +79,14 @@ cleanup() {
 trap cleanup EXIT
 
 SOURCE_DIR="$WORK_DIR/source"
-echo "正在拉取 $REPOSITORY_URL 的 $RELEASE_REF…"
-GIT_SSH_COMMAND="$SSH_COMMAND" git clone --quiet --depth 1 --single-branch \
-    --branch "$RELEASE_REF" "$REPOSITORY_URL" "$SOURCE_DIR"
+echo "正在拉取 $RELEASE_REF（上限 $GIT_CLONE_TIMEOUT）…"
+GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$SSH_COMMAND" \
+    timeout --kill-after=10s "$GIT_CLONE_TIMEOUT" git clone --progress --depth 1 --single-branch \
+    --branch "$RELEASE_REF" -- "$REPOSITORY_URL" "$SOURCE_DIR" || {
+    status=$?
+    echo "拉取失败（退出状态 $status）。请检查上面的 Git 或 SSH 错误；124 表示达到拉取时限。" >&2
+    exit "$status"
+}
 
 DEPLOY_SCRIPT="$SOURCE_DIR/deploy/release-deploy.sh"
 [[ -f "$DEPLOY_SCRIPT" ]] || {
