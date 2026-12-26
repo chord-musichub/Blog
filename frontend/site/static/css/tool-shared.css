@@ -60,33 +60,10 @@ html.boot-frame-settling .container{
   border-color:rgba(14,165,233,.32);
   box-shadow:0 22px 52px rgba(55,84,120,.12);
 }
-.tool-card-arrow{
-  position:absolute;
-  right:22px;
-  top:50%;
-  transform:translateY(-50%);
-  width:38px;
-  height:38px;
-  border-radius:999px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  color:var(--accent-2);
-  background:rgba(234,246,255,.86);
-  border:1px solid rgba(14,165,233,.16);
-  font-size:22px;
-  font-weight:800;
-}
-body.dark .tool-card-arrow{
-  background:rgba(19,43,66,.86);
-  border-color:rgba(125,211,252,.22);
-}
-
 /* 多个小游戏共用的前三名排行榜。 */
 .snake-leaderboard{margin-top:14px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 16%,var(--border));border-radius:18px;background:color-mix(in srgb,var(--panel) 78%,transparent)}
 .snake-leaderboard ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}.snake-leaderboard li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--muted)}.snake-leaderboard li b{color:var(--text);font-size:18px}body.dark .snake-leaderboard{background:rgba(15,23,42,.42)}
-.tool-card-icon,
-.tool-card-arrow{
+.tool-card-icon{
   transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,filter .18s ease;
 }
 .tool-link-card:hover .tool-card-icon{
@@ -96,26 +73,8 @@ body.dark .tool-card-arrow{
   background:linear-gradient(135deg, var(--accent), var(--accent-2));
   box-shadow:0 14px 30px rgba(14,165,233,.18);
 }
-.tool-link-card:hover .tool-card-arrow{
-  transform:translateY(-50%) translateX(3px);
-  border-color:var(--accent-2);
-  color:#ffffff;
-  background:linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow:0 12px 24px rgba(14,165,233,.16);
-}
-body.dark .tool-link-card:hover .tool-card-icon,
-body.dark .tool-link-card:hover .tool-card-arrow{
+body.dark .tool-link-card:hover .tool-card-icon{
   color:#fff;
   border-color:#7dd3fc;
   background:linear-gradient(135deg,#38bdf8,#2563eb);
-}
-@media(max-width:620px){
-  .tool-card-arrow{
-    position:static;
-    transform:none;
-    margin-top:8px;
-  }
-  .tool-link-card:hover .tool-card-arrow{
-    transform:translateX(3px);
-  }
 }

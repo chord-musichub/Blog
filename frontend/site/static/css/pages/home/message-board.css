@@ -27,10 +27,9 @@
 .songline-home-message-scroll::-webkit-scrollbar{ width:5px; }
 .songline-home-message-scroll::-webkit-scrollbar-thumb{ border-radius:8px; background:rgba(89,43,18,.55); }
 .songline-home-message-list{ display:grid; gap:13px; }
-.songline-home-message-entry{ display:grid; grid-template-columns:30px minmax(0,1fr); gap:9px; align-items:start; cursor:pointer; outline:0; }
+.songline-home-message-entry{ min-width:0; cursor:pointer; outline:0; }
 .songline-home-message-entry:focus-visible .songline-home-message-entry-copy,.songline-home-message-entry:hover .songline-home-message-entry-copy{ box-shadow:0 0 0 2px rgba(113,63,31,.24),0 5px 14px rgba(86,47,24,.14),inset 0 1px rgba(255,249,225,.42); }
 .songline-home-message-entry.is-offset{ margin-left:clamp(10px,3vw,42px); }
-.songline-home-message-entry-no{ padding-top:5px; color:rgba(95,48,22,.67); font:700 9px/1 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.08em; }
 .songline-home-message-entry-copy{ position:relative; min-width:0; padding:10px 12px 9px; background:rgba(255,238,194,.37); box-shadow:0 1px 0 rgba(87,43,20,.24),inset 0 1px rgba(255,249,225,.42); }
 .songline-home-message-entry-copy::before{ content:""; position:absolute; top:0; left:18px; width:36px; height:5px; background:rgba(229,205,164,.74); transform:translateY(-2px) rotate(-2deg); }
 .songline-home-message-entry-copy p{ margin:0; color:#342018; font:600 clamp(15px,1.25vw,18px)/1.58 ui-serif,Georgia,"Noto Serif SC",serif; }
@@ -133,7 +132,6 @@ body.dark[data-page-kind="home"] .songline-home-message-scroll{ scrollbar-color:
 body.dark[data-page-kind="home"] .songline-home-message-scroll::-webkit-scrollbar-thumb{ background:rgba(164,195,235,.55); }
 body.dark[data-page-kind="home"] .songline-home-message-entry:focus-visible .songline-home-message-entry-copy,
 body.dark[data-page-kind="home"] .songline-home-message-entry:hover .songline-home-message-entry-copy{ box-shadow:0 0 0 2px rgba(174,207,250,.22),0 5px 14px rgba(0,7,20,.28),inset 0 1px rgba(223,238,255,.16); }
-body.dark[data-page-kind="home"] .songline-home-message-entry-no{ color:rgba(181,205,237,.62); }
 body.dark[data-page-kind="home"] .songline-home-message-entry-copy{
   background:rgba(211,224,244,.06);
   box-shadow:0 1px 0 rgba(2,9,23,.38),inset 0 1px rgba(218,235,255,.12);

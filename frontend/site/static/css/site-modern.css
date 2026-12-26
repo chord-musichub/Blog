@@ -554,7 +554,6 @@ html body .page-hero > .eyebrow{
 .icon-btn svg,
 .section-icon svg,
 .back-icon-link svg,
-.tool-card-arrow svg,
 .meta-icon-item svg,
 .admin-back-icon svg,
 .btn-ico svg,
@@ -621,15 +620,6 @@ html body .page-hero > .eyebrow{
 .meta-icon-item svg{
   width:15px !important;
   height:15px !important;
-}
-.tool-card-arrow{
-  display:inline-grid;
-  place-items:center;
-  color:var(--text);
-}
-.tool-card-arrow svg{
-  width:19px !important;
-  height:19px !important;
 }
 .more{
   display:inline-flex;
@@ -729,7 +719,6 @@ html body .modern-site-header .logo-line-icon{
 .section-icon .ui-icon{ --ui-icon-size:22px; }
 .back-icon-link .ui-icon{ --ui-icon-size:19px; }
 .meta-icon-item .ui-icon{ --ui-icon-size:15px; }
-.tool-card-arrow .ui-icon{ --ui-icon-size:19px; }
 .more .ui-icon{ --ui-icon-size:15px; }
 .snake-mobile-pad .ui-icon{ --ui-icon-size:22px; }
 

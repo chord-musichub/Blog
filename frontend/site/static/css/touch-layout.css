@@ -38,7 +38,7 @@
   html body[data-page-kind="home"] .songline-terminal-feature-stage{height:auto!important;min-height:0!important;aspect-ratio:16/9}
   html body[data-page-kind="home"] .songline-terminal-feature-copy{padding:12px!important}
   html body[data-page-kind="home"] .songline-terminal-feature-copy strong{font-size:20px!important;line-height:1.3}
-  html body[data-page-kind="home"] .songline-terminal-stats{padding:16px 0 0!important}
+  html body[data-page-kind="home"] .songline-terminal-stats{padding:0!important}
   html body[data-page-kind="home"] .songline-terminal-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat{min-height:70px!important;padding:8px!important}
   html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat-label{font-size:12px!important}
@@ -54,10 +54,9 @@
   html body[data-page-kind="home"] .songline-terminal-copy-tip{top:auto!important;right:auto!important;bottom:calc(100% + 8px)!important;left:0!important;transform:translateY(4px)!important}
   html body[data-page-kind="home"] .songline-terminal-copy-tip.is-visible{transform:translateY(0)!important}
   html body[data-page-kind="home"] .songline-home-music{display:block!important;padding-top:12px!important;min-height:0!important}
-  html body[data-page-kind="home"] .songline-home-music-main{display:block!important}
   html body[data-page-kind="home"] .songline-home-music-track strong{font-size:15px}
-  html body[data-page-kind="home"] .songline-home-music-spectrum{position:relative!important;inset:auto!important;width:100%;height:30px!important;margin:8px 0!important;transform:none!important}
-  html body[data-page-kind="home"] .songline-home-music-actions{display:flex!important;justify-content:space-between;transform:none!important;margin:0!important;gap:2px}
+  html body[data-page-kind="home"] .songline-home-music-spectrum{height:30px;margin:8px 0}
+  html body[data-page-kind="home"] .songline-home-music-actions{display:flex!important;justify-content:space-between;margin:0!important;gap:2px}
   html body[data-page-kind="home"] .songline-home-music-actions .ui-icon{--ui-icon-size:18px}
   html body[data-page-kind="home"] .songline-home-music-status{position:static!important;margin:6px 0!important}
   /* Mobile panels participate in document flow: a swipe never gets trapped in a tiny list. */
@@ -75,10 +74,9 @@
   html body .content-archive{width:100%!important;max-width:none!important;margin:0!important;padding:16px 12px!important;box-sizing:border-box}
   html body .content-archive .content-archive__controls{gap:8px}
   html body .content-archive .content-archive__mode,html body .content-archive .content-archive__search-trigger{font-size:18px;min-height:48px;padding:8px;gap:6px}
-  html body .content-archive__mode b{display:none}
   html body .content-archive .content-archive__search-terms{overscroll-behavior-y:auto;scroll-snap-type:none;max-height:150px;mask-image:none;-webkit-mask-image:none}
   html body .content-archive__search-terms button{min-height:40px}
-  html body .archive-record__index{grid-template-columns:28px minmax(0,1fr) 20px!important;gap:8px!important;min-height:78px!important;padding:16px 0!important}
+  html body .archive-record__index{grid-template-columns:minmax(0,1fr) 20px!important;gap:8px!important;min-height:78px!important;padding:16px 0!important}
   html body .archive-record__index time{display:none}
   html body .archive-record__title{font-size:18px!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:anywhere}
   html body .archive-record__drawer-content{grid-template-columns:minmax(0,1fr)!important;padding:12px 0!important;gap:14px!important}
@@ -86,10 +84,9 @@
   html body .archive-record__detail{padding:0!important;min-width:0}
   html body .archive-record__detail h2{font-size:22px!important}
   html body[data-page-layout="tools"] .tools-grid{grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:12px!important;margin:22px 0 0!important;padding:0!important}
-  html body[data-page-layout="tools"] .tools-grid .tool-card{width:100%!important;min-height:92px!important;margin:0!important;padding:16px 42px 16px 10px!important;display:grid!important;grid-template-columns:52px minmax(0,1fr)!important;gap:12px!important;box-sizing:border-box}
+  html body[data-page-layout="tools"] .tools-grid .tool-card{width:100%!important;min-height:92px!important;margin:0!important;padding:16px 10px!important;display:grid!important;grid-template-columns:52px minmax(0,1fr)!important;gap:12px!important;box-sizing:border-box}
   html body[data-page-layout="tools"] .tool-card h2{font-size:18px!important;line-height:1.4!important}
   html body[data-page-layout="tools"] .tool-card p{font-size:13px!important;line-height:1.5!important}
-  html body[data-page-layout="tools"] .tool-card-arrow{position:absolute!important;right:10px!important;top:50%!important;margin:0!important;transform:translateY(-50%)!important}
   html body[data-page-layout="tools"] .tools-searchbox{margin:10px 0 0!important;width:100%!important}
   html body[data-page-layout="tools"] .tool-node-connector{display:none!important}
   html:root body[data-page-layout="tools"] .tools-excavation{padding:24px 0!important}

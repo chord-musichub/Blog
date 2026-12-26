@@ -64,8 +64,8 @@ async function contextFor(browser,build,{width=390,height=844,theme='dark',js=tr
    assert.equal(await page.locator('.songline-notice-empty').count(),count?0:1);
    if(count){
     assert.equal(await page.locator('[data-home-notice-latest]').getAttribute('href'),'/posts/notice-'+count+'/');
-    assert.equal(await page.locator('[data-home-notice-latest] h3').textContent(),longTitle);
-    const size=await page.locator('[data-home-notice-latest] h3').evaluate(e=>({h:e.offsetHeight,line:parseFloat(getComputedStyle(e).lineHeight)}));assert(size.h<=size.line*2+1);
+    assert.equal(await page.locator('[data-home-notice-latest] h2').textContent(),longTitle);
+    const size=await page.locator('[data-home-notice-latest] h2').evaluate(e=>({h:e.offsetHeight,line:parseFloat(getComputedStyle(e).lineHeight)}));assert(size.h<=size.line*2+1);
     assert(await page.locator('[data-home-notice-latest]').evaluate(el=>el.offsetHeight<=100),'Keep even a long notice compact');
    }
    const pool=await page.locator('[data-home-recommendation-pool]').textContent();assert(!pool.includes('/notice-'),'Notices must not mix into recommendations');

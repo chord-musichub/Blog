@@ -69,19 +69,8 @@ body.dark[data-page-kind="home"] .songline-terminal-avatar{ border-color:rgba(19
 
 /* HUD 分区线按主次分层，少量左端标记保留游戏界面感。 */
 body.dark[data-page-kind="home"] .songline-terminal-feature::after{ background:linear-gradient(180deg, transparent, var(--night-line-strong) 10%, var(--night-line) 88%, transparent)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-heading{ color:var(--night-text-main)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-heading i{ position:relative; background:var(--night-line-strong)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-heading i::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:0;
-  width:3px;
-  height:1px;
-  background:rgba(220,234,255,.72);
-}
+body.dark[data-page-kind="home"] .songline-terminal-feature{ --feature-accent:#b7d1ff; }
 body.dark[data-page-kind="home"] .songline-terminal-feature-stage{ background:rgba(3,11,27,.22)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-feature-stage::before{ background:rgba(183,209,255,.66)!important; }
 
 /* 推荐文章保留原图，只压低夜间亮度与饱和度。 */
 body.dark[data-page-kind="home"] .songline-terminal-feature-card img{ filter:brightness(.82) saturate(.9); }
@@ -91,15 +80,6 @@ body.dark[data-page-kind="home"] .songline-terminal-feature-card:hover{ box-shad
 body.dark[data-page-kind="home"] .songline-terminal-feature-wash{ background:linear-gradient(180deg, rgba(4,10,25,.03) 26%, rgba(4,10,25,.86) 100%)!important; }
 body.dark[data-page-kind="home"] .songline-terminal-feature-copy time{ color:#8293b4!important; }
 body.dark[data-page-kind="home"] .songline-terminal-feature-copy strong{ color:#e7eeff!important; }
-body.dark[data-page-kind="home"] .songline-terminal-feature-switch{ border-color:var(--night-line-strong)!important; color:var(--night-text-main)!important; background:rgba(5,14,32,.48)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-feature-switch:hover,
-body.dark[data-page-kind="home"] .songline-terminal-feature-switch:focus-visible{ color:#fff!important; background:rgba(12,27,56,.66)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-indicators button{ color:rgba(220,232,255,.35)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-indicators button.is-active,
-body.dark[data-page-kind="home"] .songline-terminal-indicators button:hover,
-body.dark[data-page-kind="home"] .songline-terminal-indicators button:focus-visible{ color:#dce8ff!important; }
-body.dark[data-page-kind="home"] .songline-terminal-indicators button.is-active i{ height:1px; background:#b7d1ff!important; }
-
 /* 同一块 HUD 内的 2×2 数据，不追加独立卡片边框。 */
 body.dark[data-page-kind="home"] .songline-terminal-stat-grid{ border-color:var(--night-line)!important; }
 body.dark[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat:nth-child(odd),
@@ -114,7 +94,6 @@ body.dark[data-page-kind="home"] .songline-home-message-ticker:focus-visible{ co
 body.dark[data-page-kind="home"] .songline-home-music{ border-top-color:var(--night-line)!important; color:#dce7fa!important; }
 body.dark[data-page-kind="home"] .songline-home-music-track strong{ color:#dce7fa!important; }
 body.dark[data-page-kind="home"] .songline-home-music-track small,
-body.dark[data-page-kind="home"] .songline-home-music-label{ color:rgba(180,198,225,.55)!important; }
 body.dark[data-page-kind="home"] .songline-home-music-actions button,
 body.dark[data-page-kind="home"] .songline-terminal-links a,
 body.dark[data-page-kind="home"] .songline-terminal-links button{ color:rgba(210,225,245,.58)!important; }

@@ -64,11 +64,18 @@ async function navigate(page,route){await page.evaluate(route=>SonglinePageTrans
    const indicators=await page.locator('[data-home-recommend-indicator]').count();
    if(indicators>1){await page.locator('[data-home-recommend-indicator]').nth(1).evaluate(e=>e.click());await page.waitForFunction(()=>document.querySelectorAll('[data-home-recommendation-card]')[1].classList.contains('is-active'));}
    if(mode==='after'&&indicators>2){
+    const marks=page.locator('[data-home-recommend-indicator]');
+    assert.equal(await page.locator('.songline-terminal-heading,.songline-notices-heading').count(),0);
+    assert(await marks.evaluateAll(items=>items.every(el=>!el.textContent.trim()&&el.getAttribute('aria-label')&&el.clientWidth>=24&&el.clientHeight>=24)));
+    const positions=()=>marks.evaluateAll(items=>items.map(el=>el.getBoundingClientRect().left));
+    const initialPositions=await positions();
     await page.locator('[data-home-recommend-indicator]').nth(2).evaluate(e=>e.click());
     await page.waitForFunction(()=>{
      const cards=[...document.querySelectorAll('[data-home-recommendation-card]')];
      return cards[2].classList.contains('is-active')&&cards.every(card=>!card.classList.contains('is-leaving'));
     });
+    assert.deepEqual(await positions(),initialPositions,'Switching keeps indicator hit areas in place');
+    assert.equal(await marks.nth(2).getAttribute('aria-current'),'true');
     assert(await page.locator('[data-home-recommendation-card]').first().evaluate(card=>getComputedStyle(card).visibility==='hidden'));
    }
    assert(beforeCache);

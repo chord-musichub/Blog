@@ -76,9 +76,8 @@
     {{ with .NextInSection }}<a class="article-explore__step article-explore__step--next" href="{{ .RelPermalink }}"><span><small data-i18n-ui>下一篇</small><strong>{{ .Title }}</strong></span><span class="article-explore__arrow">{{ partial "ui-icon.html" "arrow-right" }}</span></a>{{ end }}
   </div>
   <div class="article-explore__related" aria-label="相关文章" data-i18n-attrs="aria-label">
-    {{ range $index, $related := first 3 (where $pages "Permalink" "ne" .Permalink) }}
+    {{ range $related := first 3 (where $pages "Permalink" "ne" .Permalink) }}
     <a class="article-explore__related-item" href="{{ $related.RelPermalink }}" aria-label="阅读相关文章：{{ $related.Title }}">
-      <span class="article-explore__index">{{ printf "%02d" (add $index 1) }}</span>
       <span><strong>{{ $related.Title }}</strong><small>{{ $related.Date.Format "2006-01-02" }}</small></span>
     </a>
     {{ end }}

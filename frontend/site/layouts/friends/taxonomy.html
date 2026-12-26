@@ -21,7 +21,7 @@
       <p>{{ $bio | markdownify }}</p>
       <div class="meta-row">
         <span class="meta-icon-item">{{ partial "ui-icon.html" "article" }}<span class="i18n-copy" data-i18n-ui> 文章 </span>{{ len .Pages }}<span class="i18n-copy" data-i18n-ui> 篇</span></span>
-        {{ with $homepage }}<a class="tag" href="{{ . }}" target="_blank" rel="noopener" data-i18n-ui>个人主页 ↗</a>{{ end }}
+        {{ with $homepage }}<a class="tag" href="{{ . }}" target="_blank" rel="noopener" data-i18n-ui>个人主页</a>{{ end }}
       </div>
     </div>
   </div>

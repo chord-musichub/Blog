@@ -179,10 +179,10 @@ html:root body:not(.dark):not([data-page-kind="home"]) .modern-site-header .head
   transform:translateY(-1px)!important;
 }
 /* 紧凑视口的页头定位。 */
-@media (max-width:760px), (max-width:980px) and (hover:none){
+@media (max-width:980px){
   html.has-fixed-mobile-nav body{ padding-top:0!important; }
   .modern-site-header .logo{ top:30px; left:16px; transform:translateY(-50%); }
-  .modern-site-header .header-icons{ top:13px; right:14px; }
+  .modern-site-header .header-icons{ top:9px; right:14px; }
 }
 [id*="friend"][class*="map"],
 [class*="friend"][class*="map"]{

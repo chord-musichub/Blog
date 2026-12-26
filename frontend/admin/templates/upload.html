@@ -26,10 +26,10 @@
     </label>
     <label><span class="i18n-copy" data-i18n-ui>标签，用英文逗号分隔 </span><input name="tags" placeholder="技术, 随笔" data-i18n-attrs="placeholder"></label>
     <div class="actions">
-      <button class="secondary" name="upload_intent" value="draft"><span class="btn-ico" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12.5 4 4L19 6.5"/></svg></span><span class="btn-text" data-i18n-ui>上传到草稿箱</span></button>
-      <button name="upload_intent" value="submit"><span class="btn-ico" aria-hidden="true">⇪</span><span class="btn-text" data-i18n-ui>上传并提交审核</span></button>
+      <button class="secondary" name="upload_intent" value="draft"><span class="btn-text" data-i18n-ui>上传到草稿箱</span></button>
+      <button name="upload_intent" value="submit"><span class="btn-text" data-i18n-ui>上传并提交审核</span></button>
       {{if canModerateUser .User}}
-      <button name="upload_intent" value="publish"><span class="btn-ico" aria-hidden="true">↗</span><span class="btn-text" data-i18n-ui>上传并直接发布</span></button>
+      <button name="upload_intent" value="publish"><span class="btn-text" data-i18n-ui>上传并直接发布</span></button>
       {{end}}
     </div>
     <p class="meta" data-i18n-ui>草稿不会进审核；提交审核会出现在「审核后台」；只有管理员发布后才会重建公开站。</p>

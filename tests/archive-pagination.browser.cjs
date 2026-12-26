@@ -20,7 +20,6 @@ async function sampleHTML(browser,articleCount=23,projectCount=27){
     record.dataset.archiveKind=kind;record.dataset.title=title;record.dataset.summary='shared';record.dataset.searchText='';record.dataset.tags=i%2?'odd':'even';record.dataset.fixtureIndex=i;
     record.querySelector('.archive-record__title').textContent=title;
     record.querySelector('h2').textContent=title;
-    record.querySelector('.archive-record__number').textContent=String(i).padStart(3,'0');
     record.querySelectorAll('[id]').forEach(node=>node.id+='-'+mode+'-'+i);
     record.querySelectorAll('[aria-controls]').forEach(node=>node.setAttribute('aria-controls',node.getAttribute('aria-controls')+'-'+mode+'-'+i));
     list.append(record);

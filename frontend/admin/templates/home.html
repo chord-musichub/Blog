@@ -9,9 +9,9 @@
   </header>
   {{if isAdminUser .User}}
   <section class="dashboard-shortcuts">
-    <a class="card shortcut-card" href="{{adminURL "/admin#reviews"}}"><span class="shortcut-icon">☷</span><h2 data-i18n-ui>稿件审核</h2><p data-i18n-ui>按作者审阅与发布</p><span class="shortcut-arrow">↗</span></a>
-    <a class="card shortcut-card" href="{{adminURL "/admin#messages"}}"><span class="shortcut-icon">☵</span><h2 data-i18n-ui>留言管理</h2><p data-i18n-ui>查看与管理社区留言</p><span class="shortcut-arrow">↗</span></a>
-    <a class="card shortcut-card" href="{{adminURL "/admin#users"}}"><span class="shortcut-icon">♙</span><h2 data-i18n-ui>账号管理</h2><p data-i18n-ui>用户状态与密码申请</p><span class="shortcut-arrow">↗</span></a>
+    <a class="card shortcut-card" href="{{adminURL "/admin#reviews"}}"><span class="shortcut-icon">☷</span><h2 data-i18n-ui>稿件审核</h2><p data-i18n-ui>按作者审阅与发布</p></a>
+    <a class="card shortcut-card" href="{{adminURL "/admin#messages"}}"><span class="shortcut-icon">☵</span><h2 data-i18n-ui>留言管理</h2><p data-i18n-ui>查看与管理社区留言</p></a>
+    <a class="card shortcut-card" href="{{adminURL "/admin#users"}}"><span class="shortcut-icon">♙</span><h2 data-i18n-ui>账号管理</h2><p data-i18n-ui>用户状态与密码申请</p></a>
   </section>
   {{else}}
   <section class="dashboard-metrics" aria-label="稿件统计" data-i18n-attrs="aria-label">
@@ -21,7 +21,7 @@
     <a href="#manuscripts" data-status-jump="draft"><span data-i18n-ui>草稿箱</span><strong data-stat="draft">0</strong></a>
   </section>
   <section class="card dashboard-article-list" id="manuscripts" aria-label="稿件管理" data-manuscripts data-i18n-attrs="aria-label">
-    <header class="list-heading"><h2 data-i18n-ui>稿件管理</h2><a href="{{adminURL "/articles/new"}}?import=1" class="text-button" data-i18n-ui>导入 Markdown ↗</a></header>
+    <header class="list-heading"><h2 data-i18n-ui>稿件管理</h2><a href="{{adminURL "/articles/new"}}?import=1" class="text-button" data-i18n-ui>导入 Markdown</a></header>
     <div class="list-controls">
       <div class="status-tabs" role="group" aria-label="按稿件状态筛选" data-i18n-attrs="aria-label">
         <button type="button" data-status-filter="all" aria-pressed="true" class="active" data-i18n-ui>全部</button>

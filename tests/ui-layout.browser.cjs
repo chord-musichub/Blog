@@ -27,7 +27,8 @@ fs.mkdirSync(out,{recursive:true});
     }
     if(route==='/tools/'){
      await page.locator('.tool-card').first().hover();
-     for(const selector of ['.tool-card-icon','.tool-card-arrow'])assert.deepEqual(await page.locator(selector).first().evaluate(e=>{const c=getComputedStyle(e);return [c.backgroundImage,c.backgroundColor,c.backdropFilter,c.boxShadow]}),['none','rgba(0, 0, 0, 0)','none','none']);
+     assert.equal(await page.locator('.tool-card-arrow').count(),0);
+     assert.deepEqual(await page.locator('.tool-card-icon').first().evaluate(e=>{const c=getComputedStyle(e);return [c.backgroundImage,c.backgroundColor,c.backdropFilter,c.boxShadow]}),['none','rgba(0, 0, 0, 0)','none','none']);
     }
     if(route==='/posts/'){
      await page.locator('[data-archive-search-trigger]').click();

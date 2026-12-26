@@ -5,7 +5,7 @@ async function settled(page,path){await page.waitForFunction(path=>location.path
 async function appearance(record){
  // Observe the settled selection surface, preserving real CSS transitions.
  await record.evaluate(async n=>{getComputedStyle(n.querySelector('.archive-record__title')).color;await Promise.all(n.getAnimations({subtree:true}).map(animation=>animation.finished.catch(()=>{})));});
- return record.evaluate(n=>{const title=getComputedStyle(n.querySelector('.archive-record__title')),button=n.querySelector('[data-archive-trigger]');return {color:title.color,transform:title.transform,underline:getComputedStyle(button,'::after').width,number:getComputedStyle(n.querySelector('.archive-record__number')).color};});
+ return record.evaluate(n=>{const title=getComputedStyle(n.querySelector('.archive-record__title')),button=n.querySelector('[data-archive-trigger]');return {color:title.color,transform:title.transform,underline:getComputedStyle(button,'::after').width,chevron:getComputedStyle(n.querySelector('.archive-record__arrow')).transform};});
 }
 async function checkDrawer(page,href){
  assert.equal(await page.locator('.archive-record.is-open').count(),1);
