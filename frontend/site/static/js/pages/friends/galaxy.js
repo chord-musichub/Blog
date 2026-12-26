@@ -23,6 +23,20 @@
     ['mishi','scanf'], ['scanf','zxlyzq'], ['mxbt','scanf']
   ];
 
+  // 预留第 14 个内圈位置。只与原占位者互换，其余头像保持原位。
+  function assignSlots(friends, innerId){
+    var innerSlot = 13;
+    var from = innerId ? friends.findIndex(function(friend){ return friend.id === innerId || key(friend.username) === innerId; }) : -1;
+    friends.forEach(function(friend, index){
+      friend.slot = index;
+      if(from < 0) return;
+      if(index === from){
+        friend.inner = true;
+        friend.slot = innerSlot;
+      }else if(index === innerSlot) friend.slot = from;
+    });
+  }
+
   function clean(value){ return String(value == null ? '' : value).trim().replace(/^['"]|['"]$/g, ''); }
   function key(value){ return clean(value).toLowerCase().replace(/[\s\u3000]+/g, '-').replace(/[^\w\-\u4e00-\u9fff]/g, ''); }
   function url(value, fallback){
@@ -155,6 +169,7 @@
 
     var host = friends.filter(function(friend){ return /^(songline|song-line)$/.test(friend.id) || friend.username.toLowerCase() === 'songline'; })[0] || friends[0];
     var visibleFriends = friends.filter(function(friend){ return friend !== host; });
+    assignSlots(visibleFriends, key(shell.dataset.innerFriend));
     var byKey = Object.create(null);
     friends.forEach(function(friend){ [friend.id, friend.username, friend.name].forEach(function(value){ if(key(value)) byKey[key(value)] = friend; }); });
     var focused = host;
@@ -513,12 +528,12 @@
 
     function createNodes(){
       nodeLayer.innerHTML = '';
-      visibleFriends.forEach(function(friend, index){
+      visibleFriends.forEach(function(friend){
         var node = document.createElement('button');
         node.type = 'button';
-        node.className = 'friends-constellation__node';
+        node.className = 'friends-constellation__node' + (friend.inner ? ' is-inner' : '');
         node.dataset.friendId = friend.id;
-        node.dataset.position = String(index);
+        node.dataset.position = String(friend.slot);
         node.setAttribute('aria-label', '查看 ' + friend.name + ' 的星图标注');
         node.innerHTML = '<span class="friends-constellation__node-halo" aria-hidden="true"></span><img alt=""><span class="friends-constellation__node-name"></span>';
         node.querySelector('img').draggable = false;
@@ -555,9 +570,10 @@
     }
     function positionNodes(){
       var presets = mobileQuery.matches ? MOBILE_POSITIONS : DESKTOP_POSITIONS;
-      visibleFriends.forEach(function(friend, index){
+      visibleFriends.forEach(function(friend){
+        if(friend.inner) return; // 内圈星位由 CSS 同时定位首屏和交互节点。
         var node = nodeById[friend.id];
-        var point = presetFor(index, presets);
+        var point = presetFor(friend.slot, presets);
         setStyle(node, 'left',point[0] + '%');
         setStyle(node, 'top',point[1] + '%');
       });

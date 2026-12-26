@@ -35,6 +35,65 @@ async function fixture(browser,build,width){
  await page.goto(base+'/');await page.evaluate(()=>SonglinePageModules.ready(document));
  return {context,page,errors,metadataRequests};
 }
+// Playback must start on the tap even if Web Audio cannot start. Use a
+// non-silent calibration tone and an independent meter on the decoded track.
+async function mobilePlayback(browser, build, mode){
+ const {context,page,errors}=await fixture(browser,build,390);
+ try{
+  await context.addInitScript(mode=>{
+   const Context=window.AudioContext, capture=HTMLMediaElement.prototype.captureStream;
+   window.measureTrack=async audio=>{
+    const stream=capture.call(audio), meter=new Context();
+    try{
+     const input=meter.createMediaStreamSource(stream), analyser=meter.createAnalyser();
+     input.connect(analyser);
+     await meter.resume();
+     const samples=new Float32Array(analyser.fftSize);
+     for(let i=0;i<60;i++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      analyser.getFloatTimeDomainData(samples);
+      if(samples.some(v=>Math.abs(v)>.01))return true;
+     }
+     return false;
+    }finally{
+     stream.getTracks().forEach(t=>t.stop());
+     await meter.close();
+    }
+   };
+   window.routedAudio=0;
+   window.AudioContext=class extends Context{
+    get state(){return 'suspended';}
+    resume(){return new Promise(()=>{});}
+    createMediaElementSource(audio){window.routedAudio++;return super.createMediaElementSource(audio);}
+   };
+   if(mode==='unsupported')HTMLMediaElement.prototype.captureStream=undefined;
+  },mode);
+  await page.reload();
+  await page.waitForSelector('[data-home-music-ready="1"]');
+  const wav=Buffer.alloc(44+16000*10);
+  wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
+  wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);
+  wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+  for(let i=0;i<(wav.length-44)/2;i++)wav.writeInt16LE(Math.round(6000*Math.sin(i*Math.PI/8)),44+2*i);
+  const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-home-music-source-toggle]').tap()]);
+  await picker.setFiles({name:'signal.wav',mimeType:'audio/wav',buffer:wav});
+  const toggle=page.locator('[data-home-music-toggle]'),audio=page.locator('[data-home-music-audio]');
+  await toggle.tap();
+  await page.waitForFunction(()=>document.querySelector('[data-home-music-audio]').currentTime>.15,null,{timeout:4000});
+  assert.equal(await page.evaluate(()=>routedAudio),0,'The analyser cannot take over the audio output');
+  assert(await audio.evaluate(a=>!a.paused&&!a.muted&&a.volume>.8&&measureTrack(a)),'Decoded audio must contain a signal');
+  await page.locator('[data-home-music-volume]').tap();
+  assert(await audio.evaluate(a=>a.muted));
+  await page.locator('[data-home-music-volume]').tap();
+  assert(await audio.evaluate(a=>!a.muted&&a.volume>.8));
+  await toggle.tap();
+  assert(await audio.evaluate(a=>a.paused));
+  await toggle.tap();
+  await page.waitForFunction(()=>!document.querySelector('[data-home-music-audio]').paused);
+  assert.deepEqual(errors,[]);
+  console.log('PASS mobile playback, decoded signal, mute and resume:',mode);
+ }finally{await context.close();}
+}
 async function spectrumSamples(page){
  return page.evaluate(async()=>{
   const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -49,6 +108,7 @@ async function spectrumSamples(page){
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.BLOG_BROWSER_PATH?{executablePath:process.env.BLOG_BROWSER_PATH}:{channel:'msedge'}),args:['--mute-audio']});
  try{
+  for(const mode of ['suspended','unsupported'])await mobilePlayback(browser,builds.after,mode);
   for(const width of [1440,390])for(const [mode,build] of Object.entries(builds)){
    const {context,page,errors,metadataRequests}=await fixture(browser,build,width);
    if(mode==='after')assert.equal(metadataRequests.length,0,'Opening the homepage does not need the audio parser');

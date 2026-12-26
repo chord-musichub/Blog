@@ -107,6 +107,14 @@ body:has(.friends-constellation){overflow-x:hidden;}
 .friends-constellation__node--server:nth-child(6){left:29%;top:72%;}
 .friends-constellation__node--server:nth-child(7){left:12%;top:57%;}
 .friends-constellation__node--server:nth-child(8){left:47%;top:82%;}
+/* 与中心头像保持间距，矮屏横放时避开顶部导航。 */
+.friends-constellation__node.is-inner{left:50%;top:calc(50% - clamp(118px,15%,240px));}
+@media(max-width:760px){
+  .friends-constellation__node.is-inner{top:calc(50% - clamp(106px,10%,150px));}
+}
+@media(max-height:500px){
+  .friends-constellation__node.is-inner{left:calc(50% - min(104px,14vw));top:calc(50% - 56px);}
+}
 .friends-constellation__node img{
   position:relative;
   z-index:2;

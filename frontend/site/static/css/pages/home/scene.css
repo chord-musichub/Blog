@@ -877,7 +877,8 @@ body[data-page-kind="home"] .songline-home-system{
 }
 .songline-home-music-main{ position:relative; min-width:0; }
 .songline-home-music-track{ position:relative; z-index:1; display:grid; min-width:0; gap:3px; padding:3px 0; }
-.songline-home-music-track small:empty,.songline-home-music-status:empty,
+.songline-home-music-status.is-error{ color:inherit; font-size:12px; line-height:1.45; }
+.songline-home-music-spectrum[hidden],.songline-home-music-track small:empty,.songline-home-music-status:empty,
 .songline-home-music:not(.has-track,.is-drop-target) .songline-home-music-spectrum{ display:none; }
 .songline-home-music-track strong,.songline-home-music-track small{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .songline-home-music-track strong{ color:rgba(249,252,255,.98); font:650 12px/1.25 system-ui,sans-serif; }
@@ -919,7 +920,7 @@ body[data-page-kind="home"] .songline-home-system{
   .songline-home-music-actions .ui-icon{ --ui-icon-size:12px; }
   .songline-home-music-actions button:last-child{ margin-left:1px; }
   .songline-home-music-status{ grid-column:1/-1; margin:0; }
-  .songline-home-music.has-track .songline-home-music-status{ display:none; }
+  .songline-home-music.has-track .songline-home-music-status:not(.is-error){ display:none; }
 }
 @media(min-width:981px) and (max-width:1180px){
   .songline-home-music{ grid-template-columns:minmax(0, 1fr); }

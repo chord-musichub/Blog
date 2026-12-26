@@ -15,7 +15,8 @@
   assets/data/friends/friends.json 是可提交的平台种子；首次启动会补入
   data/friends.json。外部朋友仅作为星图节点，不参与本地资料页生成。
 */}}
-<section class="friends-constellation" data-friend-galaxy data-media-preview="640">
+{{ $innerFriend := "scanf" }}
+<section class="friends-constellation" data-friend-galaxy data-inner-friend="{{ $innerFriend }}" data-media-preview="640">
   <div class="friends-constellation__zoom" role="group" aria-label="星图缩放" hidden data-i18n-attrs="aria-label">
     <button type="button" data-galaxy-zoom="out" aria-label="缩小星图" data-i18n-attrs="aria-label">−</button>
     <button type="button" data-galaxy-zoom="reset" aria-label="星图回到中心" data-i18n-attrs="aria-label">⌖</button>
@@ -36,14 +37,15 @@
       <div class="friends-constellation__nodes" data-galaxy-nodes>
       {{ range after 1 $friends }}
         {{ $friendURL := default "" .url }}
+        {{ $isInner := eq (lower (default .id .username | default "")) $innerFriend }}
         {{ if $friendURL }}
-        <a class="friends-constellation__node friends-constellation__node--server" href="{{ $friendURL }}" aria-label="查看 {{ default .username .display_name }} 的资料页">
+        <a class="friends-constellation__node friends-constellation__node--server{{ if $isInner }} is-inner{{ end }}" href="{{ $friendURL }}" aria-label="查看 {{ default .username .display_name }} 的资料页">
           <span class="friends-constellation__node-halo" aria-hidden="true"></span>
           <img src="{{ partial "media-preview-url.html" (default "/uploads/admin/friends/user-null.png" .avatar) }}" alt="{{ default .username .display_name }}" loading="lazy" decoding="async">
           <span class="friends-constellation__node-name">{{ default .username .display_name }}</span>
         </a>
         {{ else }}
-        <div class="friends-constellation__node friends-constellation__node--server" aria-label="{{ default .username .display_name }} 的星图标注">
+        <div class="friends-constellation__node friends-constellation__node--server{{ if $isInner }} is-inner{{ end }}" aria-label="{{ default .username .display_name }} 的星图标注">
           <span class="friends-constellation__node-halo" aria-hidden="true"></span>
           <img src="{{ partial "media-preview-url.html" (default "/uploads/admin/friends/user-null.png" .avatar) }}" alt="{{ default .username .display_name }}" loading="lazy" decoding="async">
           <span class="friends-constellation__node-name">{{ default .username .display_name }}</span>

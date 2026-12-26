@@ -77,6 +77,21 @@ test('galaxy has one managed initializer and ignores duplicate identities',()=>{
  assert(!source.includes("lines.innerHTML = ''"),'Edges are not discarded on layout');
  assert(source.includes('if(friend.configuredLinks) hasConfiguredGraphLinks = true'));
 });
+test('the inner friend swaps one slot without reshuffling other profiles or links',()=>{
+ const source=read('frontend/site/static/js/pages/friends/galaxy.js');
+ const ctx={};
+ vm.runInNewContext(source.slice(source.indexOf('  function assignSlots('),source.indexOf('  function url(')),ctx);
+ for(const [count,from] of [[18,3],[18,13],[6,1],[21,19],[18,-1]]){
+  const friends=Array.from({length:count},(_,i)=>({id:'u'+i,username:i===from?'Scanf':'u'+i}));
+  ctx.assignSlots(friends,'scanf');
+  assert.equal(new Set(friends.map(f=>f.slot)).size,count);
+  friends.forEach((friend,i)=>{
+   assert.equal(friend.id,'u'+i);
+   assert.equal(friend.slot,i===from?13:i===13&&from>=0?from:i);
+   assert.equal(!!friend.inner,i===from);
+  });
+ }
+});
 test('galaxy limits the first button jump but keeps a wheel burst on its original clock',()=>{
  const source=read('frontend/site/static/js/pages/friends/galaxy.js');
  const frames=new Map(),pan={zoom:1,x:0,y:0};

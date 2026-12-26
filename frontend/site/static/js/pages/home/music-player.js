@@ -94,6 +94,14 @@
     var spectrumBars = host.querySelector('[data-home-music-bars]');
     var homePanel = host.closest('[data-home-panel]');
     var spectrumObserver = null, spectrumInView = true;
+    // 手机端由 audio 直接出声。频谱只能读取副本，不能接管播放通道。
+    var nativePlayback = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+    if(nativePlayback && !audio.captureStream){
+      var spectrum = host.querySelector('[data-home-music-spectrum]');
+      if(spectrum) spectrum.hidden = true;
+      spectrumBars = null;
+    }
+    var spectrumStream = null;
     var audioContext = null;
     var analyser = null;
     var sourceNode = null;
@@ -111,10 +119,19 @@
     var preferredVolume = .88;
     var isMuted = false;
     var disposed = false;
+    var playbackId = 0;
 
-    audio.volume = preferredVolume;
+    setVolume(preferredVolume);
+    function setVolume(value){
+      // 部分手机只允许系统音量键调节，不能因此中断选曲或播放。
+      try{ audio.volume = value; }catch(e){}
+    }
 
-    function setStatus(message){ if(status) uiText(status, message); }
+    function setStatus(message, failed){
+      if(!status) return;
+      status.classList.toggle('is-error', !!failed);
+      uiText(status, message);
+    }
     function setText(node,value){
       if(window.SonglineI18n) window.SonglineI18n.setContent(node,value || '');
       else if(node) node.textContent=value || '';
@@ -187,7 +204,7 @@
       isMuted = false;
       try{ audio.muted = false; }catch(e){}
       cancelVolumeFade();
-      audio.volume = preferredVolume;
+      setVolume(preferredVolume);
       updateControls();
     }
 
@@ -256,18 +273,38 @@
       resetSpectrum();
     }
 
+    function releaseSpectrumSource(){
+      try{ if(sourceNode) sourceNode.disconnect(); }catch(e){}
+      sourceNode = null;
+      if(spectrumStream){
+        spectrumStream.getTracks().forEach(function(track){ track.stop(); });
+        spectrumStream = null;
+      }
+    }
+
     function ensureAnalyser(){
-      if(analyser || !audio) return !!analyser;
+      if(sourceNode) return true;
+      if(nativePlayback && !audio.captureStream) return false;
       var Context = window.AudioContext || window.webkitAudioContext;
       if(!Context) return false;
       try{
-        audioContext = new Context();
-        analyser = audioContext.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = .78;
-        sourceNode = audioContext.createMediaElementSource(audio);
+        if(!audioContext){
+          audioContext = new Context();
+          if(nativePlayback) audioContext.onstatechange = syncSpectrum;
+        }
+        if(!analyser){
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = .78;
+        }
+        if(nativePlayback){
+          spectrumStream = audio.captureStream();
+          sourceNode = audioContext.createMediaStreamSource(spectrumStream);
+        }else{
+          sourceNode = audioContext.createMediaElementSource(audio);
+          analyser.connect(audioContext.destination);
+        }
         sourceNode.connect(analyser);
-        analyser.connect(audioContext.destination);
         spectrumData = new Uint8Array(analyser.frequencyBinCount);
         var usable = Math.max(12, Math.floor(spectrumData.length * .72));
         barBands = bars.map(function(bar, index){
@@ -277,8 +314,7 @@
         });
         return true;
       }catch(e){
-        analyser = null;
-        sourceNode = null;
+        releaseSpectrumSource();
         return false;
       }
     }
@@ -323,6 +359,7 @@
       // The desktop message board hides the player with opacity, which
       // IntersectionObserver alone cannot distinguish from a visible player.
       if(disposed || document.hidden || audio.paused || !spectrumInView ||
+          (nativePlayback && (!sourceNode || audioContext.state !== 'running')) ||
           (homePanel && homePanel.dataset.homePanelState !== 'system')){
         cancelSpectrumFrame();
         return;
@@ -334,8 +371,9 @@
       if(disposed || document.hidden || audio.paused || !spectrumBars) return;
       createBars();
       if(!ensureAnalyser()) return;
-      // The context also carries playback when the bars are outside the viewport.
-      if(audioContext && audioContext.state === 'suspended') audioContext.resume().catch(function(){});
+      if(audioContext.state === 'suspended' || audioContext.state === 'interrupted'){
+        audioContext.resume().catch(function(){});
+      }
       window.addEventListener('songline:home-panel-state', syncSpectrum);
       if(!spectrumObserver && window.IntersectionObserver){
         spectrumInView = false;
@@ -354,10 +392,10 @@
       bars = [];
       barValues = [];barBands = [];
       if(spectrumBars) spectrumBars.innerHTML = '';
-      try{ if(sourceNode) sourceNode.disconnect(); }catch(e){}
+      releaseSpectrumSource();
+      if(audioContext) audioContext.onstatechange = null;
       try{ if(analyser) analyser.disconnect(); }catch(e){}
       try{ if(audioContext && audioContext.state !== 'closed') audioContext.close().catch(function(){}); }catch(e){}
-      sourceNode = null;
       analyser = null;
       audioContext = null;
       spectrumData = null;
@@ -366,32 +404,44 @@
     async function playCurrent(){
       if(disposed) return;
       if(current < 0){ if(fileInput) fileInput.click(); return; }
+      var id = ++playbackId;
+      cancelVolumeFade();
+      var fadeIn = !nativePlayback && !isMuted && !document.hidden;
+      setVolume(isMuted ? 0 : fadeIn ? .02 : preferredVolume);
       try{
-        var fadeIn = !isMuted && !document.hidden;
-        audio.volume = isMuted ? 0 : fadeIn ? .02 : preferredVolume;
-        createBars();
-        if(ensureAnalyser() && audioContext && audioContext.state === 'suspended') await audioContext.resume();
-        if(disposed) return;
+        // 在点击事件内请求原生播放，不等待频谱初始化或 resume()。
+        if(!nativePlayback && ensureAnalyser() && audioContext.state === 'suspended'){
+          audioContext.resume().catch(function(){});
+        }
         await audio.play();
-        if(disposed){ audio.pause(); return; }
-        if(fadeIn && !audio.paused) await fadeAudioVolume(preferredVolume, 230);
+        if(disposed || id !== playbackId || audio.paused) return;
+        if(fadeIn && !isMuted) await fadeAudioVolume(preferredVolume, 230);
+        if(disposed || id !== playbackId || audio.paused) return;
         setStatus((tracks[current].source || '本地音乐') + ' · 正在播放');
-      }catch(e){ setStatus('浏览器需要再次点击播放'); }
+      }catch(e){
+        if(disposed || id !== playbackId || e.name === 'AbortError') return;
+        setVolume(preferredVolume);
+        setStatus(e.name === 'NotAllowedError' ? '浏览器需要再次点击播放' : '无法播放这个文件，请检查格式或选择另一首音乐。', true);
+      }
       updateControls();
     }
 
     async function pauseCurrent(){
       if(audio.paused) return;
-      if(!isMuted) await fadeAudioVolume(0, 170);
+      var id = ++playbackId;
+      if(!nativePlayback && !isMuted) await fadeAudioVolume(0, 170);
+      if(disposed || id !== playbackId) return;
       audio.pause();
-      audio.volume = preferredVolume;
+      setVolume(preferredVolume);
       updateControls();
     }
 
     function stopPlaybackImmediately(){
+      playbackId++;
+      if(nativePlayback) releaseSpectrumSource();
       cancelVolumeFade();
       try{ audio.pause(); }catch(e){}
-      audio.volume = preferredVolume;
+      setVolume(preferredVolume);
       updateControls();
     }
 
@@ -415,12 +465,18 @@
 
     function loadTrack(index, autoplay){
       if(disposed || !tracks.length) return;
+      playbackId++;
+      cancelVolumeFade();
+      if(nativePlayback){
+        stopSpectrum();
+        releaseSpectrumSource();
+      }
       current = (index + tracks.length) % tracks.length;
       saveLastIndex(current);
       revokeActiveUrl();
       activeUrl = URL.createObjectURL(tracks[current].file);
       audio.src = activeUrl;
-      audio.volume = preferredVolume;
+      setVolume(preferredVolume);
       audio.load();
       var track = tracks[current];
       setText(title, track.title || displayName(track.file));
@@ -499,6 +555,7 @@
     }
 
     function toggleMute(){
+      cancelVolumeFade();
       if(isMuted || preferredVolume <= 0){
         if(preferredVolume <= 0) preferredVolume = .88;
         isMuted = false;
@@ -508,7 +565,7 @@
       updateControls();
       try{
         audio.muted = isMuted;
-        audio.volume = isMuted ? 0 : preferredVolume;
+        setVolume(isMuted ? 0 : preferredVolume);
       }catch(e){}
     }
 
@@ -548,17 +605,25 @@
     volumeButton.addEventListener('click', toggleMute);
     volumeInput.addEventListener('input', function(){ setPreferredVolume(Number(volumeInput.value) / 100); });
     if(volumeControl) volumeControl.addEventListener('pointerleave', closeVolumeControl);
-    audio.addEventListener('play', function(){ updateControls(); startSpectrum(); });
+    audio.addEventListener('play', updateControls);
+    // 到 playing 时，captureStream 才能取得新曲目的音轨。
+    audio.addEventListener('playing', startSpectrum);
     audio.addEventListener('pause', function(){ updateControls(); stopSpectrum(); });
     audio.addEventListener('ended', function(){ if(tracks.length) loadTrack(current + 1, true); });
-    audio.addEventListener('error', function(){ if(current >= 0) setStatus('该音频暂时无法播放'); });
+    audio.addEventListener('error', function(){
+      if(disposed || current < 0) return;
+      stopSpectrum();
+      if(nativePlayback) releaseSpectrumSource();
+      setStatus('无法播放这个文件，请检查格式或选择另一首音乐。', true);
+      updateControls();
+    });
     function onVisibilityChange(){
       if(disposed) return;
       if(!document.hidden){ if(!audio.paused) startSpectrum(); return; }
       stopSpectrum();
       cancelVolumeFade();
-      if(audio.paused) audio.volume = preferredVolume;
-      else audio.volume = isMuted ? 0 : preferredVolume;
+      if(audio.paused) setVolume(preferredVolume);
+      else setVolume(isMuted ? 0 : preferredVolume);
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.addEventListener('pointerdown', closePlaylistOnOutside);
