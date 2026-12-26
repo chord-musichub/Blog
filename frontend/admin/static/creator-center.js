@@ -27,9 +27,12 @@
       const search = list.querySelector('[data-manuscript-search]');
       let filter = 'all', page = 1;
       const size = 8;
-      document.querySelectorAll('[data-stat]').forEach(el => {
-        el.textContent = rows.filter(row => el.dataset.stat === 'all' || row.dataset.manuscriptStatus === el.dataset.stat).length;
+      const counts = new Map([['all',rows.length]]);
+      rows.forEach(row => {
+        const status = row.dataset.manuscriptStatus;
+        counts.set(status,(counts.get(status) || 0) + 1);
       });
+      list.querySelectorAll('[data-stat]').forEach(el => { el.textContent = counts.get(el.dataset.stat) || 0; });
       function update(){
         const term = search.value.trim().toLocaleLowerCase();
         const matches = rows.filter(row => (filter === 'all' || row.dataset.manuscriptStatus === filter) && row.dataset.title.toLocaleLowerCase().includes(term));
@@ -38,6 +41,8 @@
         rows.forEach(row => { row.hidden = true; });
         matches.slice((page-1)*size,page*size).forEach(row => { row.hidden=false; });
         list.querySelector('[data-manuscript-empty]').hidden = matches.length > 0 || rows.length === 0;
+        list.querySelector('.list-footer').hidden = pages === 1 && !term;
+        list.querySelector('[data-list-pagination]').hidden = pages === 1;
         uiText(list.querySelector('[data-list-result]'), '共 ' + matches.length + ' 篇稿件');
         list.querySelector('[data-list-page]').textContent = page + ' / ' + pages;
         list.querySelector('[data-list-prev]').disabled = page <= 1;
@@ -49,7 +54,6 @@
       }
       search.addEventListener('input', () => { page=1; update(); });
       list.querySelectorAll('[data-status-filter]').forEach(button => button.addEventListener('click',() => { filter=button.dataset.statusFilter; page=1; update(); }));
-      document.querySelectorAll('[data-status-jump]').forEach(link => link.addEventListener('click',() => { filter=link.dataset.statusJump; page=1; update(); }));
       list.querySelector('[data-list-prev]').addEventListener('click',() => { page--; update(); });
       list.querySelector('[data-list-next]').addEventListener('click',() => { page++; update(); });
       update();

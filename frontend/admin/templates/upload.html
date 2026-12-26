@@ -10,7 +10,7 @@
     <span class="spacer"></span><button class="admin-theme-icon-button" data-admin-theme-toggle type="button" aria-label="切换主题" title="切换主题" data-i18n-attrs="aria-label title">◐</button><button class="language-toggle" data-language-toggle type="button" aria-label="切换为英文">中</button>
   </nav>
   <h1 data-i18n-ui>上传 Markdown</h1>
-  <p class="meta" data-i18n-ui>支持 .md / .markdown，最大 1MB。上传后明确选择：草稿、提交审核，或管理员直接发布。</p>
+  <p class="meta" data-i18n-ui>支持 .md 和 .markdown 文件，最大 1 MB。</p>
   {{if .Error}}<div class="error" data-i18n-text>{{.Error}}</div>{{end}}
   <form method="post" enctype="multipart/form-data" class="card form">
     <label><span class="i18n-copy" data-i18n-ui>选择 Markdown 文件 </span><input name="mdfile" type="file" accept=".md,.markdown,text/markdown,text/plain" required></label>
@@ -20,8 +20,8 @@
     <label><span class="i18n-copy" data-i18n-ui>文章插画 / 封面图，可留空 </span><input name="cover" placeholder="/uploads/你的用户名/article-cover.png" data-i18n-attrs="placeholder"></label>
     <label><span class="i18n-copy" data-i18n-ui>封面展示方式
       </span><select name="cover_mode">
-        <option value="cover" selected data-i18n-ui>铺满裁切：更像封面，画面充满卡片</option>
-        <option value="contain" data-i18n-ui>完整显示：适合 1:1 或不能裁切的图</option>
+        <option value="cover" selected data-i18n-ui>铺满裁切</option>
+        <option value="contain" data-i18n-ui>完整显示</option>
       </select>
     </label>
     <label><span class="i18n-copy" data-i18n-ui>标签，用英文逗号分隔 </span><input name="tags" placeholder="技术, 随笔" data-i18n-attrs="placeholder"></label>
@@ -32,9 +32,9 @@
       <button name="upload_intent" value="publish"><span class="btn-text" data-i18n-ui>上传并直接发布</span></button>
       {{end}}
     </div>
-    <p class="meta" data-i18n-ui>草稿不会进审核；提交审核会出现在「审核后台」；只有管理员发布后才会重建公开站。</p>
+    <p class="meta" data-i18n-ui>草稿不会送审，发布后才会更新公开站。</p>
   </form>
-  <section class="card help"><h3 data-i18n-ui>front matter 示例</h3><pre><code>---
+  <details class="card help"><summary data-i18n-ui>front matter 示例</summary><pre><code>---
 title: "我的文章"
 summary: "一句话摘要"
 cover: "/uploads/article-cover.png"
@@ -44,7 +44,7 @@ tags: ["技术", "随笔"]
 
 # 正文标题
 
-正文内容...</code></pre></section>
+正文内容...</code></pre></details>
 </main>
 </body>
 </html>

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const base=process.env.ADMIN_UI_URL||'http://127.0.0.1:8091';
 
 (async()=>{
- const browser=await chromium.launch({channel:'msedge',headless:true});
+ const browser=await chromium.launch(process.env.BLOG_BROWSER_PATH ? {executablePath:process.env.BLOG_BROWSER_PATH} : {channel:'msedge',headless:true});
  try{
   for(const width of [320,390,700,1440])for(const theme of ['light','dark'])for(const role of ['owner','admin','user']){
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
@@ -36,6 +36,37 @@ const base=process.env.ADMIN_UI_URL||'http://127.0.0.1:8091';
     const background=await home.evaluate(el=>getComputedStyle(el).backgroundColor);
     await home.hover();assert.notEqual(await home.evaluate(el=>getComputedStyle(el).backgroundColor),background);
     await home.focus();assert.equal(await home.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+   }
+   await page.goto(base+'/write/?role='+role);
+   assert.equal(await page.locator('.dashboard-metrics,.eyebrow,.rail-label').count(),0);
+   if(role==='admin'){
+    const links=page.locator('.dashboard-shortcuts a');
+    const sections=['reviews','messages','users','password-requests'];
+    assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(a=>a.hash.slice(1))),sections);
+    await page.goto(base+'/write/admin?role=admin#reviews');
+    for(const section of sections){
+     await page.evaluate(id=>{location.hash=id;},section);
+     await page.locator('#'+section+' h1').waitFor({state:'visible'});
+     assert.equal(await page.locator('main h1:visible').count(),1);
+    }
+   }else{
+    const visible=page.locator('[data-manuscript-status]:visible');
+    assert.deepEqual(await page.locator('[data-status-filter] [data-stat]').allTextContents(),['12','3','3','3','3']);
+    assert.equal(await visible.count(),8);
+    await page.locator('[data-list-next]').click();
+    assert.equal(await visible.count(),4);
+    await page.locator('[data-status-filter="rejected"]').click();
+    assert.equal(await visible.count(),3);
+    assert.equal(await page.locator('[data-list-pagination]').isVisible(),false);
+    await page.locator('[data-manuscript-search]').fill('missing title');
+    assert(await page.locator('[data-manuscript-empty]').isVisible());
+    await page.locator('[data-manuscript-search]').fill('');
+    await page.locator('[data-status-filter="all"]').click();
+    assert.equal(await visible.count(),8);
+    assert.equal(await page.locator('[data-list-page]').textContent(),'1 / 2');
+    await page.goto(base+'/write/settings?role='+role);
+    assert.equal(await page.locator('main nav a').count(),role==='owner'?4:1);
+    assert.equal(await page.locator('.settings-sidebar').count(),0);
    }
    assert.deepEqual(errors,[]);await context.close();
    console.log('PASS top-bar home/navigation layout',width,theme,role);

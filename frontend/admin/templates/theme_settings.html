@@ -15,10 +15,10 @@
     <section class="card">
       <h2 data-i18n-ui>主题预设</h2>
       <div class="theme-presets">
-        <label class="preset-card"><input type="radio" name="preset" value="soft-blue" {{if eq .Theme.Preset "soft-blue"}}checked{{end}}><span class="swatch blue"></span><b data-i18n-ui>柔和蓝白</b><small data-i18n-ui>当前默认，清爽水彩</small></label>
-        <label class="preset-card"><input type="radio" name="preset" value="warm-notebook" {{if eq .Theme.Preset "warm-notebook"}}checked{{end}}><span class="swatch warm"></span><b data-i18n-ui>暖白手账</b><small data-i18n-ui>更温暖，像笔记本</small></label>
-        <label class="preset-card"><input type="radio" name="preset" value="cool-gray" {{if eq .Theme.Preset "cool-gray"}}checked{{end}}><span class="swatch gray"></span><b data-i18n-ui>极简冷灰</b><small data-i18n-ui>更克制，少装饰</small></label>
-        <label class="preset-card"><input type="radio" name="preset" value="winter" {{if eq .Theme.Preset "winter"}}checked{{end}}><span class="swatch winter"></span><b data-i18n-ui>冬日水彩</b><small data-i18n-ui>更轻、更蓝、更柔</small></label>
+        <label class="preset-card"><input type="radio" name="preset" value="soft-blue" {{if eq .Theme.Preset "soft-blue"}}checked{{end}}><span class="swatch blue"></span><b data-i18n-ui>柔和蓝白</b></label>
+        <label class="preset-card"><input type="radio" name="preset" value="warm-notebook" {{if eq .Theme.Preset "warm-notebook"}}checked{{end}}><span class="swatch warm"></span><b data-i18n-ui>暖白手账</b></label>
+        <label class="preset-card"><input type="radio" name="preset" value="cool-gray" {{if eq .Theme.Preset "cool-gray"}}checked{{end}}><span class="swatch gray"></span><b data-i18n-ui>极简冷灰</b></label>
+        <label class="preset-card"><input type="radio" name="preset" value="winter" {{if eq .Theme.Preset "winter"}}checked{{end}}><span class="swatch winter"></span><b data-i18n-ui>冬日水彩</b></label>
       </div>
       <p class="meta" data-i18n-ui>不勾选「启用自定义参数」时，保存会直接套用预设。</p>
       <label class="check"><input type="checkbox" name="use_custom"><span class="i18n-copy" data-i18n-ui> 启用自定义参数</span></label>
@@ -27,8 +27,8 @@
     <section class="card">
       <h2 data-i18n-ui>自定义样式参数</h2>
       <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>主色 accent</span><input name="accent" value="{{.Theme.Accent}}" placeholder="#0ea5e9"></label>
-        <label><span class="i18n-copy" data-i18n-ui>强调色 accent-2</span><input name="accent_2" value="{{.Theme.Accent2}}" placeholder="#2563eb"></label>
+        <label><span class="i18n-copy" data-i18n-ui>主色</span><input name="accent" value="{{.Theme.Accent}}" placeholder="#0ea5e9"></label>
+        <label><span class="i18n-copy" data-i18n-ui>强调色</span><input name="accent_2" value="{{.Theme.Accent2}}" placeholder="#2563eb"></label>
         <label><span class="i18n-copy" data-i18n-ui>背景色</span><input name="background" value="{{.Theme.Background}}" placeholder="#fbfaf7"></label>
         <label><span class="i18n-copy" data-i18n-ui>卡片色</span><input name="panel" value="{{.Theme.Panel}}" placeholder="#fffdfa"></label>
         <label><span class="i18n-copy" data-i18n-ui>文字色</span><input name="text" value="{{.Theme.Text}}" placeholder="#15345b"></label>
@@ -43,7 +43,7 @@
       <label class="check"><input type="checkbox" name="watercolor" {{if .Theme.Watercolor}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 显示水彩背景图</span></label>
     </section>
 
-    <div class="actions"><button title="保存外观并重建公开站" data-i18n-attrs="title"><span class="btn-ico" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12.5 4 4L19 6.5"/></svg></span><span class="btn-text optional" data-i18n-ui>保存</span></button></div>
+    <div class="actions"><button title="保存外观并重建公开站" data-i18n-attrs="title"><span class="btn-text" data-i18n-ui>保存</span></button></div>
   </form>
     </section>
   </section>

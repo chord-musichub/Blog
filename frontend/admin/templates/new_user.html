@@ -5,8 +5,10 @@
 {{template "admin-client-nav" .}}
 
 <main class="wrap user-create-page">
-  <a class="back-link" href="{{adminURL "/admin#users"}}" data-i18n-ui>‹ 用户管理</a>
-  <h1 data-i18n-ui>添加用户</h1>
+  <header class="editor-heading">
+    <a class="admin-back-icon" href="{{adminURL "/admin#users"}}" aria-label="返回用户管理" title="返回用户管理" data-i18n-attrs="aria-label title">{{template "admin-icon" "back"}}</a>
+    <h1 data-i18n-ui>添加用户</h1>
+  </header>
   {{if .Error}}<div class="error" data-i18n-text>{{.Error}}</div>{{end}}
   <form method="post" class="card form">
     <label><span class="i18n-copy" data-i18n-ui>用户名 </span><input name="username" required placeholder="friend01"><small data-i18n-ui>只能用字母、数字、下划线、短横线。</small></label>
@@ -21,7 +23,7 @@
       <small data-i18n-ui>普通用户一般选“朋友作者”；管理员一般选“系统账号 / 公告”。</small>
     </label>
     <label><span class="i18n-copy" data-i18n-ui>初始密码 </span><span class="password-field"><input id="new-user-password" name="password" type="password" required placeholder="至少 6 位" data-i18n-attrs="placeholder"><button class="password-toggle" type="button" data-password-toggle="#new-user-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
-    <button><span class="btn-ico" aria-hidden="true">+</span><span class="btn-text" data-i18n-ui>创建用户</span></button>
+    <button><span class="btn-text" data-i18n-ui>创建用户</span></button>
   </form>
 </main>
 </body>

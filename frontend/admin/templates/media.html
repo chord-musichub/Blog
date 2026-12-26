@@ -8,10 +8,10 @@
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
   {{if .Error}}<div class="flash error">{{.Error}}</div>{{end}}
   <section class="workspace-detail">
-  <header class="workspace-detail-header"><h1>{{if eq .Owner "admin"}}<span class="i18n-copy" data-i18n-ui>站点素材</span>{{else}}<span class="i18n-copy" data-i18n-ui>媒体库</span>{{end}}</h1>{{if isOwnerUser .User}}<nav class="media-library-switch" aria-label="媒体库范围" data-i18n-attrs="aria-label">{{if eq .Owner "admin"}}<a class="btn small ghost" href="{{adminURL "/admin/media"}}" data-i18n-ui>我的素材</a>{{else}}<a class="btn small ghost" href="{{adminURL "/admin/media"}}?library=admin" data-i18n-ui>站点素材</a>{{end}}</nav>{{end}}</header>
+  <header class="workspace-detail-header"><h1>{{if eq .Owner "admin"}}<span class="i18n-copy" data-i18n-ui>站点素材</span>{{else}}<span class="i18n-copy" data-i18n-ui>我的素材</span>{{end}} <span class="soft-count">{{len .Files}}</span></h1>{{if isOwnerUser .User}}<nav class="media-library-switch" aria-label="媒体库范围" data-i18n-attrs="aria-label">{{if eq .Owner "admin"}}<a class="btn small ghost" href="{{adminURL "/admin/media"}}" data-i18n-ui>我的素材</a>{{else}}<a class="btn small ghost" href="{{adminURL "/admin/media"}}?library=admin" data-i18n-ui>站点素材</a>{{end}}</nav>{{end}}</header>
 
   <section class="card workspace-section">
-    <h2 data-i18n-ui>添加素材</h2>
+    <h2 class="sr-only" data-i18n-ui>添加素材</h2>
     <form method="post" action="{{.MediaURL}}" enctype="multipart/form-data" class="media-upload-form">
       <input type="file" name="media" required accept=".jpg,.jpeg,.png,.webp,.svg,.gif,.ico,.pdf,.zip,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.mov,.txt,.md,.markdown,image/*,application/pdf,audio/*,video/mp4,video/webm,video/quicktime">
       <label class="media-name-field"><span class="i18n-copy" data-i18n-ui>文件名（选填）
@@ -22,7 +22,7 @@
           {{range .Categories}}<option data-i18n-ui value="{{.Key}}">{{.Label}}</option>{{end}}
         </select>
       </label>
-      <button type="submit"><span class="btn-ico" aria-hidden="true">⇧</span><span class="btn-text" data-i18n-ui>上传素材</span></button>
+      <button type="submit"><span class="btn-text" data-i18n-ui>上传素材</span></button>
       <div class="media-upload-status" data-upload-status hidden>
         <progress max="100" value="0" aria-label="上传进度" data-i18n-attrs="aria-label"></progress>
         <output class="meta" aria-live="off" data-upload-percent>0%</output>
@@ -34,12 +34,11 @@
 
   <section class="card workspace-section">
     <div class="toolbar media-library-toolbar">
-      <h2>{{if eq .Owner "admin"}}<span class="i18n-copy" data-i18n-ui>站点素材</span>{{else}}<span class="i18n-copy" data-i18n-ui>我的素材</span>{{end}} <span class="soft-count">{{len .Files}}</span></h2>
       <label class="media-search"><span class="sr-only" data-i18n-ui>搜索素材</span><input id="mediaSearch" type="search" placeholder="搜索文件名" data-i18n-attrs="placeholder"></label>
     </div>
     {{range $groupIndex, $group := .Groups}}
     <section class="media-group" data-media-group>
-      <h3><span class="i18n-copy" data-i18n-ui>{{$group.Label}}</span> <span class="soft-count">{{len $group.Files}}</span></h3>
+      <h2><span class="i18n-copy" data-i18n-ui>{{$group.Label}}</span> <span class="soft-count">{{len $group.Files}}</span></h2>
       <div class="media-grid">
     {{range $index, $file := $group.Files}}
       <div class="media-item" data-media-item data-media-search="{{$file.Name}} {{$group.Label}}">
@@ -47,7 +46,7 @@
           {{if or (eq $file.Ext "jpg") (or (eq $file.Ext "jpeg") (or (eq $file.Ext "png") (or (eq $file.Ext "webp") (or (eq $file.Ext "svg") (or (eq $file.Ext "gif") (eq $file.Ext "ico"))))))}}
             <img src="{{$file.Path}}" alt="{{$file.Name}}" loading="lazy" decoding="async">
           {{else}}
-            <div class="media-file-preview"><span>{{$file.Ext}}</span><small>{{$file.Name}}</small></div>
+            <div class="media-file-preview"><span>{{$file.Ext}}</span><span class="sr-only">{{$file.Name}}</span></div>
           {{end}}
         </a>
         <p class="media-filename" title="{{$file.Name}}">{{$file.Name}}</p>
@@ -55,7 +54,7 @@
           <button class="btn small secondary copy-media-path" type="button" data-path="{{$file.Path}}">{{template "admin-icon" "copy"}}<span class="btn-text" data-i18n-ui>复制路径</span></button>
           {{if or (eq $file.Ext "jpg") (or (eq $file.Ext "jpeg") (or (eq $file.Ext "png") (eq $file.Ext "webp")))}}
           <input id="mediaCropSource{{$groupIndex}}-{{$index}}" type="hidden" value="{{$file.Path}}">
-          <button class="btn small secondary media-crop-button" type="button" data-crop-source="#mediaCropSource{{$groupIndex}}-{{$index}}" data-crop-target="#mediaCropSource{{$groupIndex}}-{{$index}}" data-crop-ratio="16x9" data-crop-label="图片" data-crop-status="#mediaCropStatus{{$groupIndex}}-{{$index}}" data-crop-refresh="true"><span class="btn-ico" aria-hidden="true">✂</span><span class="btn-text" data-i18n-ui>裁剪 16:9</span></button>
+          <button class="btn small secondary media-crop-button" type="button" data-crop-source="#mediaCropSource{{$groupIndex}}-{{$index}}" data-crop-target="#mediaCropSource{{$groupIndex}}-{{$index}}" data-crop-ratio="16x9" data-crop-label="图片" data-crop-status="#mediaCropStatus{{$groupIndex}}-{{$index}}" data-crop-refresh="true"><span class="btn-text" data-i18n-ui>裁剪 16:9</span></button>
           <span id="mediaCropStatus{{$groupIndex}}-{{$index}}" class="meta media-crop-status" role="status" aria-live="polite"></span>
           {{end}}
           <details class="media-more"><summary data-i18n-ui>管理</summary><code>{{$file.Path}}</code>
@@ -70,7 +69,7 @@
             <input type="hidden" name="action" value="rename">
             <input type="hidden" name="old_path" value="{{$file.Path}}">
             <input name="new_name" value="{{$file.Name}}" aria-label="新文件名" data-i18n-attrs="aria-label">
-            <button class="btn small" type="submit"><span class="btn-ico" aria-hidden="true">✎</span><span class="btn-text" data-i18n-ui>重命名</span></button>
+            <button class="btn small" type="submit"><span class="btn-text" data-i18n-ui>重命名</span></button>
           </form>
           <form method="post" action="{{$.MediaURL}}" class="media-delete-form" onsubmit="return confirm(window.SonglineI18n ? window.SonglineI18n.t('确定删除这个媒体文件吗？如果文章或站点设置仍在使用它，图片会失效。') : '确定删除这个媒体文件吗？如果文章或站点设置仍在使用它，图片会失效。');">
             <input type="hidden" name="action" value="delete">

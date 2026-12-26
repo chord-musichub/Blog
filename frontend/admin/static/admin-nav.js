@@ -8,12 +8,12 @@
   const path = location.pathname.slice(base.length).replace(/\/$/, '') || '/';
   function sync(){
     const section = location.hash.slice(1);
-    let page = path === '/' ? (section === 'manuscripts' ? 'manuscripts' : 'home') :
+    let page = path === '/' ? 'home' :
       path === '/admin' ? (['reviews','messages','users','password-requests'].includes(section) ? section : 'reviews') :
       path === '/compose/projects' ? 'projects' : path === '/compose/memories' ? 'memories' :
       path === '/admin/media' ? 'media' : path === '/account' ? 'account' :
       path.startsWith('/users/') ? 'users' : path.startsWith('/articles/') || path === '/compose' ? 'compose' : 'settings';
-    document.querySelectorAll('[data-cc-page]').forEach(link => {
+    document.querySelectorAll('.admin-client-links [data-cc-page]').forEach(link => {
       const active = link.dataset.ccPage === page;
       link.classList.toggle('active', active);
       if(active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
@@ -22,12 +22,6 @@
     if(panels.length){
       const chosen = panels.find(panel => panel.id === page) || panels[0];
       panels.forEach(panel => { panel.hidden = panel !== chosen; });
-      const heading = document.querySelector('.admin-management .workspace-detail-header h1');
-      const label = chosen.querySelector('h2');
-      if(heading && label){
-        if(window.SonglineI18n) window.SonglineI18n.setText(heading,window.SonglineI18n.sourceText(label));
-        else heading.textContent=label.textContent;
-      }
     }
   }
   sync();

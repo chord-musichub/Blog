@@ -20,7 +20,7 @@
       <label><span class="i18n-copy" data-i18n-ui>旧密码 </span><span class="password-field"><input id="old-password" name="old_password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="#old-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>新密码 </span><span class="password-field"><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required placeholder="至少 8 位" data-i18n-attrs="placeholder"><button class="password-toggle" type="button" data-password-toggle="#new-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>确认新密码 </span><span class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-password-toggle="#confirm-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
-      <button><span class="btn-ico" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12.5 4 4L19 6.5"/></svg></span><span class="btn-text" data-i18n-ui>保存密码</span></button>
+      <button><span class="btn-text" data-i18n-ui>保存密码</span></button>
       <section class="help"><h3 data-i18n-ui>忘记旧密码？</h3><p data-i18n-ui>如果无法登录，可以在登录页提交密码修改申请；另一个管理员可以在审核后台处理。</p></section>
     </form>
   </section>
@@ -28,7 +28,7 @@
   <section class="preview-layout">
     <form method="post" class="card form" enctype="multipart/form-data">
       <input type="hidden" name="action" value="profile">
-      <h2 data-i18n-ui>个人资料</h2>
+      <h2 class="sr-only" data-i18n-ui>个人资料</h2>
       <label><span class="i18n-copy" data-i18n-ui>公开显示名 </span><input name="display_name" value="{{.User.DisplayName}}" placeholder="显示在朋友页上的名字" data-i18n-attrs="placeholder"></label>
       <label><span class="i18n-copy" data-i18n-ui>个人简介 </span><textarea name="bio" rows="4" placeholder="一句或几句介绍自己">{{.User.Bio}}</textarea></label>
       <label><span class="i18n-copy" data-i18n-ui>个人主页链接 </span><input name="homepage" value="{{.User.Homepage}}" placeholder="https://...，可留空" data-i18n-attrs="placeholder"></label>
@@ -56,7 +56,7 @@
         </div>
       </details>
       <div class="actions">
-        <button><span class="btn-ico" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12.5 4 4L19 6.5"/></svg></span><span class="btn-text" data-i18n-ui>保存个人资料</span></button>
+        <button><span class="btn-text" data-i18n-ui>保存个人资料</span></button>
       </div>
     </form>
 
@@ -65,7 +65,7 @@
       <label><span class="i18n-copy" data-i18n-ui>旧密码 </span><span class="password-field"><input id="old-password" name="old_password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="#old-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>新密码 </span><span class="password-field"><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required placeholder="至少 8 位" data-i18n-attrs="placeholder"><button class="password-toggle" type="button" data-password-toggle="#new-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>确认新密码 </span><span class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-password-toggle="#confirm-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
-      <button><span class="btn-ico" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="m5 12.5 4 4L19 6.5"/></svg></span><span class="btn-text" data-i18n-ui>保存新密码</span></button>
+      <button><span class="btn-text" data-i18n-ui>保存新密码</span></button>
       <section class="help"><h3 data-i18n-ui>忘记旧密码？</h3><p data-i18n-ui>如果你无法登录，可以在登录页提交「密码修改申请」，由管理员批准并设置临时密码。</p></section>
     </form>
   </section>

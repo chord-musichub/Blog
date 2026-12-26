@@ -2,7 +2,7 @@
 <head>
   <meta charset="utf-8">
   <script>try{document.documentElement.lang=localStorage.getItem("songline-language")==="en"?"en":"zh-CN"}catch(e){}</script>
-  <script defer src="/static/i18n-catalog.js?v=2"></script>
+  <script defer src="/static/i18n-catalog.js?v=3"></script>
   <script defer src="/static/i18n.js?v=1"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-text>{{.Title}} · 创作中心</title>
@@ -17,11 +17,11 @@
       document.documentElement.dataset.adminTheme = theme === 'dark' ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="/static/creator-center.css?v=22.9.6">
-  <link rel="stylesheet" href="/static/i18n.css?v=1">
+  <link rel="stylesheet" href="/static/creator-center.css?v=22.10.0">
+  <link rel="stylesheet" href="/static/i18n.css?v=2">
   <script defer src="/static/admin-theme.js?v=21.1.1"></script>
-  {{if .Navigation}}<script defer src="/static/admin-nav.js?v=22.9.2"></script>{{end}}
-  <script defer src="/static/creator-center.js?v=21.1.1"></script>
+  {{if .Navigation}}<script defer src="/static/admin-nav.js?v=22.10.0"></script>{{end}}
+  <script defer src="/static/creator-center.js?v=22.10.0"></script>
 <script defer src="/static/resource-readiness.js?v=23.1.0"></script>
   <script src="/static/document-transition.js?v=23.4.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
   {{with .ExtraScript}}<script defer src="{{.}}"></script>{{end}}
@@ -41,32 +41,30 @@
   </div>
 </header>
 <aside class="creator-rail" id="creatorRail" aria-label="创作中心导航" data-i18n-attrs="aria-label">
-  <a class="rail-publish btn" href="{{adminURL "/articles/new"}}"><span aria-hidden="true">＋</span> {{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>发布通知</span>{{else}}<span class="i18n-copy" data-i18n-ui>投稿</span>{{end}}</a>
+  <a class="rail-publish btn" href="{{adminURL "/articles/new"}}">{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>发布通知</span>{{else}}<span class="i18n-copy" data-i18n-ui>投稿</span>{{end}}</a>
   <nav class="admin-client-links">
     <a href="{{adminURL "/"}}" data-cc-page="home">{{template "admin-icon" "home"}}<span class="i18n-copy" data-i18n-ui>工作台</span></a>
     {{if isAdminUser .User}}
-    <div class="rail-label" data-i18n-ui>社区管理</div>
-    <a href="{{adminURL "/admin#reviews"}}" data-cc-page="reviews">{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>稿件审核</span></a>
-    <a href="{{adminURL "/admin#messages"}}" data-cc-page="messages">{{template "admin-icon" "message"}}<span class="i18n-copy" data-i18n-ui>留言管理</span></a>
-    <a href="{{adminURL "/admin#users"}}" data-cc-page="users">{{template "admin-icon" "user"}}<span class="i18n-copy" data-i18n-ui>用户管理</span></a>
-    <a href="{{adminURL "/admin#password-requests"}}" data-cc-page="password-requests">{{template "admin-icon" "key"}}<span class="i18n-copy" data-i18n-ui>密码申请</span></a>
-    <a href="{{adminURL "/account"}}" data-cc-page="account">{{template "admin-icon" "settings"}}<span class="i18n-copy" data-i18n-ui>账号设置</span></a>
+    {{template "management-links" .}}
     {{else}}
-    <div class="rail-label" data-i18n-ui>内容管理</div>
-    <a href="{{adminURL "/#manuscripts"}}" data-cc-page="manuscripts">{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>稿件管理</span></a>
     {{if isOwnerUser .User}}
     <a href="{{adminURL "/compose/projects"}}" data-cc-page="projects">{{template "admin-icon" "grid"}}<span class="i18n-copy" data-i18n-ui>项目管理</span></a>
     <a href="{{adminURL "/compose/memories"}}" data-cc-page="memories">{{template "admin-icon" "clock"}}<span class="i18n-copy" data-i18n-ui>回忆管理</span></a>
     {{end}}
     <a href="{{adminURL "/admin/media"}}" data-cc-page="media">{{template "admin-icon" "image"}}<span class="i18n-copy" data-i18n-ui>素材管理</span></a>
     {{if isOwnerUser .User}}<a href="{{adminURL "/admin#reviews"}}" data-cc-page="reviews">{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>成员文章</span></a>{{end}}
-    <div class="rail-label" data-i18n-ui>设置</div>
+    {{end}}
     <a href="{{adminURL "/account"}}" data-cc-page="account">{{template "admin-icon" "settings"}}<span class="i18n-copy" data-i18n-ui>账号设置</span></a>
     {{if isOwnerUser .User}}<a href="{{adminURL "/admin/site"}}" data-cc-page="settings">{{template "admin-icon" "grid"}}<span class="i18n-copy" data-i18n-ui>站点设置</span></a>{{end}}
-    {{end}}
   </nav>
   <div class="rail-foot">{{default .User.Username .User.DisplayName}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></div>
 </aside>
+{{end}}
+{{define "management-links"}}
+    <a href="{{adminURL "/admin#reviews"}}" data-cc-page="reviews">{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>稿件审核</span></a>
+    <a href="{{adminURL "/admin#messages"}}" data-cc-page="messages">{{template "admin-icon" "message"}}<span class="i18n-copy" data-i18n-ui>留言管理</span></a>
+    <a href="{{adminURL "/admin#users"}}" data-cc-page="users">{{template "admin-icon" "user"}}<span class="i18n-copy" data-i18n-ui>用户管理</span></a>
+    <a href="{{adminURL "/admin#password-requests"}}" data-cc-page="password-requests">{{template "admin-icon" "key"}}<span class="i18n-copy" data-i18n-ui>密码申请</span></a>
 {{end}}
 {{define "admin-icon"}}<svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 {{if eq . "home"}}<path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/>
@@ -84,5 +82,4 @@
 {{else if eq . "trash"}}<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
 {{else if eq . "copy"}}<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>
 {{else if eq . "back"}}<path d="m15 5-7 7 7 7"/>
-{{else if eq . "next"}}<path d="m9 5 7 7-7 7"/>
 {{end}}</svg>{{end}}

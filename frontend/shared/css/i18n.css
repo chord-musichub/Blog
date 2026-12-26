@@ -8,7 +8,6 @@
 html[lang="en"] .songline-site-map__toggle{font-size:14px;gap:6px;padding-inline:10px}
 html[lang="en"] .songline-site-map__label{font-size:12px;letter-spacing:.01em}
 html[lang="en"] .songline-terminal-stat-label{font-size:12px}
-html[lang="en"] .rail-label{letter-spacing:.04em}
 html[lang="en"] .rail-publish{white-space:normal;text-align:center}
 @media(max-width:760px){
   html body header.modern-site-header .header-icons{top:9px!important;right:10px!important;gap:2px!important}
