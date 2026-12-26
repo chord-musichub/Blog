@@ -103,19 +103,21 @@
   html:root body[data-page-layout="tools"] .tools-strata-nodes{width:100%;min-height:0;grid-template-columns:minmax(0,1fr);gap:8px}
   html:root body[data-page-layout="tools"] .tools-grid .tools-strata-nodes .tool-card[data-tool-side]{grid-column:1;transform:none;justify-self:stretch}
   html:root body[data-page-layout="tools"] :is(.tools-strata-axis,.tools-strata-root){display:none}
-  html body:has(.memory-room) main.container,html body:has(.friends-constellation) main.container{position:fixed!important;inset:60px 0 calc(76px + env(safe-area-inset-bottom))!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important}
+  /* 两个全屏场景没有底部导航。画布铺到底，只有操作区和日期避开手势区。 */
+  html body:has(.memory-room,.friends-constellation){padding-bottom:0!important}
+  html body:has(.memory-room,.friends-constellation) main.container{position:fixed!important;inset:60px 0 0!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important}
   html body .memory-room,html body .friends-constellation,html body .friends-constellation__sky{width:100%!important;height:100%!important;min-height:0!important}
   html:root body:has(.memory-room) .memory-room{width:100%!important;height:100%!important;min-height:0!important}
   html:root body:has(.memory-room) .memory-room__back{position:absolute!important;top:12px!important;left:12px!important}
   html body .memory-room__back{top:12px!important;left:12px!important;width:44px;height:44px}
   html body .friends-constellation__memory-door{right:8px!important;padding:10px!important;min-height:44px}
-  html body .friends-constellation__zoom{position:absolute;z-index:15;right:12px;bottom:12px;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,25,43,.85)}
+  html body .friends-constellation__zoom{position:absolute;z-index:15;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,25,43,.85)}
   html body .friends-constellation__zoom button{width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:#edf6ff;font-size:24px;touch-action:manipulation}
   html body .friends-constellation__zoom button:is(:hover,:focus-visible){background:rgba(173,198,226,.2)}
   html body .friends-constellation__zoom button:disabled{opacity:.35}
   /* 拖动时也保留外缘柔焦：它是星图空间感的一部分，不应因手势而闪退。 */
   html body .friends-constellation__sky.is-dragging .friends-constellation__edge-vignette{opacity:1!important}
-  html body .memory-room__viewport{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
+  html body .memory-room__viewport{bottom:calc(12px + env(safe-area-inset-bottom));overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
   html body .memory-room__track{position:relative;top:auto;bottom:auto;height:max(100%,var(--memory-mobile-height,100%))}
   html body .memory-room__memory:nth-child(n){--memory-rise:48px;--memory-stack-offset:calc(var(--memory-slot,0) * 148px);--memory-card-h:92px;--memory-card-w:138px}
   html body .memory-room__caption{bottom:calc(var(--memory-rise) + var(--memory-stack-offset) + var(--memory-card-h) + 68px);left:50%;width:190px;text-align:center;transform:translateX(-50%)}

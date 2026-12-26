@@ -97,11 +97,24 @@ async function viewportChecks(browser){
  const page=await context.newPage();const cdp=await context.newCDPSession(page);
  // This distinguishes small/large CSS viewports; ordinary setViewportSize alone cannot reproduce toolbar gaps.
  await cdp.send('Emulation.setSmallViewportHeightDifferenceOverride',{difference:120});
- for(const route of ['/','/posts/c-note/','/friends/','/friends/memories/']){
+ for(const route of ['/','/posts/linux-note/','/friends/','/friends/memories/']){
   await ready(page,route);
   const coverage=await page.locator('.site-bg-layer').evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,height:innerHeight,position:getComputedStyle(e).position}));
   report.push({route,coverage});console.log({route,coverage});
   if(!baseline)assert(coverage.bottom>=coverage.height-1,'Scene background must cover the toolbar-hidden viewport');
+  if(!baseline&&route.startsWith('/friends/')){
+   const galaxy=route==='/friends/';
+   const scene=page.locator(galaxy?'[data-galaxy-stage]':'[data-memory-room]');
+   for(const [width,height] of [[384,653],[384,729],[844,390],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    const rect=await scene.boundingBox();
+    assert(Math.abs(rect.y-60)<=1&&Math.abs(rect.y+rect.height-height)<=1,route+' must fill the area below the header');
+    const control=page.locator(galaxy?'.friends-constellation__zoom':'.memory-room__time').last();
+    const box=await control.boundingBox();
+    assert(box.y>=rect.y&&box.y+box.height<=height-11,route+' bottom controls and dates stay in view');
+   }
+  }
  }
  if(!baseline){
   let release;const gate=new Promise(resolve=>{release=resolve;});

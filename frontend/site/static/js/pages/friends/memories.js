@@ -21,14 +21,17 @@
     if(!cards.length || !viewport || !track){ delete room.dataset.memoryReady; return; }
     var monthCount = Math.max(1, Number(track.dataset.memoryCount) || data.length);
     var step = 0, position = 0, target = 0, minimum = 0, drag = null, frame = 0, dragFrame = 0, dragNext = 0;
-    var suppressUntil = 0, measured = false;
+    var suppressUntil = 0, scrollLimit = 0;
     var disposed = false, resizeFrame = 0;
     var lightboxOpener = null;
     // Stagger dates, not individual cards: every card on a date shares a base.
     cards.forEach(function(card){ card.dataset.memoryLane = String((Number(card.dataset.memoryMonthIndex) || 0) % 3); });
     function reduced(){ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
     function measure(){
-      var bottom = measured ? viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop : 0;
+      // Resize already changed clientHeight. Keep the date line pinned if it was
+      // at the bottom, accounting for scrollTop being clamped on expansion.
+      var visibleLimit = Math.min(scrollLimit, viewport.scrollHeight - viewport.clientHeight);
+      var bottom = Math.max(0, visibleLimit - viewport.scrollTop);
       step = Math.round(Math.min(390, Math.max(218, window.innerWidth * .27)));
       track.style.setProperty('--memory-step', step + 'px');
       // Measure actual card/title bounds at this breakpoint. Tall stacks must
@@ -43,8 +46,8 @@
         requiredHeight = Math.max(requiredHeight, imageTop + 120, titleTop + 120);
       });
       track.style.height = Math.ceil(requiredHeight) + 'px';
-      viewport.scrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight - bottom);
-      measured = true;
+      scrollLimit = viewport.scrollHeight - viewport.clientHeight;
+      viewport.scrollTop = Math.max(0, scrollLimit - bottom);
       minimum = -Math.max(0, (monthCount - 1) * step);
     }
     function clamp(value){ return Math.max(minimum, Math.min(0, value)); }
