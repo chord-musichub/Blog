@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync('frontend/site/static/js/article-heading.js','utf8');
 function fixture({text='中文👨‍👩‍👧‍👦é简介',reduced=false,transition=false,visible=true,scene=false,hidden=false}={}){
- const listeners=new Map(),frames=new Map();let sequence=0;
+ const listeners=new Map(),frames=new Map();let sequence=0,time=0;
  const classes=new Set(),rootClasses=new Set(transition?['songline-page-transitioning']:[]),observers=[],source={textContent:text};
  if(scene)rootClasses.add('is-scene-preparing');
  const rect={top:visible?100:1000,bottom:visible?160:1060,width:400,height:60};
@@ -12,9 +12,28 @@ function fixture({text='中文👨‍👩‍👧‍👦é简介',reduced=false,
  const document={hidden:hidden,querySelector:selector=>selector==='#songline-scene-entry-loader'?null:summary,documentElement:{classList:{contains:name=>rootClasses.has(name)}},addEventListener:add,removeEventListener:remove,createTextNode:nodeValue=>({nodeValue}),createElement:()=>({children:[],setAttribute(k,v){this[k]=v;},append(...nodes){this.children.push(...nodes);},remove(){summary.children=summary.children.filter(n=>n!==this);}})};
  class Observer{constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}}
  const window={Intl,innerHeight:900,IntersectionObserver:Observer,MutationObserver:Observer,matchMedia:()=>motion,addEventListener:add,removeEventListener:remove,requestAnimationFrame(fn){frames.set(++sequence,fn);return sequence;},cancelAnimationFrame:k=>frames.delete(k)};
+ window.performance={now:()=>time};
+ window.setTimeout=(fn,delay)=>{
+  const id=++sequence,due=time+delay;
+  function wake(){if(time>=due) fn();else frames.set(id,wake);}
+  frames.set(id,wake);return id;
+ };
+ window.clearTimeout=window.cancelAnimationFrame;
  vm.runInNewContext(code,{window,document,Intl});
- return {window,document,summary,source,motion,frames,listeners,rect,rootClasses,observers,notify(){observers.filter(o=>!o.disconnected).forEach(o=>o.callback());},tick(now){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));},dispatch(k){[...(listeners.get(k)||[])].forEach(fn=>fn());}};
+ return {window,document,summary,source,motion,frames,listeners,rect,rootClasses,observers,notify(){observers.filter(o=>!o.disconnected).forEach(o=>o.callback());},tick(now){time=now;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));},dispatch(k){[...(listeners.get(k)||[])].forEach(fn=>fn());}};
 }
+test('offscreen summaries stop ticking and catch up to the original timeline on return',()=>{
+ const f=fixture({text:'四字简介'});
+ f.tick(0);f.tick(410);
+ const viewport=f.observers[0],typed=f.summary.children[0].children[0];
+ viewport.callback([{isIntersecting:false}]);
+ assert.equal(f.frames.size,0);assert.equal(f.summary.dataset.summaryState,'waiting');
+ f.tick(3500);assert.equal(typed.nodeValue,'四');
+ viewport.callback([{isIntersecting:true}]);f.tick(3700);
+ assert.equal(typed.nodeValue,'四字简');
+ f.tick(4510);assert.equal(f.summary.dataset.summaryState,'complete');
+ assert(viewport.disconnected);assert.equal(f.frames.size,0);
+});
 test('summary types whole graphemes without editing original content or duplicating jobs',()=>{
  const f=fixture();assert.equal(f.summary.dataset.summaryState,'typing');assert.equal(f.frames.size,1);
  f.window.SonglineInitArticleHeading(f.document);assert.equal(f.frames.size,1);assert.equal(f.summary.children.length,1);
@@ -42,7 +61,7 @@ test('typing waits until the summary is on screen and the entry curtain is gone'
  const f=fixture({visible:false,scene:true});assert.equal(f.summary.dataset.summaryState,'waiting');assert.equal(f.frames.size,0);
  f.rootClasses.delete('is-scene-preparing');f.notify();assert.equal(f.frames.size,0,'Uncovered text below the fold still waits');
  f.rect.top=200;f.rect.bottom=260;f.notify();assert.equal(f.summary.dataset.summaryState,'typing');assert.equal(f.frames.size,1);
- assert(f.observers.every(o=>o.disconnected),'Observers release as soon as typing begins');
+ assert.equal(f.observers.filter(o=>!o.disconnected).length,1,'Only viewport tracking remains during typing');
  f.tick(0);f.tick(1000);assert(f.summary.children[0].children[0].nodeValue.length>0);
  f.dispatch('songline:page-transition-start');assert.equal(f.frames.size,0);
  const covered=fixture({scene:true});covered.notify();assert.equal(covered.frames.size,0,'Visible text behind entry curtain cannot start');

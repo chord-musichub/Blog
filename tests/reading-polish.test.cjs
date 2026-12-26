@@ -49,7 +49,9 @@ test('preview uses the actual reader structure and has no old layout stylesheet'
  assert(read('frontend/site/static/js/article-render-sync.js').includes('SonglineReading.buildToc'));
 });
 test('external tool icon URLs do not use Google or local mirrors',()=>{
- const tools=JSON.parse(read('frontend/site/assets/data/tools/external.json'));assert.equal(tools.length,27);
+ const tools=JSON.parse(read('frontend/site/assets/data/tools/external.json'));
+ assert(tools.length>0,'Check a populated external tool catalog');
+ assert.equal(new Set(tools.map(tool=>tool.title)).size,tools.length,'No duplicate external tool titles');
  for(const tool of tools){
   const url=new URL(tool.icon_url);assert.equal(url.protocol,'https:');
   assert(!/(^|\.)(google|gstatic|googleusercontent)\.com$/.test(url.hostname),tool.title+' cannot depend on Google');

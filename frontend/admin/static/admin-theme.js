@@ -1,6 +1,5 @@
 
 (function(){
-  const KEY = "gexian-admin-theme";
   const moon = `<svg class="theme-icon moon-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <path d="M21 14.4A8.7 8.7 0 0 1 9.6 3a7.2 7.2 0 1 0 11.4 11.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
@@ -17,31 +16,23 @@
   <path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16.7 16.7 0 0 1-3 3.6M7.2 7.4C4.2 9.2 2.5 12 2.5 12s3.4 6 9.5 6a9.7 9.7 0 0 0 4.1-.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
-  function getTheme(){
-    try { return localStorage.getItem("songline-theme") || localStorage.getItem(KEY) || "dark"; } catch(e) { return "dark"; }
-  }
-
   function ensureButton(){
     if(document.querySelector("[data-admin-theme-toggle]")) return;
     const btn = document.createElement("button");
     btn.className = "admin-theme-icon-button floating-admin-theme-button";
     btn.type = "button";
     btn.setAttribute("data-admin-theme-toggle", "");
-    btn.setAttribute("aria-label", "当前深色模式，点击切换浅色");
-    btn.setAttribute("title", "当前深色模式");
-    btn.innerHTML = moon;
+    btn.setAttribute("data-i18n-attrs", "aria-label title");
     document.body.appendChild(btn);
   }
 
-  function setTheme(theme){
-    try { localStorage.setItem(KEY, theme); localStorage.setItem("songline-theme", theme); } catch(e) {}
+  function applyTheme(theme){
     document.documentElement.setAttribute("data-admin-theme", theme);
     document.documentElement.classList.toggle("admin-dark-root", theme === "dark");
     if(document.body){
       document.body.classList.toggle("admin-dark", theme === "dark");
     }
     document.querySelectorAll("[data-admin-theme-toggle]").forEach(btn => {
-      const isFloating = btn.classList.contains("floating-admin-theme-button");
       btn.classList.add("admin-theme-icon-button");
       // 显示当前状态：浅色显示太阳，深色显示月亮
       btn.setAttribute("aria-label", theme === "dark" ? "当前深色模式，点击切换浅色" : "当前浅色模式，点击切换深色");
@@ -49,8 +40,6 @@
       btn.innerHTML = theme === "dark" ? moon : sun;
     });
   }
-
-  setTheme(getTheme());
 
   function initPasswordToggles(){
     document.querySelectorAll("[data-password-toggle]").forEach(btn => {
@@ -76,13 +65,19 @@
 
   function init(){
     ensureButton();
-    setTheme(getTheme());
+    // The head resolves the preference before CSS loads. Visiting an admin
+    // page must not turn its fallback into a saved site-wide preference.
+    applyTheme(document.documentElement.dataset.adminTheme === "dark" ? "dark" : "light");
     initPasswordToggles();
     document.addEventListener("click", function(e){
       const btn = e.target.closest("[data-admin-theme-toggle]");
       if(!btn) return;
-      const next = getTheme() === "dark" ? "light" : "dark";
-      setTheme(next);
+      const next = document.documentElement.dataset.adminTheme === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try {
+        localStorage.setItem("songline-theme", next);
+        localStorage.setItem("gexian-admin-theme", next);
+      } catch(e) {}
     });
   }
 

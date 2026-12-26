@@ -57,20 +57,77 @@ test('legacy tools use one managed entry and expose repeat-safe initializers',()
  }
  assert(!fs.existsSync(path.join(repo,'frontend/site/static/js/tools/index.js')),'Retired competing search owner is removed');
 });
-test('focus timer owns exactly one frame chain and releases global listeners on departure',()=>{
- const frames=new Map(),events=new Map();let next=0,click;
- const button={dataset:{},setAttribute(){},addEventListener(type,fn){click=fn;}};
- const root={dataset:{},isConnected:true,classList:{toggle(){}},querySelector:selector=>selector==='[data-focus-toggle]'?button:null,querySelectorAll:()=>[]};
- const window={requestAnimationFrame(fn){frames.set(++next,fn);return next;},cancelAnimationFrame(id){frames.delete(id);},
-  addEventListener(type,fn){events.set(type,fn);},removeEventListener(type,fn){if(events.get(type)===fn)events.delete(type);}};
- const document={querySelector:()=>root,addEventListener:window.addEventListener,removeEventListener:window.removeEventListener};
- vm.runInNewContext(fs.readFileSync(path.join(repo,'frontend/site/static/js/tools/focus-timer.js'),'utf8'),{
-  window,document,localStorage:{getItem:()=>null,setItem(){}},console,
-  requestAnimationFrame:window.requestAnimationFrame,cancelAnimationFrame:window.cancelAnimationFrame
+function toolClock(name,controls,settings={}){
+ const tasks=new Map(),events=new Map(),storage=new Map([['songline_focus_timer_settings',JSON.stringify(settings)]]);
+ let next=0,now=1000,observer=null;
+ const element=()=>({classList:{add(){},remove(){},toggle(){}},getBoundingClientRect:()=>({top:20,bottom:40})});
+ const root={...element(),dataset:{},isConnected:true,addEventListener(){},querySelector:selector=>controls[selector],querySelectorAll:()=>[]};
+ const localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
+ const window={
+  SonglineRuntime:{storage:localStorage},
+  IntersectionObserver:class{constructor(fn){observer=fn;}observe(){}disconnect(){observer=null;}},
+  setTimeout(fn,ms){tasks.set(++next,{fn,ms});return next;},clearTimeout(id){tasks.delete(id);},
+  addEventListener(type,fn){events.set(type,fn);},removeEventListener(type,fn){if(events.get(type)===fn)events.delete(type);}
+ };
+ window.setInterval=window.setTimeout;
+ const document={querySelector:()=>root,querySelectorAll:()=>[root],createElement:element,createDocumentFragment:()=>({appendChild(){}}),
+  addEventListener:window.addEventListener,removeEventListener:window.removeEventListener};
+ vm.runInNewContext(fs.readFileSync(path.join(repo,'frontend/site/static/js/tools',name+'.js'),'utf8'),{
+  window,document,localStorage,console,AbortController,fetch:async()=>({ok:true,json:async()=>({scores:[]})}),
+  clearInterval:window.clearTimeout,Date:class extends Date{static now(){return now;}},performance:{now:()=>now}
  });
- window.SonglineInitFocusTimer(document);click({preventDefault(){},stopPropagation(){}});assert.equal(frames.size,1);
- for(let i=0;i<5;i++){events.get('visibilitychange')();assert.equal(frames.size,1);}
- events.get('songline:page-transition-start')();assert.equal(frames.size,0);assert.equal(events.size,0);
+ return {window,document,storage,tasks,advance:ms=>{now+=ms;},inView:value=>observer([{isIntersecting:value}]),
+  fire:(type,event)=>events.get(type)(event),pending:()=>{assert.equal(tasks.size,1);return [...tasks.values()][0];},
+  leave(){events.get('songline:page-transition-start')();assert.equal(tasks.size,0);assert.equal(observer,null);assert.equal(events.size,0);}
+ };
+}
+test('focus clock sleeps offscreen, catches up from its deadline and fires once',()=>{
+ let click,animations=0;
+ const time={classList:{toggle(){}}},button={dataset:{},setAttribute(){},addEventListener(type,fn){click=fn;}};
+ const progress={style:{},animate(){animations++;return {cancel(){animations--;}};}};
+ const f=toolClock('focus-timer',{'[data-focus-toggle]':button,'[data-focus-time]':time,'[data-focus-progress]':progress,'[data-focus-orbit]':{}});
+ const toggle=()=>click({preventDefault(){},stopPropagation(){}});
+ f.window.SonglineInitFocusTimer(f.document);toggle();
+ for(let i=0;i<5;i++){f.fire('visibilitychange');assert.equal(f.pending().ms,1000);assert.equal(animations,1);}
+ f.advance(3500);f.inView(false);assert.equal(f.pending().ms,1496500);assert.equal(animations,0);
+ f.document.hidden=true;f.fire('visibilitychange');f.inView(true);assert.equal(f.pending().ms,1496500);
+ f.advance(1000);f.document.hidden=false;f.fire('visibilitychange');assert.equal(time.textContent,'24:56');assert.equal(f.pending().ms,500);
+ toggle();assert.equal(f.tasks.size,0);assert.equal(animations,0);
+ f.advance(1000);toggle();f.fire('pagehide',{persisted:true});assert.equal(f.tasks.size,0);assert.equal(animations,0);
+ f.advance(1000);f.fire('pageshow',{persisted:true});assert.equal(time.textContent,'24:55');
+ f.inView(false);const alarm=f.pending();f.advance(alarm.ms);f.tasks.clear();alarm.fn();f.fire('visibilitychange');
+ assert.equal(time.textContent,'00:00');assert.equal(f.tasks.size,0);
+ assert.equal(Object.values(JSON.parse(f.storage.get('songline_focus_timer_stats')))[0].count,1);
+ toggle();f.leave();assert.equal(animations,0);
+});
+test('minute-only focus display follows hour and minute rounding boundaries',()=>{
+ let click;
+ const time={classList:{toggle(){}}},button={dataset:{},setAttribute(){},addEventListener(type,fn){click=fn;}};
+ const progress={style:{},animate(){return {cancel(){}};}};
+ const f=toolClock('focus-timer',{'[data-focus-toggle]':button,'[data-focus-time]':time,'[data-focus-progress]':progress},
+  {durationMinutes:60,showSeconds:false});
+ f.window.SonglineInitFocusTimer(f.document);click({preventDefault(){},stopPropagation(){}});
+ assert.equal(time.textContent,'1:00');assert.equal(f.pending().ms,1000);
+ const tick=()=>{const task=f.pending();f.tasks.clear();f.advance(task.ms);task.fn();};
+ tick();assert.equal(time.textContent,'60 分钟');assert.equal(f.pending().ms,59000);
+ tick();assert.equal(time.textContent,'59 分钟');assert.equal(f.pending().ms,60000);
+ f.leave();
+});
+test('typing display sleeps independently of the elapsed score and resumes only once',()=>{
+ let type,article='';
+ const time={},input={dataset:{},value:'',addEventListener(name,fn){if(name==='input')type=fn;}};
+ const text={addEventListener(){},replaceChildren(){},getBoundingClientRect:()=>({top:0,bottom:120})};
+ const f=toolClock('typing-practice',{'[data-typing-time]':time,'[data-typing-input]':input,'[data-typing-text]':text});
+ f.document.createDocumentFragment=()=>({appendChild(node){article+=node.textContent;}});
+ f.window.SonglineInitTypingPractice(f.document);input.value=article[0];type();assert.equal(f.pending().ms,80);
+ f.advance(80);f.pending().fn();assert.equal(time.textContent,'0.08s');
+ f.inView(false);assert.equal(f.tasks.size,0);f.advance(2500);
+ f.document.hidden=true;f.fire('visibilitychange');f.inView(true);assert.equal(f.tasks.size,0);
+ f.document.hidden=false;f.fire('visibilitychange');f.fire('visibilitychange');assert.equal(time.textContent,'2.58s');assert.equal(f.pending().ms,80);
+ f.fire('pagehide',{persisted:true});assert.equal(f.tasks.size,0);f.advance(1000);f.fire('pageshow',{persisted:true});
+ assert.equal(time.textContent,'3.58s');assert.equal(f.pending().ms,80);
+ f.inView(false);f.advance(300);input.value=article;type();f.inView(true);
+ assert.equal(time.textContent,'3.88s');assert.equal(input.dataset.finalTime,'3880');assert.equal(f.tasks.size,0);f.leave();
 });
 test('2048 audio engine is disposable and cannot reopen a departed game context',()=>{
  let closes=0;

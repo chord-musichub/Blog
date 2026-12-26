@@ -17,7 +17,7 @@
       {{ $avatar := "/uploads/admin/friends/user-null.png" }}
       {{ $bio := "记录想法，分享文章。" }}
       {{ with $first }}{{ with .Params.author_avatar }}{{ $avatar = . }}{{ end }}{{ with .Params.author_bio }}{{ $bio = . }}{{ end }}{{ end }}
-      <a class="card featured-card friend-search-item" data-name="{{ .Page.Title | plainify }}" data-bio="{{ $bio | plainify }}" data-posts="{{ range .Pages }}{{ .Title | plainify }} {{ end }}" href="{{ .Page.RelPermalink }}"><img class="avatar" src="{{ $avatar }}" alt="{{ .Page.Title }}"><div><h2>{{ .Page.Title }}</h2><p style="color:var(--muted)">{{ $bio | plainify | truncate 54 }}</p><div class="meta-row"><span class="meta-icon-item">{{ partial "ui-icon.html" "article" }}<span class="i18n-copy" data-i18n-ui> 文章 </span>{{ .Count }}<span class="i18n-copy" data-i18n-ui> 篇</span></span><span class="btn"><span class="i18n-copy" data-i18n-ui>访问主页 </span>{{ partial "ui-icon.html" "arrow-right" }}</span></div></div></a>
+      <a class="card featured-card friend-search-item" data-name="{{ .Page.Title | plainify }}" data-bio="{{ $bio | plainify }}" data-posts="{{ range .Pages }}{{ .Title | plainify }} {{ end }}" href="{{ .Page.RelPermalink }}"><img class="avatar" src="{{ partial "media-preview-url.html" $avatar }}" loading="lazy" decoding="async" alt="{{ .Page.Title }}"><div><h2>{{ .Page.Title }}</h2><p style="color:var(--muted)">{{ $bio | plainify | truncate 54 }}</p><div class="meta-row"><span class="meta-icon-item">{{ partial "ui-icon.html" "article" }}<span class="i18n-copy" data-i18n-ui> 文章 </span>{{ .Count }}<span class="i18n-copy" data-i18n-ui> 篇</span></span><span class="btn"><span class="i18n-copy" data-i18n-ui>访问主页 </span>{{ partial "ui-icon.html" "arrow-right" }}</span></div></div></a>
     {{ end }}{{ else }}<div class="card" style="padding:28px" data-i18n-ui>还没有朋友作者。发布文章后，这里会自动出现朋友信息。</div>{{ end }}
   </div>
 </section>
@@ -29,7 +29,7 @@
       {{ $avatar := "/uploads/admin/friends/user-null.png" }}
       {{ $bio := "" }}
       {{ with $first }}{{ with .Params.author_avatar }}{{ $avatar = . }}{{ end }}{{ with .Params.author_bio }}{{ $bio = . }}{{ end }}{{ end }}
-      <a class="card small-friend friend-search-item" data-name="{{ .Page.Title | plainify }}" data-bio="{{ $bio | plainify }}" data-posts="{{ range .Pages }}{{ .Title | plainify }} {{ end }}" href="{{ .Page.RelPermalink }}"><img class="avatar" src="{{ $avatar }}" alt="{{ .Page.Title }}"><div><h3>{{ .Page.Title }}</h3><p style="color:var(--muted);margin:0"><span class="i18n-copy" data-i18n-ui>文章 </span>{{ .Count }}<span class="i18n-copy" data-i18n-ui> 篇</span></p></div></a>
+      <a class="card small-friend friend-search-item" data-name="{{ .Page.Title | plainify }}" data-bio="{{ $bio | plainify }}" data-posts="{{ range .Pages }}{{ .Title | plainify }} {{ end }}" href="{{ .Page.RelPermalink }}"><img class="avatar" src="{{ partial "media-preview-url.html" $avatar }}" loading="lazy" decoding="async" alt="{{ .Page.Title }}"><div><h3>{{ .Page.Title }}</h3><p style="color:var(--muted);margin:0"><span class="i18n-copy" data-i18n-ui>文章 </span>{{ .Count }}<span class="i18n-copy" data-i18n-ui> 篇</span></p></div></a>
     {{ end }}{{ else }}<div class="card" style="padding:28px" data-i18n-ui>暂无朋友。等第一篇文章发布后，这里会自动生成。</div>{{ end }}
   </div>
   <div id="friendEmpty" class="card" style="display:none;padding:24px;margin-top:14px" data-i18n-ui>没有找到匹配的朋友。</div>

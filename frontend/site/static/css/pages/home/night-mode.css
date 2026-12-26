@@ -14,7 +14,7 @@ body.dark[data-page-kind="home"]{
 
 /* 夜景只替换深色模式背景，保留既有全屏定位和视差行为。 */
 body.dark[data-page-kind="home"] .site-bg-layer{
-  --site-bg-image:url('/uploads/admin/background/qiandai-background-black.webp')!important;
+  --site-bg-image:url('/uploads/admin/background/web-v1/qiandai-background-black.webp')!important;
   background:#060d1e!important;
 }
 body.dark[data-page-kind="home"] .site-bg-layer::before{ background-position:center center!important; }
@@ -126,4 +126,4 @@ body.dark[data-page-kind="home"] .songline-terminal-links button:hover,
 body.dark[data-page-kind="home"] .songline-terminal-links button:focus-visible{ color:rgba(240,247,255,.95)!important; }
 body.dark[data-page-kind="home"] .songline-terminal-links{ border-top-color:var(--night-line)!important; }
 body.dark[data-page-kind="home"] .songline-home-music-spectrum::before{ background:linear-gradient(90deg, transparent, rgba(183,209,255,.55) 10%, rgba(183,209,255,.55) 90%, transparent)!important; }
-body.dark[data-page-kind="home"] .songline-home-music-playlist{ border-color:var(--night-line-strong)!important; background:linear-gradient(118deg, rgba(7,18,40,.94), rgba(12,29,58,.88))!important; }
+body.dark[data-page-kind="home"] .songline-home-music-playlist{ border-color:var(--night-line-strong)!important; }

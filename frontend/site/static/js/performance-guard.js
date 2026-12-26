@@ -7,6 +7,10 @@
   var rateFrame = 0;
   var wasHidden = false;
   var syncTimer = 0;
+  var profileTimer = 0;
+  var scanTimer = 0;
+  var navTimer = 0;
+  var resumeEventTimer = 0;
   var resumeTimer = 0;
   var lastResumeAt = 0;
   var visualClockMs = 0;
@@ -133,13 +137,15 @@
   }
 
   function applyPerfProfile(){
+    var previous = perfProfile;
     perfProfile = detectPerfProfile();
+    window.SonglinePerf = perfProfile;
+    if(previous && previous.profile === perfProfile.profile) return perfProfile;
     var html = document.documentElement;
     html.classList.toggle('songline-low-perf', perfProfile.low);
     html.classList.toggle('songline-mid-perf', perfProfile.mid);
     html.classList.toggle('songline-high-perf', perfProfile.high);
     html.setAttribute('data-songline-perf', perfProfile.profile);
-    window.SonglinePerf = perfProfile;
     return perfProfile;
   }
 
@@ -250,6 +256,7 @@
   }
 
   function notifyAnimationResume(reason){
+    if(document.hidden) return;
     var now = performance.now();
     if(now - lastResumeAt < 180) return;
     lastResumeAt = now;
@@ -271,6 +278,15 @@
     }catch(e){}
   }
 
+  function cancelRecovery(){
+    window.clearTimeout(scanTimer);
+    window.clearTimeout(navTimer);
+    window.clearTimeout(resumeEventTimer);
+    window.clearTimeout(resumeTimer);
+    document.documentElement.classList.remove('songline-animation-resuming');
+    document.documentElement.removeAttribute('data-songline-resume-reason');
+  }
+
   function setHiddenClass(hidden){
     document.documentElement.classList.toggle('songline-page-hidden', !!hidden);
     document.documentElement.setAttribute('data-songline-page-visible', hidden ? 'hidden' : 'visible');
@@ -282,6 +298,7 @@
     setHiddenClass(hidden);
 
     if(hidden && !wasHidden){
+      cancelRecovery();
       pauseWaapiAnimations();
       wasHidden = true;
       return;
@@ -296,13 +313,13 @@
       // 页面恢复前先给轨道/漂流带这类动画同步到实时相位，避免先显示旧位置一帧再跳到实时位置。
       // 页面恢复后给页面模块一次轻量扫描，防止浏览器恢复时动画 DOM 已更新但模块没补初始化。
       if(window.SonglinePageModules && typeof window.SonglinePageModules.scan === 'function'){
-        window.setTimeout(function(){
+        scanTimer = window.setTimeout(function(){
           try{ window.SonglinePageModules.scan(document); }catch(e){}
         }, 80);
       }
 
       if(window.SonglineDesktopFixedNav && typeof window.SonglineDesktopFixedNav.refresh === 'function'){
-        window.setTimeout(function(){
+        navTimer = window.setTimeout(function(){
           try{ window.SonglineDesktopFixedNav.refresh(); }catch(e){}
         }, 120);
       }
@@ -368,17 +385,22 @@
   });
   window.addEventListener('pagehide', function(){
     resetVisualClockBaseline();
+    cancelRecovery();
     sync();
   });
   window.addEventListener('pageshow', function(event){
     resetVisualClockBaseline();
-    notifyAnimationBeforeResume(event && event.persisted ? 'pageshow' : 'pageshow-visible');
-    sync();
-    window.setTimeout(function(){ notifyAnimationResume(event && event.persisted ? 'pageshow' : 'pageshow-visible'); }, 20);
+    // A fresh document has no suspended animation phase to restore.
+    if(wasHidden || document.hidden){ sync(); return; }
+    if(event.persisted){
+      notifyAnimationBeforeResume('pageshow');
+      notifyAnimationResume('pageshow');
+    }
   });
   window.addEventListener('focus', scheduleSync);
   window.addEventListener('blur', scheduleSync);
-  window.addEventListener('resize', function(){ window.clearTimeout(syncTimer); syncTimer = window.setTimeout(applyPerfProfile, 220); });
+  window.addEventListener('resize', function(){ window.clearTimeout(profileTimer); profileTimer = window.setTimeout(applyPerfProfile, 220); });
+  window.addEventListener('songline:page-transition-start', cancelRecovery);
   window.addEventListener('songline:page-swap', function(){
     // Do not retain old-page animations while new controllers are initialized.
     pausedAnimations = pausedAnimations.filter(function(item){
@@ -386,8 +408,9 @@
       return !target || target.isConnected !== false;
     });
     // AJAX 切页后，新 DOM 在显示前先同步一次动画相位，避免轨道/漂流带显示上一帧位置。
+    if(document.hidden) return;
     notifyAnimationBeforeResume('page-swap');
-    window.setTimeout(sync, 80);
-    window.setTimeout(function(){ notifyAnimationResume('page-swap'); }, 120);
+    window.clearTimeout(resumeEventTimer);
+    resumeEventTimer = window.setTimeout(function(){ notifyAnimationResume('page-swap'); }, 120);
   });
 })();

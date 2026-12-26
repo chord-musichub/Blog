@@ -10,11 +10,7 @@
   var drawerId = 'songline-mobile-toc-drawer';
   var fabId = 'songline-mobile-toc-fab';
   var backdropId = 'songline-mobile-toc-backdrop';
-  var state = {
-    links: [],
-    source: null,
-    readyForPath: ''
-  };
+  var state = {links:null, source:null, query:null};
   var onDocumentKeydown = null;
   var focusTimer = 0;
   var scrollTimer = 0;
@@ -57,11 +53,12 @@
     return Array.from(source.querySelectorAll('a[href^="#"]')).map(function(a){
       var href = a.getAttribute('href') || '';
       var text = (a.textContent || '').replace(/\s+/g, ' ').trim();
-      return {
-        href: href,
-        text: text || href.replace(/^#/, ''),
-        depth: getDepth(a)
-      };
+      var label = text || href.replace(/^#/, '');
+      var link = document.createElement('a');
+      link.setAttribute('href', href);
+      link.className = 'mobile-toc-item depth-' + getDepth(a);
+      link.textContent = label;
+      return {href:href, search:label.toLowerCase(), link:link};
     }).filter(function(item){
       return item.href && item.href.length > 1;
     });
@@ -85,6 +82,7 @@
     window.clearTimeout(focusTimer);
     window.clearTimeout(scrollTimer);
     focusTimer = scrollTimer = 0;
+    state.links = state.query = null;
     [drawerId, fabId, backdropId].forEach(function(id){
       var node = document.getElementById(id);
       if(node) node.remove();
@@ -164,6 +162,7 @@
     fab.addEventListener('click', function(event){ openDrawer(event); });
     backdrop.addEventListener('click', closeDrawer);
     drawer.querySelector('[data-mobile-toc-close]').addEventListener('click', closeDrawer);
+    drawer.querySelector('[data-mobile-toc-list]').addEventListener('click', selectHeading);
     drawer.querySelector('[data-mobile-toc-search]').addEventListener('input', function(){
       renderLinks(this.value || '');
     });
@@ -173,7 +172,6 @@
         event.preventDefault();closeDrawer();
       }
     };
-    document.addEventListener('keydown', onDocumentKeydown);
 
     return { fab:fab, drawer:drawer, backdrop:backdrop };
   }
@@ -189,6 +187,7 @@
   function openDrawer(event){
     if(!isMobile()) return;
     var ui = ensureUi();
+    document.addEventListener('keydown', onDocumentKeydown);
     document.documentElement.classList.add('mobile-toc-open');
     ui.drawer.setAttribute('aria-hidden', 'false');
     ui.drawer.inert = false;
@@ -209,6 +208,7 @@
 
   function closeDrawer(){
     window.clearTimeout(focusTimer);
+    document.removeEventListener('keydown', onDocumentKeydown);
     var fab = document.getElementById(fabId);
     var drawer = document.getElementById(drawerId);
     document.documentElement.classList.remove('mobile-toc-open');
@@ -220,60 +220,45 @@
     if(fab) fab.setAttribute('aria-expanded', 'false');
   }
 
+  function selectHeading(event){
+    var link = event.target.closest('a[href^="#"]');
+    if(!link) return;
+    var href = link.getAttribute('href');
+    var id = href.slice(1);
+    try{ id = decodeURIComponent(id); }catch(error){}
+    var target = id && document.getElementById(id);
+    closeDrawer();
+    if(!target) return;
+    event.preventDefault();
+    window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(function(){
+      if(!target.isConnected) return;
+      if(window.SonglineScrollToArticleHeading) window.SonglineScrollToArticleHeading(href, false);
+      else target.scrollIntoView({behavior:'smooth', block:'start'});
+      history.replaceState(history.state, '', href);
+    }, 80);
+  }
+
   function renderLinks(query){
     var drawer = document.getElementById(drawerId);
     if(!drawer) return;
-    var list = drawer.querySelector('[data-mobile-toc-list]');
-    var count = drawer.querySelector('[data-mobile-toc-count]');
     var q = (query || '').trim().toLowerCase();
-    var links = state.links.filter(function(item){
-      return !q || item.text.toLowerCase().indexOf(q) !== -1;
-    });
-
-    if(count) uiText(count, state.links.length ? (state.links.length + ' 个标题') : '暂无目录');
-
-    if(!links.length){
-      list.innerHTML = '<p class="mobile-toc-empty">没有匹配的标题</p>';
-      return;
+    if(q === state.query) return;
+    state.query = q;
+    var list = drawer.querySelector('[data-mobile-toc-list]');
+    // The source TOC remains authoritative. Create its mobile copy on first
+    // opening only, then reuse the same anchors when filtering and reopening.
+    if(!state.links){
+      state.links = collectLinks(state.source);
+      var count = drawer.querySelector('[data-mobile-toc-count]');
+      if(count) uiText(count, state.links.length ? (state.links.length + ' 个标题') : '暂无目录');
     }
-
-    list.innerHTML = links.map(function(item){
-      var safeText = escapeHtml(item.text);
-      var safeHref = escapeAttr(item.href);
-      return '<a href="' + safeHref + '" class="mobile-toc-item depth-' + item.depth + '">' + safeText + '</a>';
-    }).join('');
-
-    list.querySelectorAll('a[href^="#"]').forEach(function(a){
-      a.addEventListener('click', function(event){
-        var href = a.getAttribute('href');
-        var id = (href || '').slice(1);
-        try{ id = decodeURIComponent(id); }catch(error){}
-        var target = id && document.getElementById(id);
-        if(target){
-          event.preventDefault();
-          closeDrawer();
-          window.clearTimeout(scrollTimer);
-          scrollTimer = window.setTimeout(function(){
-            if(!target.isConnected) return;
-            if(window.SonglineScrollToArticleHeading) window.SonglineScrollToArticleHeading(href, false);
-            else target.scrollIntoView({behavior:'smooth', block:'start'});
-            history.replaceState(history.state, '', href);
-          }, 80);
-        }else{
-          closeDrawer();
-        }
-      });
+    var matches = document.createDocumentFragment();
+    state.links.forEach(function(item){
+      if(!q || item.search.indexOf(q) !== -1) matches.appendChild(item.link);
     });
-  }
-
-  function escapeHtml(str){
-    return String(str || '').replace(/[&<>"']/g, function(ch){
-      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
-    });
-  }
-
-  function escapeAttr(str){
-    return escapeHtml(str).replace(/`/g, '&#96;');
+    if(matches.childNodes.length) list.replaceChildren(matches);
+    else list.innerHTML = '<p class="mobile-toc-empty">没有匹配的标题</p>';
   }
 
   function hideSource(source){
@@ -308,6 +293,7 @@
 
     if(!isMobile()){
       if(state.source) showSource(state.source);
+      state.source = null;
       unmarkReadingTools();
       removeUi();
       return;
@@ -315,9 +301,9 @@
 
     var container = articleRoot(root);
     var source = findTocSource(container) || findTocSource(document);
-    var links = collectLinks(source);
-
-    if(!source || links.length === 0){
+    if(!source || !source.querySelector('a[href^="#"]:not([href="#"])')){
+      if(state.source) showSource(state.source);
+      state.source = null;
       unmarkReadingTools();
       removeUi();
       return;
@@ -325,14 +311,16 @@
 
     if(state.source && state.source !== source) showSource(state.source);
     state.source = source;
-    state.links = links;
-    state.readyForPath = location.pathname;
+    state.links = state.query = null;
 
     hideSource(source);
     markReadingTools();
-    ensureUi();
-    var search = document.querySelector('#' + drawerId + ' [data-mobile-toc-search]');
-    renderLinks(search ? search.value : '');
+    var ui = ensureUi();
+    if(document.documentElement.classList.contains('mobile-toc-open')){
+      renderLinks(ui.drawer.querySelector('[data-mobile-toc-search]').value);
+    }else{
+      ui.drawer.querySelector('[data-mobile-toc-list]').replaceChildren();
+    }
   }
 
   function boot(root){
@@ -348,8 +336,6 @@
     unmarkReadingTools();
     if(state.source) showSource(state.source);
     state.source = null;
-    state.links = [];
-    state.readyForPath = '';
   });
   window.addEventListener('songline:article-toc-ready', function(){ init(document); });
 })();

@@ -1,6 +1,7 @@
 {{ define "main" }}
 {{ partial "back-icon.html" (dict "fallback" "/posts/") }}
 {{ $cfg := .Site.Data.site }}
+{{ if and (eq .Section "posts") $cfg.background.image }}<div class="campus-frost" aria-hidden="true"></div>{{ end }}
 {{ $cover := .Params.cover | default $cfg.pages.article_default_cover | default "/uploads/admin/article/article_default.png" }}
 <section class="article-intro article-heading" data-article-layout="album" aria-label="文章信息" data-i18n-attrs="aria-label">
   <figure class="article-heading__cover" data-cover-state="loading">

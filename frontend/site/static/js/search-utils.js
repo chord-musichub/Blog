@@ -17,24 +17,37 @@
 
   function termsOf(q){ return normalize(q).split(' ').filter(Boolean); }
 
+  var refreshOverlay = null;
+  var refreshTimer = 0;
+  function clearSearchRefresh(){
+    window.clearTimeout(refreshTimer);
+    window.removeEventListener('songline:page-transition-start', clearSearchRefresh);
+    window.removeEventListener('pagehide', clearSearchRefresh);
+    if(refreshOverlay) refreshOverlay.remove();
+    refreshOverlay = null;
+  }
+
   function showSearchRefresh(text){
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(reduceMotion) return;
-    var overlay = document.querySelector('.search-refresh-overlay');
-    if(!overlay){
-      overlay = document.createElement('div');
-      overlay.className = 'search-refresh-overlay';
-      overlay.setAttribute('aria-hidden', 'true');
-      overlay.innerHTML = '<div class="search-refresh-card"><span class="search-refresh-ring"></span><span class="search-refresh-text"><!--ui-->筛选中<!--/ui--></span></div>';
-      document.body.appendChild(overlay);
+    if(!refreshOverlay){
+      refreshOverlay = document.createElement('div');
+      refreshOverlay.className = 'search-refresh-overlay';
+      refreshOverlay.setAttribute('aria-hidden', 'true');
+      refreshOverlay.innerHTML = '<div class="search-refresh-card"><span class="search-refresh-ring"></span><span class="search-refresh-text"><!--ui-->筛选中<!--/ui--></span></div>';
+      document.body.appendChild(refreshOverlay);
+      window.addEventListener('songline:page-transition-start', clearSearchRefresh);
+      window.addEventListener('pagehide', clearSearchRefresh);
     }
-    var label = overlay.querySelector('.search-refresh-text');
+    var label = refreshOverlay.querySelector('.search-refresh-text');
     if(label) uiText(label, text || '筛选中');
-    overlay.classList.remove('is-active');
-    void overlay.offsetWidth;
-    overlay.classList.add('is-active');
-    window.clearTimeout(overlay.__searchTimer);
-    overlay.__searchTimer = window.setTimeout(function(){ overlay.classList.remove('is-active'); }, 520);
+    refreshOverlay.classList.add('is-active');
+    window.clearTimeout(refreshTimer);
+    refreshTimer = window.setTimeout(function(){
+      refreshOverlay.classList.remove('is-active');
+      // Keep the node for the 180 ms fade, even if transitionend never fires.
+      refreshTimer = window.setTimeout(clearSearchRefresh, 200);
+    }, 520);
   }
 
 

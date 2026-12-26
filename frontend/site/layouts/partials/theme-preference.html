@@ -1,0 +1,35 @@
+{{/* Resolve the theme before the viewport styles and the first scene preload. */}}
+<script>
+(function(){
+  var root = document.documentElement;
+  var key = 'songline-theme';
+  var unsaved;
+  function read(){
+    if(unsaved) return unsaved;
+    try{
+      var theme = localStorage.getItem(key);
+      if(theme !== 'light' && theme !== 'dark') theme = localStorage.getItem('gexian-admin-theme');
+      return theme === 'dark' ? 'dark' : 'light';
+    }catch(error){ return 'light'; }
+  }
+  function save(theme){
+    try{
+      localStorage.setItem(key, theme);
+      unsaved = null;
+    }catch(error){
+      // Keep a manual choice across in-document navigation even in private mode.
+      unsaved = theme;
+    }
+  }
+  function apply(theme){
+    var dark = theme === 'dark';
+    var tools = root.dataset.pageSection === 'tools' || root.dataset.pageScene === 'tools';
+    root.setAttribute('data-theme', theme);
+    root.style.backgroundColor = tools ? (dark ? '#130906' : '#251208') : (dark ? '#0d1728' : '#fbfaf7');
+    if(document.body) document.body.classList.toggle('dark', dark);
+  }
+  window.SonglineTheme = {read:read, save:save, apply:apply};
+  // Only the independent Friends night scene is rendered with data-theme="dark".
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : read());
+})();
+</script>

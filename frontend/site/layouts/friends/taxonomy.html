@@ -13,12 +13,9 @@
 {{ end }}
 
 <section class="friend-detail-hero card">
-  <div class="friend-cover friend-cover-blurfill" style="--friend-cover-image:url('{{ $cover }}')">
-    <span class="friend-cover-bg" aria-hidden="true"></span>
-    <span class="friend-cover-main" aria-hidden="true"></span>
-  </div>
+  {{ partial "friends/profile-cover.html" $cover }}
   <div class="friend-profile-row">
-    <img class="avatar friend-detail-avatar" src="{{ $avatar }}" alt="{{ .Title }}">
+    <img class="avatar friend-detail-avatar" src="{{ partial "media-preview-url.html" $avatar }}" alt="{{ .Title }}" decoding="async">
     <div>
       <h1>{{ .Title }}</h1>
       <p>{{ $bio | markdownify }}</p>

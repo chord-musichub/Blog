@@ -62,6 +62,8 @@ async function navigation(browser,width,reduced){
       await f.page.evaluate(()=>earlyNavigation);
       assert.equal(await f.page.evaluate(()=>document.documentElement.dataset.theme),'dark');
       assert.equal(f.requests.filter(request=>new URL(request.url,f.origin).pathname==='/css/pages/friends/galaxy.css').length,1,'The stylesheet consumes its preload without a second HTTP transfer');
+      assert.equal(f.requests.filter(request=>new URL(request.url,f.origin).pathname==='/js/pages/friends/galaxy.js').length,1,'The galaxy module consumes its preload without a second HTTP transfer');
+      assert.equal(await f.page.evaluate(()=>typeof window.SonglineInitFriendGalaxy),'function');
       await f.page.evaluate(()=>SonglinePageTransition.navigateLink('/posts/'));
     }
     await f.page.evaluate(()=>{

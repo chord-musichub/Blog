@@ -1,8 +1,14 @@
 /* 文章区：校园背景留在两侧，中央始终是一张稳定的阅读底。 */
 body[data-page-section="posts"]{
+  --campus-image:url('/uploads/admin/background/web-v1/ground-background.webp');
+  --campus-shade:linear-gradient(90deg, rgba(240,248,255,.13) 0%, rgba(240,248,255,0) 26%, rgba(240,248,255,0) 74%, rgba(240,248,255,.17) 100%);
+  --campus-tint:linear-gradient(138deg, rgba(218,232,223,.63), rgba(200,220,211,.53));
   background:#d8ebf4;
 }
 body.dark[data-page-section="posts"]{
+  --campus-image:url('/uploads/admin/background/web-v1/ground-back-black.webp');
+  --campus-shade:linear-gradient(90deg, rgba(2,7,20,.20) 0%, rgba(2,7,20,.03) 25%, rgba(2,7,20,.03) 75%, rgba(2,7,20,.26) 100%);
+  --campus-tint:linear-gradient(138deg, rgba(10,22,40,.82), rgba(12,27,47,.72));
   background:#071126;
 }
 /* 文章场景中的顶部品牌固定使用白色，浅色阅读层不参与这一处主题换色。 */
@@ -27,7 +33,7 @@ body[data-page-section="posts"] .site-bg-layer{
 body[data-page-section="posts"] .site-bg-layer::before{
   inset:0;
   background-color:#d9edf9;
-background-image:url('/uploads/admin/background/ground-background.webp');
+  background-image:var(--campus-image);
   background-repeat:no-repeat;
   background-position:center center;
   background-size:cover;
@@ -37,14 +43,10 @@ background-image:url('/uploads/admin/background/ground-background.webp');
 }
 body.dark[data-page-section="posts"] .site-bg-layer::before{
   background-color:#07122b;
-background-image:url('/uploads/admin/background/ground-back-black.webp');
 }
 body[data-page-section="posts"] .site-bg-layer::after{
   inset:0;
-  background:linear-gradient(90deg, rgba(240,248,255,.13) 0%, rgba(240,248,255,0) 26%, rgba(240,248,255,0) 74%, rgba(240,248,255,.17) 100%);
-}
-body.dark[data-page-section="posts"] .site-bg-layer::after{
-  background:linear-gradient(90deg, rgba(2,7,20,.20) 0%, rgba(2,7,20,.03) 25%, rgba(2,7,20,.03) 75%, rgba(2,7,20,.26) 100%);
+  background:var(--campus-shade);
 }
 /* 校园场景本身足够完整，文章页不再叠加旧的全站星轨。 */
 body[data-page-section="posts"] .songline-starstream-layer{
@@ -56,15 +58,16 @@ body[data-page-section="posts"] main.container{
   min-height:calc(100svh - 86px);
   margin-top:18px;
   margin-bottom:24px;
-  background:linear-gradient(135deg, rgba(220,239,247,.64), rgba(236,246,244,.54));
+  --campus-radius:26px;
+  --campus-filter:blur(18px) saturate(108%);
+  background:var(--campus-tint)!important;
   border:1px solid rgba(236,249,250,.48);
-  border-radius:26px;
+  border-radius:var(--campus-radius);
   box-shadow:0 20px 56px rgba(67,109,130,.20), inset 0 1px rgba(255,255,255,.42);
-  backdrop-filter:blur(18px) saturate(108%);
-  -webkit-backdrop-filter:blur(18px) saturate(108%);
+  backdrop-filter:var(--campus-filter);
+  -webkit-backdrop-filter:var(--campus-filter);
 }
 body.dark[data-page-section="posts"] main.container{
-  background:rgba(8,20,42,.87);
   border-color:rgba(183,211,255,.18);
   box-shadow:0 22px 62px rgba(0,0,0,.48), inset 0 1px rgba(218,232,255,.08);
 }
@@ -93,7 +96,7 @@ body[data-page-section="posts"] main.container{
   max-width:calc(100% - 24px)!important;
   margin-top:12px;
   margin-bottom:16px;
-  border-radius:18px;
+  --campus-radius:18px;
   box-shadow:0 14px 34px rgba(36,67,95,.18), inset 0 1px rgba(255,255,255,.46);
 }
 body.dark[data-page-section="posts"] main.container{
@@ -129,14 +132,54 @@ body.dark[data-page-section="posts"]{
 }
 
 body[data-page-section="posts"] main.container{
-  background:linear-gradient(138deg, rgba(218,232,223,.63), rgba(200,220,211,.53))!important;
   border-color:rgba(235,244,237,.42)!important;
   box-shadow:0 24px 64px rgba(52,78,66,.20), inset 0 1px rgba(255,255,255,.32)!important;
 }
 body.dark[data-page-section="posts"] main.container{
-  background:linear-gradient(138deg, rgba(10,22,40,.82), rgba(12,27,47,.72))!important;
   border-color:rgba(187,211,232,.15)!important;
   box-shadow:0 26px 70px rgba(0,0,0,.42), inset 0 1px rgba(229,240,255,.07)!important;
+}
+
+/* The campus image is fixed. Filter the same image once at viewport size,
+   clipping only the decorative layer so the sticky TOC stays outside.
+   During navigation main is transformed and becomes a fixed containing block.
+   Keep the live backdrop during that transition and as the CSS fallback. */
+.campus-frost{display:none}
+@media screen{
+  @supports selector(:has(*)) and (clip-path:inset(0 round 1px)) and (filter:blur(1px)){
+    html:not(.songline-page-transitioning) body[data-page-section="posts"] :is(main.container,.content-archive):has(> .campus-frost){
+      background:none!important;
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
+    }
+    html:not(.songline-page-transitioning) .campus-frost{
+      display:block;
+      position:absolute;
+      inset:var(--campus-inset,0);
+      z-index:-1;
+      pointer-events:none;
+      clip-path:inset(0 round var(--campus-radius));
+    }
+    .campus-frost::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      background:var(--campus-shade),var(--campus-image) center / cover no-repeat;
+      filter:var(--campus-filter);
+    }
+    /* Match the fixed scene through browser toolbar expansion/collapse.
+       The edge-to-edge reading frame also paints behind its 1px border. */
+    @media(max-width:980px){
+      main.container > .campus-frost{--campus-inset:-1px}
+      .campus-frost::before{height:100vh;height:100lvh}
+    }
+    .campus-frost::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:var(--campus-tint);
+    }
+  }
 }
 
 body[data-page-section="posts"] :is(.toolbar-panel,.article-reader,.article-toc,.article-bottom-actions,.nav-card,.article-cover-hero + section.card){
@@ -213,10 +256,10 @@ body[data-page-section="posts"] :is(.tag,.pill,.btn,.toc-toggle,.floating-toc-bu
 }
 
 @media(max-width:820px){
-  body[data-page-section="posts"] main.container{
-    background:linear-gradient(145deg, rgba(222,235,226,.74), rgba(202,220,211,.66))!important;
+  body[data-page-section="posts"]{
+    --campus-tint:linear-gradient(145deg, rgba(222,235,226,.74), rgba(202,220,211,.66));
   }
-  body.dark[data-page-section="posts"] main.container{
-    background:linear-gradient(145deg, rgba(10,23,42,.88), rgba(13,29,49,.80))!important;
+  body.dark[data-page-section="posts"]{
+    --campus-tint:linear-gradient(145deg, rgba(10,23,42,.88), rgba(13,29,49,.80));
   }
 }

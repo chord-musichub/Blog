@@ -7,7 +7,6 @@
   'use strict';
   var storage = window.SonglineRuntime.storage;
 
-  const VERSION = '20.20.6';
   let activeController = null;
 
   function findGame(root){
@@ -21,7 +20,6 @@
     if(!game) return null;
 
     if(activeController && activeController.game === game && !activeController.destroyed){
-      activeController.refreshScores();
       return activeController;
     }
 
@@ -32,7 +30,6 @@
 
     if(game.__songlineSnakeController && !game.__songlineSnakeController.destroyed){
       activeController = game.__songlineSnakeController;
-      activeController.refreshScores();
       return activeController;
     }
 
@@ -105,8 +102,10 @@
     let rushTarget = 0;
     let rushUntil = 0;
     let destroyed = false;
+    let pageHidden = false;
     let raf = 0;
     let scorePoll = 0;
+    let scoresStarted = false;
 
 
     const leaderboard=window.SonglineCreateSnakeLeaderboard&&window.SonglineCreateSnakeLeaderboard({topScoresEl:topScoresEl,playerKey:playerKey,cacheKey:scoresCacheKey,bestKey:bestKey,getBest:function(){return best;}});
@@ -147,6 +146,7 @@
       hideOverlay();
       updateHud();
       renderer.draw();
+      syncLoop();
     }
 
     function currentLevel(){
@@ -610,7 +610,6 @@
           renderer.spawnParticles(wall.x, wall.y, '#fbbf24', '');
           snake.unshift(head);
           snake.pop();
-          renderer.draw();
           return;
         }
         die('撞到墙了。');
@@ -621,7 +620,6 @@
       if(bodyIndex >= 0){
         if(useShield('咬到自己')){
           snake = [head].concat(snake.slice(0, Math.max(2, bodyIndex)));
-          renderer.draw();
           return;
         }
         die('咬到自己了。');
@@ -686,8 +684,6 @@
         snake.pop();
         setState(fast ? '加速中' : (performance.now() < slowUntil ? '缓速中' : '游戏中'));
       }
-
-      renderer.draw();
     }
 
     function currentTick(){
@@ -708,27 +704,36 @@
       updateHud: updateHud
     });
     if(!renderer) return;
-    function loop(now){
-      if(destroyed) return;
+    function playing(){
+      return running && !paused && !dead;
+    }
 
-      if(document.hidden){
-        last = now;
+    function syncLoop(){
+      if(destroyed || pageHidden || document.hidden || (!playing() && !particles.length)){
+        if(raf) cancelAnimationFrame(raf);
+        raf = 0;
+      }else if(!raf){
         raf = requestAnimationFrame(loop);
-        return;
+      }
+    }
+
+    function loop(now){
+      raf = 0;
+      if(destroyed || pageHidden || document.hidden) return;
+
+      if(playing()){
+        acc += Math.max(0, now - last);
+        last = now;
+        const tick = currentTick();
+        while(playing() && acc >= tick){
+          step();
+          acc -= tick;
+        }
       }
 
-      if(!last) last = now;
-      acc += now - last;
-      last = now;
-
-      const tick = currentTick();
-      while(acc >= tick){
-        step();
-        acc -= tick;
-      }
-
-      renderer.updateParticles();
-      if(particles.length || (running && !paused && !dead)){
+      // Paint the last particle frame too, clearing its previous pixels.
+      if(particles.length || playing()){
+        if(particles.length) renderer.updateParticles();
         try{
           renderer.draw();
         }catch(err){
@@ -737,7 +742,7 @@
         }
       }
 
-      raf = requestAnimationFrame(loop);
+      syncLoop();
     }
 
     function togglePause(){
@@ -755,6 +760,7 @@
         hideOverlay();
         last = performance.now();
       }
+      syncLoop();
     }
 
     function stageAction(){
@@ -808,8 +814,26 @@
     }
 
     function handleVisibility(){
-      if(document.hidden) releaseKeys();
-      if(!document.hidden) leaderboard.fetchTopScores();
+      if(document.hidden || pageHidden){
+        releaseKeys();
+        window.clearInterval(scorePoll);
+        scorePoll = 0;
+      }else if(!scorePoll){
+        // A background tab can miss thousands of frames. Preserve the partial
+        // tick, but never replay movement for time spent outside the game.
+        last = performance.now();
+        const scores = leaderboard.fetchTopScores();
+        if(!scoresStarted){
+          scoresStarted = true;
+          scores.then(function(){ window.setTimeout(function(){ if(!destroyed) leaderboard.syncLocalBest(false); }, 320); });
+        }
+        scorePoll = window.setInterval(leaderboard.fetchTopScores, 6000);
+      }
+      syncLoop();
+    }
+    function handlePageVisibility(event){
+      pageHidden = event.type === 'pagehide';
+      handleVisibility();
     }
     function releaseKeys(){
       if(!fast) return;
@@ -868,7 +892,8 @@
       document.addEventListener('keyup', handleKeyup);
       document.addEventListener('visibilitychange', handleVisibility);
       window.addEventListener('blur', releaseKeys);
-      window.addEventListener('pageshow', leaderboard.fetchTopScores);
+      window.addEventListener('pagehide', handlePageVisibility);
+      window.addEventListener('pageshow', handlePageVisibility);
     }
 
     function destroy(){
@@ -882,7 +907,8 @@
       document.removeEventListener('keyup', handleKeyup);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', releaseKeys);
-      window.removeEventListener('pageshow', leaderboard.fetchTopScores);
+      window.removeEventListener('pagehide', handlePageVisibility);
+      window.removeEventListener('pageshow', handlePageVisibility);
       if(game.__songlineSnakeController === controller) delete game.__songlineSnakeController;
     }
 
@@ -917,7 +943,6 @@
     const controller = {
       game: game,
       destroyed: false,
-      refreshScores: leaderboard.fetchTopScores,
       destroy: function(){
         controller.destroyed = true;
         destroy();
@@ -938,15 +963,8 @@
 
     bestEl.textContent = String(best);
     bind();
-    leaderboard.fetchTopScores().then(function(){ window.setTimeout(function(){ if(!destroyed) leaderboard.syncLocalBest(false); }, 320); });
     initialDraw();
-    raf = requestAnimationFrame(loop);
-
-    window.clearInterval(window.__songlineSnakeScorePoll);
-    scorePoll = window.setInterval(function(){
-      if(!document.hidden) leaderboard.fetchTopScores();
-    }, 6000);
-    window.__songlineSnakeScorePoll = scorePoll;
+    handleVisibility();
 
     return controller;
   }

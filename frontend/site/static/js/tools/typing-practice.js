@@ -122,6 +122,7 @@
     var isComposingIME = false;
     var autoSyncedModes = {};
     var disposed = false;
+    var timeInView = true, pageHidden = false, timeObserver = null;
     var renderedArticle = null;
     var characterNodes = [];
     var renderedValue = '';
@@ -255,10 +256,14 @@
       return count;
     }
 
-    function renderStats(){
+    function renderTime(){
       var now = startedAt && !finished ? performance.now() - startedAt : 0;
       if(finished && input.dataset.finalTime) now = Number(input.dataset.finalTime || 0);
       setStat(timeEl, startedAt ? fmt(now) : '0.00s');
+    }
+
+    function renderStats(){
+      if(!startedAt || finished || timer) renderTime();
       var pct = Math.min(100, Math.round((input.value.length / article.text.length) * 100));
       setStat(progressEl, pct + '%');
       setStat(errorsEl, String(errors));
@@ -273,23 +278,58 @@
     function startTimer(){
       if(startedAt) return;
       startedAt = performance.now();
-      timer = window.setInterval(renderStats, 80);
+      syncTimer();
     }
 
     function stopTimer(){
       if(timer){ clearInterval(timer); timer = 0; }
     }
 
+    // Suspend only the display. Scores always include the full elapsed time.
+    function syncTimer(){
+      if(disposed || !startedAt || finished || !timeEl || pageHidden || document.hidden || !timeInView){
+        stopTimer();
+        return;
+      }
+      if(!timer){
+        renderTime();
+        timer = window.setInterval(renderTime, 80);
+      }
+    }
+
+    function onPageHide(event){
+      if(!event.persisted){ cleanup(); return; }
+      pageHidden = true;
+      stopTimer();
+    }
+    function onPageShow(event){
+      if(event.persisted){ pageHidden = false; syncTimer(); }
+    }
+
     function cleanup(){
       disposed = true;
       scoreController.abort();
       stopTimer();
+      if(timeObserver) timeObserver.disconnect();
+      document.removeEventListener('visibilitychange', syncTimer);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('songline:page-transition-start', onTransitionStart);
       window.removeEventListener('storage', onBestStorage);
       if(audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(function(){});
       if(window.__songlineTypingPracticeCleanup === cleanup) window.__songlineTypingPracticeCleanup = null;
     }
     function onTransitionStart(){ cleanup(); }
+    document.addEventListener('visibilitychange', syncTimer);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    if(window.IntersectionObserver && timeEl){
+      timeObserver = new window.IntersectionObserver(function(entries){
+        timeInView = entries[entries.length - 1].isIntersecting;
+        syncTimer();
+      });
+      timeObserver.observe(timeEl);
+    }
     window.addEventListener('songline:page-transition-start', onTransitionStart);
     window.__songlineTypingPracticeCleanup = cleanup;
 

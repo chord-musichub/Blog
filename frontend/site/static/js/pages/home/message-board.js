@@ -32,63 +32,79 @@
     var messageInput = form && form.querySelector('textarea[name="content"]');
     if(!board || !goto || !back) return;
 
-    var tickerMessages = [];
-    var tickerTimer = 0;
+    var currentMessages = [], listDirty = false, listFrame = 0;
+    var tickerMessages = [], lastIndex = -1;
+    var tickerTimer = 0, tickerInView = true;
     var tickerFrame = 0;
-    var disposed = false;
+    var disposed = false, suspended = false;
     var requestController = new AbortController();
     var pendingMessages = null;
     var saving = false, hasLoaded = false, messagesRevision = 0, focusTimer = 0;
+    var bindings = [];
+    function bind(target, type, handler){
+      if(!target) return;
+      target.addEventListener(type, handler);
+      bindings.push([target, type, handler]);
+    }
     var tickerObserver = ticker && typeof ResizeObserver === 'function' ? new ResizeObserver(function(){
-      if(tickerMessages.length && !ticker.hidden) renderMessageTicker(tickerMessages);
+      if(!ticker.hidden) syncTicker();
     }) : null;
     if(tickerObserver) tickerObserver.observe(ticker);
+    // The button itself starts hidden, so observe its stable slot instead.
+    var tickerViewport = ticker && window.IntersectionObserver && new window.IntersectionObserver(function(entries){
+      var inView = entries[entries.length - 1].isIntersecting;
+      if(disposed || tickerInView === inView) return;
+      tickerInView = inView;
+      ticker.classList.toggle('is-offscreen', !inView);
+      syncTicker();
+    });
+    if(tickerViewport) tickerViewport.observe(ticker.parentElement);
     function messageSummary(value){
       return String(value || '').replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+)/gm, '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*_~]/g, '')
         .replace(/\s+/g, ' ').trim();
     }
-    function renderMessageTicker(messages){
-      tickerMessages = (Array.isArray(messages) ? messages : []).filter(function(message){
-        return message && String(message.content || '').trim();
-      });
-      if(!ticker || !tickerText) return;
+    function stopTicker(){
       window.clearTimeout(tickerTimer);
       window.cancelAnimationFrame(tickerFrame);
+      tickerTimer = tickerFrame = 0;
+    }
+    function syncTicker(){
+      stopTicker();
+      if(!ticker || !tickerText || disposed || suspended || !tickerInView || document.hidden || panel.dataset.homePanelState !== 'system') return;
       if(!tickerMessages.length){
         ticker.hidden = true;
         tickerText.textContent = '';
         return;
       }
-      var lastIndex = -1;
-      function showNext(){
-        if(disposed || !tickerMessages.length) return;
-        if(document.hidden || panel.dataset.homePanelState !== 'system' || ticker.matches(':hover, :focus')){
-          tickerTimer = window.setTimeout(showNext, 1000);
-          return;
-        }
-        var index = Math.floor(Math.random() * tickerMessages.length);
-        if(tickerMessages.length > 1 && index === lastIndex) index = (index + 1) % tickerMessages.length;
-        lastIndex = index;
-        var message = tickerMessages[index];
-        var summary = Array.from(messageSummary(message.content));
-        var text = summary.slice(0, 64).join('') + (summary.length > 64 ? '…' : '');
-        tickerText.textContent = (message.name || '匿名') + '：' + text;
-        ticker.setAttribute('aria-label', '打开留言板：' + tickerText.textContent);
-        ticker.classList.remove('is-switching', 'is-scrolling');
-        ticker.hidden = false;
-        tickerFrame = window.requestAnimationFrame(function(){
-          if(disposed) return;
-          var travel = Math.max(0, tickerText.scrollWidth - ticker.clientWidth);
-          var duration = Math.max(6500, Math.min(16000, travel / 30 * 1000 + 3000));
-          ticker.style.setProperty('--ticker-travel', -travel + 'px');
-          ticker.style.setProperty('--ticker-duration', duration + 'ms');
-          ticker.classList.add('is-switching');
-          if(travel > 0) ticker.classList.add('is-scrolling');
-          tickerTimer = window.setTimeout(showNext, duration + 500);
-        });
-      }
-      showNext();
+      if(ticker.matches(':hover, :focus')) return;
+      var index = Math.floor(Math.random() * tickerMessages.length);
+      if(tickerMessages.length > 1 && index === lastIndex) index = (index + 1) % tickerMessages.length;
+      lastIndex = index;
+      var message = tickerMessages[index];
+      var summary = Array.from(messageSummary(message.content));
+      var text = summary.slice(0, 64).join('') + (summary.length > 64 ? '…' : '');
+      tickerText.textContent = (message.name || '匿名') + '：' + text;
+      ticker.setAttribute('aria-label', '打开留言板：' + tickerText.textContent);
+      ticker.classList.remove('is-switching', 'is-scrolling');
+      ticker.hidden = false;
+      tickerFrame = window.requestAnimationFrame(function(){
+        tickerFrame = 0;
+        var travel = Math.max(0, tickerText.scrollWidth - ticker.clientWidth);
+        var duration = Math.max(6500, Math.min(16000, travel / 30 * 1000 + 3000));
+        ticker.style.setProperty('--ticker-travel', -travel + 'px');
+        ticker.style.setProperty('--ticker-duration', duration + 'ms');
+        ticker.classList.add('is-switching');
+        if(travel > 0) ticker.classList.add('is-scrolling');
+        tickerTimer = window.setTimeout(syncTicker, duration + 500);
+      });
+    }
+    function resumeTicker(){
+      if(!tickerTimer && !tickerFrame) syncTicker();
+    }
+    function syncPanel(){
+      syncTicker();
+      renderList();
     }
 
     function setState(state, focusTarget){
@@ -100,6 +116,7 @@
       var system = panel.querySelector('[data-home-panel-system]');
       if(system) system.inert = state !== 'system';
       board.inert = state === 'system';
+      syncPanel();
       window.dispatchEvent(new CustomEvent('songline:home-panel-state', { detail:{ state:state } }));
       if(focusTarget){
         focusTimer = window.setTimeout(function(){ if(!disposed && panel.dataset.homePanelState === state && focusTarget.isConnected) focusTarget.focus({preventScroll:true}); }, 260);
@@ -113,6 +130,13 @@
         if(apiBase) list.push(apiBase + '/api/messages');
       }catch(error){}
       return Array.from(new Set(list));
+    }
+
+    function validSnapshot(data){
+      if(!data || !Object.prototype.hasOwnProperty.call(data, 'messages')) return false;
+      return data.messages === null || Array.isArray(data.messages) && data.messages.every(function(message){
+        return message && typeof message === 'object';
+      });
     }
 
     function requestAny(options){
@@ -139,7 +163,7 @@
               error.noFallback = response.status !== 404 && response.status !== 405 && (!reading || response.status < 500);
               throw error;
             }
-            if(!data || !Object.prototype.hasOwnProperty.call(data, 'messages') || data.messages !== null && !Array.isArray(data.messages)){
+            if(!validSnapshot(data)){
               var invalid = new Error(reading ? '留言服务返回格式异常，请稍后重新打开。' : '提交响应异常，请先重新打开留言板确认是否已发布。');
               invalid.noFallback = !reading; throw invalid;
             }
@@ -185,10 +209,13 @@
       return date.getFullYear() + '.' + String(date.getMonth() + 1).padStart(2, '0') + '.' + String(date.getDate()).padStart(2, '0');
     }
 
+    function avatarURL(message){
+      var fallback = '/uploads/admin/friends/user-null.png';
+      return !message.avatar || message.avatar === fallback ? fallback + '?preview=160' : message.avatar;
+    }
+
     function focusLayer(){
-      var layer = document.querySelector('[data-home-message-focus]');
-      if(layer) return layer;
-      layer = document.createElement('dialog');
+      var layer = document.createElement('dialog');
       layer.className = 'songline-home-message-focus';
       layer.hidden = true;
       layer.setAttribute('data-home-message-focus', '');
@@ -197,25 +224,35 @@
       layer.innerHTML = '<article class="songline-home-message-focus-panel" tabindex="-1">' +
         '<button class="songline-home-message-focus-close" type="button" data-home-message-focus-close aria-label="关闭留言">×</button>' +
         '<header data-home-message-focus-meta></header><div class="songline-home-message-focus-content" data-home-message-focus-content></div></article>';
+      bind(layer, 'click', function(event){
+        if(event.target === layer || event.target.closest('[data-home-message-focus-close]')) closeFocus();
+      });
+      bind(layer, 'cancel', function(event){ event.preventDefault(); closeFocus(); });
+      bind(layer, 'close', function(){ if(!layer.open) closeFocus(); });
       document.body.appendChild(layer);
       return layer;
     }
 
-    var focus = focusLayer();
+    var focus = null;
     var focusReturn = null;
     function closeFocus(restoreFocus){
-      if(focus.hidden) return;
+      if(!focus || focus.hidden) return;
       if(focus.open) focus.close();
       focus.hidden = true;
       focus.setAttribute('aria-hidden', 'true');
       document.documentElement.classList.remove('is-home-message-focus-open');
-      if(restoreFocus !== false && focusReturn && focusReturn.isConnected) focusReturn.focus({preventScroll:true});
+      if(restoreFocus !== false){
+        renderList();
+        if(focusReturn) (focusReturn.isConnected ? focusReturn : back).focus({preventScroll:true});
+      }
       focusReturn = null;
     }
 
     function openFocus(message, trigger){
       if(disposed || !message) return;
-      var avatar = message.avatar || '/uploads/admin/friends/user-null.png';
+      window.clearTimeout(focusTimer);
+      if(!focus) focus = focusLayer();
+      var avatar = avatarURL(message);
       focus.querySelector('[data-home-message-focus-meta]').innerHTML = '<img src="' + escapeHTML(avatar) + '" alt="" referrerpolicy="no-referrer">' +
         '<div><b>' + escapeHTML(message.name || '匿名') + '</b><time>' + escapeHTML(formatTime(message.created_at)) + '</time></div>';
       focus.querySelector('[data-home-message-focus-content]').innerHTML = renderMarkdown(message.content);
@@ -224,18 +261,10 @@
       focus.setAttribute('aria-hidden', 'false');
       document.documentElement.classList.add('is-home-message-focus-open');
       if(!focus.open) focus.showModal();
+      window.cancelAnimationFrame(listFrame);
+      listFrame = 0;
       focus.querySelector('.songline-home-message-focus-panel').focus({preventScroll:true});
     }
-
-    var closeFocusButton = focus.querySelector('[data-home-message-focus-close]');
-    function onFocusLayerClick(event){ if(event.target === focus) closeFocus(); }
-    function onFocusCancel(event){ event.preventDefault(); closeFocus(); }
-    function onFocusClose(){ if(!focus.open) closeFocus(); }
-    function onFocusDismiss(){ closeFocus(); }
-    focus.addEventListener('click', onFocusLayerClick);
-    closeFocusButton.addEventListener('click', onFocusDismiss);
-    focus.addEventListener('cancel', onFocusCancel);
-    focus.addEventListener('close', onFocusClose);
 
     function cleanup(){
       if(disposed) return;
@@ -243,61 +272,84 @@
       requestController.abort();
       closeFocus(false);
       window.clearTimeout(focusTimer);
-      window.clearTimeout(tickerTimer);
-      window.cancelAnimationFrame(tickerFrame);
-      tickerTimer = 0;
+      stopTicker();
+      window.cancelAnimationFrame(listFrame);
       if(tickerObserver) tickerObserver.disconnect();
-      focus.removeEventListener('click', onFocusLayerClick);
-      closeFocusButton.removeEventListener('click', onFocusDismiss);
-      focus.removeEventListener('cancel', onFocusCancel);
-      focus.removeEventListener('close', onFocusClose);
-      if(ticker) ticker.removeEventListener('click', openMessageBoard);
-      goto.removeEventListener('click', openMessageBoard);
-      back.removeEventListener('click', closeMessageBoard);
-      window.removeEventListener('songline:page-swap', onPageSwap);
-      window.removeEventListener('songline:page-transition-start', onDeparture);
-      window.removeEventListener('pagehide', onPageHide);
-      if(focus.parentNode) focus.parentNode.removeChild(focus);
+      if(tickerViewport) tickerViewport.disconnect();
+      bindings.forEach(function(binding){ binding[0].removeEventListener(binding[1], binding[2]); });
+      bindings = [];
+      if(focus) focus.remove();
       if(window.__songlineHomeMessageBoardCleanup === cleanup) window.__songlineHomeMessageBoardCleanup = null;
     }
     function onPageSwap(){ if(!panel.isConnected) cleanup(); }
     // Close the modal before the transition: a native top-layer dialog would
     // otherwise cover the loading scene until main is finally replaced.
-    function onDeparture(){ closeFocus(false); window.clearTimeout(focusTimer); }
-    function onPageHide(event){ if(event.persisted) onDeparture(); else cleanup(); }
-    window.addEventListener('songline:page-swap', onPageSwap);
-    window.addEventListener('songline:page-transition-start', onDeparture);
-    window.addEventListener('pagehide', onPageHide);
-    window.__songlineHomeMessageBoardCleanup = cleanup;
-
-    function updatePreview(){
-      if(!preview || !messageInput) return;
-      preview.innerHTML = renderMarkdown(messageInput.value) || '<p>输入内容后将在这里预览。</p>';
+    function onDeparture(){
+      suspended = true;
+      closeFocus(false);
+      window.clearTimeout(focusTimer);
+      syncPanel();
     }
+    function onPageHide(event){ if(event.persisted) onDeparture(); else cleanup(); }
+    function onPageShow(event){ if(event.persisted){ suspended = false; syncPanel(); } }
+    bind(window, 'songline:page-swap', onPageSwap);
+    bind(window, 'songline:page-transition-start', onDeparture);
+    bind(window, 'pagehide', onPageHide);
+    bind(window, 'pageshow', onPageShow);
+    bind(document, 'visibilitychange', syncPanel);
+    window.__songlineHomeMessageBoardCleanup = cleanup;
 
     function renderMessages(messages){
       if(disposed) return;
       hasLoaded = true; messagesRevision++;
       messages = Array.isArray(messages) ? messages : [];
-      var currentMessages = messages;
       if(count) count.textContent = String(messages.length);
       if(statCount) statCount.textContent = String(messages.length);
-      renderMessageTicker(messages);
-      if(!list) return;
-      list.innerHTML = messages.map(function(message, index){
-        var avatar = message.avatar || '/uploads/admin/friends/user-null.png';
+      // Opening refreshes the snapshot. Keep focus, scroll and loaded avatars
+      // intact if the server returns the same records.
+      if(messages.length === currentMessages.length && messages.every(function(message, index){
+        var old = currentMessages[index];
+        return message.id === old.id && message.name === old.name && message.content === old.content &&
+          message.avatar === old.avatar && message.created_at === old.created_at;
+      })) return;
+      currentMessages = messages;
+      listDirty = true;
+      tickerMessages = messages.filter(function(message){ return message && String(message.content || '').trim(); });
+      syncPanel();
+    }
+
+    function renderList(){
+      window.cancelAnimationFrame(listFrame);
+      listFrame = 0;
+      if(!list || disposed || suspended || document.hidden || (focus && !focus.hidden) || panel.dataset.homePanelState !== 'message') return;
+      if(listDirty){ list.replaceChildren(); listDirty = false; }
+      var start = list.childElementCount;
+      if(start >= currentMessages.length) return;
+      // Show the first screen immediately, then parse long boards in batches.
+      var batch = currentMessages.slice(start, start + 12);
+      var markup = batch.map(function(message, offset){
+        var index = start + offset;
+        var avatar = avatarURL(message);
         var longMessage = Array.from(String(message.content || '')).length > 40;
         return '<article class="songline-home-message-entry' + (index % 2 ? ' is-offset' : '') + (longMessage ? ' is-collapsible' : '') + '" data-home-message-entry data-home-message-index="' + index + '" tabindex="0" role="button" aria-label="查看留言详情">' +
           '<span class="songline-home-message-entry-no">' + String(index + 1).padStart(3, '0') + '</span>' +
           '<div class="songline-home-message-entry-copy"><div class="songline-home-message-markdown">' + renderMarkdown(message.content) + '</div>' +
           (longMessage ? '<span class="songline-home-message-expand">点击查看完整留言</span>' : '') +
-          '<footer><img class="songline-home-message-avatar" src="' + escapeHTML(avatar) + '" alt="" referrerpolicy="no-referrer">' + '<b>' + escapeHTML(message.name || '匿名') + '</b><time>' + escapeHTML(formatTime(message.created_at)) + '</time></footer></div></article>';
+          '<footer><img class="songline-home-message-avatar" loading="lazy" decoding="async" src="' + escapeHTML(avatar) + '" alt="" referrerpolicy="no-referrer">' + '<b>' + escapeHTML(message.name || '匿名') + '</b><time>' + escapeHTML(formatTime(message.created_at)) + '</time></footer></div></article>';
       }).join('');
-      Array.prototype.forEach.call(list.querySelectorAll('[data-home-message-entry]'), function(entry){
-        function open(){ openFocus(currentMessages[Number(entry.dataset.homeMessageIndex)], entry); }
-        entry.addEventListener('click', open);
-        entry.addEventListener('keydown', function(event){ if(!event.defaultPrevented && !event.isComposing && event.keyCode !== 229 && !event.repeat && (event.key === 'Enter' || event.key === ' ')){ event.preventDefault(); open(); } });
-      });
+      list.insertAdjacentHTML('beforeend', markup);
+      if(start + batch.length < currentMessages.length) listFrame = window.requestAnimationFrame(renderList);
+    }
+
+    function onEntry(event){
+      if(disposed || suspended || event.defaultPrevented || panel.dataset.homePanelState !== 'message') return;
+      var entry = event.target.closest('[data-home-message-entry]');
+      if(!entry || !list.contains(entry)) return;
+      if(event.type === 'keydown'){
+        if(event.isComposing || event.keyCode === 229 || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+      }
+      openFocus(currentMessages[Number(entry.dataset.homeMessageIndex)], entry);
     }
 
     function loadMessages(){
@@ -321,34 +373,33 @@
       loadMessages().catch(function(){});
     }
     function closeMessageBoard(){ setState('system', goto); }
-    goto.addEventListener('click', openMessageBoard);
-    if(ticker) ticker.addEventListener('click', openMessageBoard);
-    back.addEventListener('click', closeMessageBoard);
-    if(openCompose){
-      openCompose.addEventListener('click', function(){
-        if(status) status.textContent = '';
-        setState('compose', messageInput || cancelCompose);
-      });
-    }
-    if(cancelCompose){
-      cancelCompose.addEventListener('click', function(){ setState('message', openCompose); });
-    }
+    bind(goto, 'click', openMessageBoard);
+    bind(ticker, 'click', openMessageBoard);
+    bind(ticker, 'mouseleave', resumeTicker);
+    bind(ticker, 'blur', resumeTicker);
+    bind(list, 'click', onEntry);
+    bind(list, 'keydown', onEntry);
+    bind(back, 'click', closeMessageBoard);
+    bind(openCompose, 'click', function(){
+      if(status) status.textContent = '';
+      setState('compose', messageInput || cancelCompose);
+    });
+    bind(cancelCompose, 'click', function(){ setState('message', openCompose); });
     if(previewToggle && preview && contentField){
-      previewToggle.addEventListener('click', function(){
+      bind(previewToggle, 'click', function(){
         var active = preview.hidden;
         if(active && messageInput && !messageInput.value.trim()){
           if(status) uiText(status, '请先写下留言。'); messageInput.focus(); return;
         }
-        updatePreview();
+        if(active && messageInput) preview.innerHTML = renderMarkdown(messageInput.value);
         preview.hidden = !active;
         contentField.hidden = active;
         previewToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
         uiText(previewToggle, active ? '继续编辑' : '预览');
       });
     }
-    if(messageInput) messageInput.addEventListener('input', updatePreview);
     if(form){
-      form.addEventListener('submit', function(event){
+      bind(form, 'submit', function(event){
         event.preventDefault();
         if(disposed || saving) return;
         var submit = form.querySelector('button[type="submit"]');

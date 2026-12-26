@@ -8,7 +8,7 @@
       <path class="songline-desktop-pet__base" d="M57 178 H79"/>
     </svg>
     <span class="songline-desktop-pet__figure">
-      <img class="songline-desktop-pet__image" src="{{ $image }}" alt="" decoding="async">
+      <img class="songline-desktop-pet__image" src="{{ partial "media-preview-url.html" (dict "url" $image "size" 320) }}" alt="" decoding="async">
     </span>
   </span>
 </div>

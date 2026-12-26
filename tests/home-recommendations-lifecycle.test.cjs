@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(count=2){
+function fixture(count=2,observe=false){
  function element(){
   const listeners=new Map(),classes=new Set();
   return {dataset:{},isConnected:true,attributes:{},classList:{add(...names){names.forEach(n=>classes.add(n));},remove(...names){names.forEach(n=>classes.delete(n));},toggle(name,on){if(on)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},removeEventListener(type,fn){listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of [...(listeners.get(type)||[])])fn(event);},listenerCount(){return [...listeners.values()].reduce((sum,set)=>sum+set.size,0);},setAttribute(name,value){this.attributes[name]=value;},removeAttribute(name){delete this.attributes[name];},querySelector(){return null;}};
@@ -14,6 +14,11 @@ function fixture(count=2){
  panel.closest=()=>homePanel;panel.contains=()=>false;panel.matches=()=>false;
  panel.querySelectorAll=selector=>selector==='[data-home-recommend-indicator]'?indicators:cards;
  const window=element(),document=element();document.visibilityState='visible';
+ if(observe)window.IntersectionObserver=class{
+  constructor(fn){window.setVisible=value=>fn([{isIntersecting:value}]);}
+  observe(node){assert.equal(node,panel);}
+  disconnect(){window.disconnected=true;}
+ };
  document.querySelector=selector=>selector==='[data-home-recommendations]'?panel:selector==='[data-home-copy-email]'?copy:selector==='[data-home-copy-tip]'?tip:null;
  document.createElement=()=>{fallbacks++;return {setAttribute(){},style:{},select(){},remove(){}};};document.body={appendChild(){}};document.execCommand=()=>true;
  window.matchMedia=()=>({matches:false});window.isSecureContext=true;
@@ -33,6 +38,27 @@ test('recommendation departure removes local/global listeners and every schedule
  f.panel.emit('mouseleave');assert.equal(f.timers.size,0);
  f.window.SonglineInitHomeRecommendations(f.document);assert.equal(f.panel.dataset.recommendationsReady,'1');
  assert.equal(f.indicators[1].listenerCount(),1,'Reinitialization does not leave a second handler');
+});
+test('recommendations suspend offscreen, reject a late image and resume only once',async()=>{
+ const f=fixture(3,true);
+ let resolveImage;
+ f.cards[1].querySelector=()=>({dataset:{},getAttribute:()=>'/covers/second.png'});
+ f.window.SonglineResources={image:()=>new Promise(resolve=>resolveImage=resolve)};
+ const [id,timer]=[...f.timers.entries()][0];
+ f.timers.delete(id);timer.fn();
+ f.window.setVisible(false);
+ f.panel.emit('mouseleave');
+ assert.equal(f.timers.size,0);
+ resolveImage({failed:false});await settle();
+ assert(f.cards[0].classList.contains('is-active'));
+ f.document.visibilityState='hidden';f.window.setVisible(true);
+ assert.equal(f.timers.size,0);
+ f.document.visibilityState='visible';f.document.emit('visibilitychange');
+ f.window.setVisible(true);assert.equal(f.timers.size,1);
+ f.window.__songlineHomeRecommendationsCleanup();
+ assert(f.window.disconnected);
+ f.window.setVisible(false);f.window.setVisible(true);
+ assert.equal(f.timers.size,0);
 });
 test('late image and clipboard responses cannot mutate or schedule a departed recommendation panel',async()=>{
  const f=fixture();let resolveImage;const image={dataset:{},getAttribute:()=>null};f.cards[1].querySelector=()=>image;

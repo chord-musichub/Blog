@@ -1,3 +1,11 @@
+/* 资料页的场景底图已柔化。保留封面的独立铺底和原卡片底色，
+   避免资料卡与每篇文章在滚动时再次模糊背后的星轨。 */
+body[data-page-section="friends"] .friend-detail-hero,
+body[data-page-section="friends"] .article-list > .card{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
 /* 朋友页面共用的列表工具栏与按钮；星图和回忆室由各自组件维护。 */
 body .toolbar-panel{
   border-color:transparent !important;

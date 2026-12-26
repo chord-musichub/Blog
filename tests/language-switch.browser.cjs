@@ -37,7 +37,8 @@ const admin=process.env.BLOG_LANGUAGE_ADMIN || 'http://127.0.0.1:8091';
     assert.equal(await page.locator('*').count(),nodeCount,'Repeated language changes do not add DOM nodes');
     await go('tools','/tools/');assert.equal(await page.locator('[data-tools-search]').getAttribute('placeholder'),'Search tools');
     for(const q of ['focus','番茄钟']){await page.locator('[data-tools-search]').fill(q);await page.waitForFunction(()=>document.querySelector('[data-tools-search-count]').textContent.startsWith('Found'));assert(await page.locator('.tool-card:visible').count()>0,'Bilingual tool search: '+q);}
-    await page.locator('[data-tools-search]').fill('no-match-fixture');assert.equal(await page.locator('[data-tools-search-count]').innerText(),'Found 0 / 37 tools');
+    const toolCount=await page.locator('.tool-card').count();
+    await page.locator('[data-tools-search]').fill('no-match-fixture');assert.equal(await page.locator('[data-tools-search-count]').innerText(),`Found 0 / ${toolCount} tools`);
     await page.locator('[data-tools-search]').fill('');
     await go('friends','/friends/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Friends');
     await go('memories','/friends/memories/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Memories');

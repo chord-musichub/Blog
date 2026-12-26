@@ -5,7 +5,8 @@
 /* Critical entry shell exists before external CSS, using the same loader as navigation. */
 #songline-scene-entry-loader{position:fixed;inset:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;z-index:2147482998;background:#020304;pointer-events:auto;opacity:1;visibility:visible;transform:none;transition:opacity .44s ease}
 #songline-scene-entry-loader.is-leaving{opacity:0;pointer-events:none}
-html:is(.is-boot-preparing,.is-booting,.document-cover) #songline-scene-entry-loader{visibility:hidden;pointer-events:none}
+/* Keep the entry cue until the home overlay has actually mounted. */
+html:is(.is-booting,.document-cover) #songline-scene-entry-loader{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#songline-scene-entry-loader{transition:none}}
 </style>
 <script>
@@ -13,7 +14,7 @@ html:is(.is-boot-preparing,.is-booting,.document-cover) #songline-scene-entry-lo
   var root=document.documentElement;
   window.SonglineTransitionLoaderMarkup={{ partial "transition-loader.html" . | jsonify | safeJS }};
   var scene=JSON.parse(document.getElementById('songline-scene-resources').textContent);
-  var urls=scene[scene.forceDark?'dark':root.getAttribute('data-theme')||'dark']||[];
+  var urls=scene[scene.forceDark||root.getAttribute('data-theme')==='dark'?'dark':'light']||[];
   urls.forEach(function(url){var link=document.createElement('link');link.rel='preload';link.as='image';link.href=url;link.setAttribute('fetchpriority','high');link.dataset.scenePreload='1';document.head.appendChild(link);});
   if(!urls.length)return;
   root.classList.add('is-scene-preparing');

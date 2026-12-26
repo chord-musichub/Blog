@@ -94,6 +94,22 @@ test('a slow reading counter leaves reveal ready and skips stale initialization 
  assert.equal(f.inits.get('views'),1);
 });
 
+test('a slow decorative trail never holds the friend profile behind the curtain',async()=>{
+ const f=fixture();
+ f.window.matchMedia=()=>({matches:false});
+ f.document.body.dataset={pageSection:'friends',pageLayout:'friend-profile'};
+ delete f.window.SonglineInitSpaceRibbons;
+ const all=f.api.ready(f.document);
+ await f.api.readyForReveal(f.document);
+ assert.equal(f.inits.get('space-ribbons'),undefined);
+ const script=f.elements.get('space-ribbons');
+ assert.equal(script.async,true);
+ f.window.SonglineInitSpaceRibbons=()=>{};
+ script.onload();
+ await all;
+ assert.equal(f.inits.get('space-ribbons'),1);
+});
+
 test('a tool detail does not initialize its hidden starstream even with motion enabled',async()=>{
  const f=fixture();
  f.window.matchMedia=()=>({matches:false});

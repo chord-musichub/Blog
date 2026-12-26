@@ -39,10 +39,14 @@ async function fixture(browser,width=1440,theme='dark'){
    return remove.call(this,type,fn,opts);
   };
   window.globalHandlerCounts=()=>Object.fromEntries(['scroll','resize','visibilitychange','keydown','songline:page-transition-start'].map(type=>[type,listeners.filter(x=>x.type===type).length]));
-  const raf=window.requestAnimationFrame,cancel=window.cancelAnimationFrame,frames=new Map();
-  window.requestAnimationFrame=function(fn){let id=raf.call(window,time=>{frames.delete(id);fn(time);});frames.set(id,fn.name);return id;};
-  window.cancelAnimationFrame=function(id){frames.delete(id);return cancel.call(window,id);};
-  window.pendingTimerFrames=()=>[...frames.values()].filter(name=>name==='render').length;
+  const schedule=window.setTimeout,cancel=window.clearTimeout,clocks=new Set();
+  window.setTimeout=function(fn,ms,...args){
+   if(typeof fn!=='function'||fn.name!=='updateClock')return schedule.call(window,fn,ms,...args);
+   const id=schedule.call(window,()=>{clocks.delete(id);fn(...args);},ms);
+   clocks.add(id);return id;
+  };
+  window.clearTimeout=function(id){clocks.delete(id);return cancel.call(window,id);};
+  window.pendingTimerTicks=()=>clocks.size;
   const create=URL.createObjectURL,revoke=URL.revokeObjectURL;window.activeBlobURLs=new Set();
   URL.createObjectURL=function(blob){const url=create.call(this,blob);activeBlobURLs.add(url);return url;};
   URL.revokeObjectURL=function(url){activeBlobURLs.delete(url);return revoke.call(this,url);};
@@ -85,9 +89,10 @@ async function tools(page,route){
   await page.locator('[data-focus-sound]').uncheck();
   const toggle=page.locator('[data-focus-toggle]');
   await toggle.click();assert.equal(await (baseline?toggle.textContent():toggle.getAttribute('aria-label')),'暂停');
-  const frames=await page.evaluate(()=>{for(let i=0;i<4;i++)document.dispatchEvent(new Event('visibilitychange'));return pendingTimerFrames();});
-  if(!baseline)assert.equal(frames,1,'Visibility events must not multiply timer animation loops');
+  const ticks=await page.evaluate(()=>{for(let i=0;i<4;i++)document.dispatchEvent(new Event('visibilitychange'));return pendingTimerTicks();});
+  if(!baseline)assert.equal(ticks,1,'Visibility events must not multiply timer callbacks');
   await toggle.click();assert.equal(await (baseline?toggle.textContent():toggle.getAttribute('aria-label')),baseline?'开始':'继续');
+  if(!baseline)assert.equal(await page.evaluate(()=>pendingTimerTicks()),0,'Pause releases the clock');
   await page.locator('[data-focus-toggle]').click();
  }else if(route==='/tools/markdown-previewer/'){
   await uploadFile(page,'[data-md-file]',{name:'stability.md',mimeType:'text/markdown',buffer:Buffer.from('# 一级\n\n## 二级\n\n#### 四级 <name>\n\n```js\nconst example = 1;\n```\n\n'+('正文。'.repeat(200)+'\n\n').repeat(20))});

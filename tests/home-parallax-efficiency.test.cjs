@@ -12,7 +12,7 @@ function fixture(source=script){
  const background=layer(),system=layer('system'),front=layer('front');
  const compact={matches:false,addEventListener:(_,fn)=>windowEvents.set('compact',fn)};
  const window={innerWidth:1440,innerHeight:900,matchMedia:q=>q==='(max-width:980px)'?compact:{matches:false},requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},cancelAnimationFrame:id=>frames.delete(id),addEventListener:(k,fn)=>windowEvents.set(k,fn)};
- const document={body:{dataset:{pageKind:'home'}},documentElement:{classList:{contains:()=>false}},querySelector:()=>background,querySelectorAll:q=>background.dataset.homeParallax&&!q.includes(':not(')?[background,system,front]:[system,front],addEventListener:(k,fn)=>events.set(k,fn)};
+ const document={body:{dataset:{pageKind:'home'}},documentElement:{classList:{contains:()=>false}},querySelector:()=>background,querySelectorAll:q=>background.dataset.homeParallax&&!q.includes(':not(')?[background,system,front]:[system,front],addEventListener:(k,fn)=>events.set(k,fn),removeEventListener(k,fn){if(events.get(k)===fn)events.delete(k);}};
  vm.runInNewContext(source,{window,document});
  return {window,document,background,system,front,compact,frames,events,windowEvents,step(){const item=frames.entries().next().value;assert(item);frames.delete(item[0]);item[1]();}};
 }
@@ -39,6 +39,7 @@ test('parallax keeps its original easing/depth, cancels departure work and resum
  f.events.get('pointermove')({pointerType:'mouse',clientX:1440,clientY:900});f.step();
  assert.equal(f.frames.size,1);
  f.windowEvents.get('songline:page-transition-start')();assert.equal(f.frames.size,0);
+ assert.equal(f.events.size,0,'No pointer tracking outside the home page');
  assert.equal(f.background.values.size,0);
  assert.equal(f.background.style.willChange,undefined);
  assert.equal(f.system.style.transform,undefined);
@@ -46,5 +47,7 @@ test('parallax keeps its original easing/depth, cancels departure work and resum
  f.events.get('pointermove')({pointerType:'mouse',clientX:1440,clientY:900});f.step();
  assert.equal(f.background.values.get('--home-parallax-x'),'0.10px');
  f.compact.matches=true;f.windowEvents.get('compact')();assert.equal(f.frames.size,0);
- f.events.get('pointermove')({pointerType:'mouse',clientX:1440,clientY:900});assert.equal(f.frames.size,0);
+ assert.equal(f.events.size,0,'Compact mode removes both pointer handlers');
+ f.compact.matches=false;f.windowEvents.get('compact')();assert.equal(f.events.size,2);
+ f.events.get('pointermove')({pointerType:'mouse',clientX:1440,clientY:900});assert.equal(f.frames.size,1);
 });

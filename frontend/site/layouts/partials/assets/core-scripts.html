@@ -1,10 +1,7 @@
 {{/* 全站核心脚本；页面专用脚本由 page-specific-scripts 与 page-modules 负责。 */}}
 {{ $assetVersion := partial "asset-version.html" . }}
-  <script>window.__songlineUnifiedPageTransition = true;</script>
-  <script defer src="/js/performance-guard.js?v={{ $assetVersion }}"></script>
-  <script src="/js/page-transition-priority.js?v={{ $assetVersion }}"></script>
-  <script src="/js/page-transition-nav.js?v={{ $assetVersion }}"></script>
-  <script defer src="/js/page-transition.js?v={{ $assetVersion }}"></script>
-  <script src="/js/page-transition-system.js?v={{ $assetVersion }}"></script>
-  <script defer src="/js/mobile-adapt.js?v={{ $assetVersion }}"></script>
-  <script defer src="/js/mobile-fixed-nav.js?v={{ $assetVersion }}"></script>
+  {{ $shell := dict "target" "js/site-shell.js" "files" (slice
+    "performance-guard.js" "page-transition-priority.js" "page-transition-nav.js"
+    "mobile-adapt.js" "mobile-fixed-nav.js") }}
+  <script defer src="{{ partialCached "assets/bundle.html" $shell $shell.target }}"></script>
+  <script defer src="/js/page-transition-system.js?v={{ $assetVersion }}"></script>

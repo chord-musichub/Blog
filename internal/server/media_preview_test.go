@@ -102,6 +102,64 @@ func TestMediaPreviewLifecycle(t *testing.T) {
 	}
 }
 
+type slowPreviewWriter struct {
+	*httptest.ResponseRecorder
+	once    sync.Once
+	started chan struct{}
+	resume  chan struct{}
+}
+
+func (w *slowPreviewWriter) Write(p []byte) (int, error) {
+	w.once.Do(func() {
+		close(w.started)
+		<-w.resume
+	})
+	return w.ResponseRecorder.Write(p)
+}
+
+func TestSlowPreviewDownloadDoesNotBlockOtherSizes(t *testing.T) {
+	app := mediaWorkflowApp(t)
+	writeMediaFixture(t, filepath.Join(app.mediaRootDir(), "admin", "general", "photo.jpg"), string(previewFixture(t, "jpeg")))
+	const url = "/uploads/admin/general/photo.jpg?preview="
+	slow := &slowPreviewWriter{
+		ResponseRecorder: httptest.NewRecorder(),
+		started:          make(chan struct{}),
+		resume:           make(chan struct{}),
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		app.handlePublicMedia(slow, httptest.NewRequest("GET", url+"320", nil))
+	}()
+	defer func() {
+		close(slow.resume)
+		<-done
+		cfg, _, err := image.DecodeConfig(slow.Body)
+		if err != nil || cfg.Width != 320 || slow.Code != http.StatusOK {
+			t.Errorf("resumed preview: %+v %v status=%d", cfg, err, slow.Code)
+		}
+	}()
+	select {
+	case <-slow.started:
+	case <-done:
+		t.Fatal("first preview did not start streaming")
+	}
+
+	// The 320px response is stalled on its first write. A second, uncached
+	// size must still be able to acquire the decoder and finish.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	w := httptest.NewRecorder()
+	app.handlePublicMedia(w, httptest.NewRequest("GET", url+"160", nil).WithContext(ctx))
+	if ctx.Err() != nil {
+		t.Fatal("a slow preview download blocked another cold preview")
+	}
+	cfg, _, err := image.DecodeConfig(w.Body)
+	if err != nil || cfg.Width != 160 || w.Code != http.StatusOK {
+		t.Fatalf("second preview: %+v %v status=%d", cfg, err, w.Code)
+	}
+}
+
 func TestMediaPreviewFallbackAndPNG(t *testing.T) {
 	app := mediaWorkflowApp(t)
 	for _, tc := range []struct {

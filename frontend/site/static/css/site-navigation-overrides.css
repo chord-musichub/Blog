@@ -36,9 +36,11 @@ body:not(.dark) .songline-site-map{
   display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));
   width:min(312px,calc(100vw - 32px),calc(100dvh - 88px));aspect-ratio:1;
   margin:0;padding:14px;border:1px solid rgba(179,210,232,.25);border-radius:16px;
-  background:rgba(12,25,43,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  /* The header owns the live blur. Keep the map legible over moving content. */
+  background:#182434;
   box-shadow:0 16px 42px rgba(4,13,27,.28);animation:songlineSiteMapOpen .2s ease both;
 }
+body.dark .songline-site-map__regions{background:#0c192b}
 .songline-site-map__regions[hidden]{display:none!important}
 .songline-site-map__region{
   position:relative;display:flex;align-items:center;justify-content:center;

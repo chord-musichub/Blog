@@ -7,10 +7,19 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-text>{{.Title}} · 创作中心</title>
   {{template "admin-favicon" .Data}}
-  <script>(function(){try{document.documentElement.dataset.adminTheme=localStorage.getItem('songline-theme')||localStorage.getItem('gexian-admin-theme')||'dark'}catch(e){document.documentElement.dataset.adminTheme='dark'}})();</script>
+  <script>
+    (function(){
+      var theme;
+      try {
+        theme = localStorage.getItem('songline-theme');
+        if(theme !== 'light' && theme !== 'dark') theme = localStorage.getItem('gexian-admin-theme');
+      } catch(e) {}
+      document.documentElement.dataset.adminTheme = theme === 'dark' ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="stylesheet" href="/static/creator-center.css?v=22.9.6">
   <link rel="stylesheet" href="/static/i18n.css?v=1">
-  <script defer src="/static/admin-theme.js?v=21.1.0"></script>
+  <script defer src="/static/admin-theme.js?v=21.1.1"></script>
   {{if .Navigation}}<script defer src="/static/admin-nav.js?v=22.9.2"></script>{{end}}
   <script defer src="/static/creator-center.js?v=21.1.1"></script>
 <script defer src="/static/resource-readiness.js?v=23.1.0"></script>

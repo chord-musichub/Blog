@@ -43,6 +43,9 @@ async function soundControl(p,name){
 }
 async function helpControl(p,name){
   const bar=p.locator('[data-tool-actionbar]'),dialog=p.locator('[data-tool-help-dialog]');
+  const surface=p.locator('.tool-detail-surface');
+  const backdrop=()=>surface.evaluate(e=>getComputedStyle(e).backdropFilter);
+  const restored=await backdrop();
   assert.equal(await bar.count(),1);assert.equal(await bar.textContent().then(s=>s.trim()),'','Toolbar contains no visible labels');
   assert.equal(await bar.locator(':scope > *:visible').count(),Number(await bar.getAttribute('data-tool-actions')),'All header actions remain visible, including mobile Snake');
   for(const control of await bar.locator(':scope > *').all()){
@@ -54,10 +57,15 @@ async function helpControl(p,name){
   await bar.locator('[data-tool-help-open]').click();assert(await dialog.evaluate(e=>e.open&&e.matches(':modal')));
   assert(await dialog.locator('.tool-help-content').textContent().then(s=>s.trim().length>20));
   assert((await dialog.evaluate(e=>getComputedStyle(e,'::backdrop').backdropFilter)).includes('blur'));
+  assert.equal(await backdrop(),'none','The full-screen help blur replaces the frame blur');
+  for(const overlay of await surface.locator('.snake-overlay.show,.flappy-overlay:not([hidden]),.game-2048-overlay:not([hidden])').all()){
+    assert.equal(await overlay.evaluate(e=>getComputedStyle(e).backdropFilter),'none','No extra frozen board blur behind help');
+  }
   assert(await dialog.evaluate(e=>e.contains(document.activeElement)),'Focus is inside the modal');
   if(name==='2048')await p.screenshot({path:path.join(out,`help-${await p.evaluate(()=>innerWidth)}-${await p.evaluate(()=>document.body.classList.contains('dark')?'dark':'light')}.png`),fullPage:true});
   await p.keyboard.press('Tab');assert(await dialog.evaluate(e=>document.activeElement===document.body||e.contains(document.activeElement)),'Tab cannot focus controls behind the modal');
   await dialog.locator('[data-tool-help-close]').click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await backdrop(),restored,'Dismissal restores the original frame');
   assert(await bar.evaluate(e=>!e.contains(document.activeElement)),'Pointer dismissal releases focus for keyboard play');
   await bar.locator('[data-tool-help-open]').click();await p.mouse.click(5,5);await dialog.waitFor({state:'hidden'});
   await bar.locator('[data-tool-help-open]').click();await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
@@ -97,6 +105,10 @@ async function useTool(p,name){
   }else if(name==='snake'){
     await p.locator('[data-snake-start]').click();
     await p.waitForFunction(()=>!document.querySelector('[data-snake-state]').textContent.includes('准备'));
+    await p.waitForFunction(()=>{
+      const s=getComputedStyle(document.querySelector('[data-snake-overlay]'));
+      return s.visibility==='hidden'&&s.backdropFilter==='none';
+    });
     await p.locator('[data-tool-help-open]').click();assert.equal(await p.locator('[data-snake-pause]').getAttribute('data-tool-paused'),'true');
     await p.locator('[data-tool-help-close]').click();assert.equal(await p.locator('[data-snake-pause]').getAttribute('data-tool-paused'),'false');
     await p.locator('[data-tool-help-open]').evaluate(e=>e.blur());
@@ -170,9 +182,11 @@ async function useTool(p,name){
     await p.locator('[data-focus-finish]').waitFor({state:'visible'});
     await p.evaluate(()=>{Date.now=window.toolTestNow;delete window.toolTestNow;});
     const dialog=p.locator('.focus-finish-card');assert(await dialog.isVisible());
+    assert.equal(await p.locator('.focus-shell').evaluate(e=>getComputedStyle(e).backdropFilter),'none');
     assert.equal(await p.locator('[data-focus-today-count]').textContent(),'1');
     assert.equal(await p.locator('[data-focus-today-minutes]').textContent(),'5');
     await p.locator('[data-focus-close]').click();assert.equal(await p.locator('[data-focus-finish]').isVisible(),false);
+    assert.match(await p.locator('.focus-shell').evaluate(e=>getComputedStyle(e).backdropFilter),/blur\(18px\)/);
   }
 }
 (async()=>{

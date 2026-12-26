@@ -68,6 +68,7 @@
     root.dataset.focusTimerReady = '1';
 
     var els = {
+      orbit: root.querySelector('[data-focus-orbit]'),
       time: root.querySelector('[data-focus-time]'),
       state: root.querySelector('[data-focus-state]'),
       progress: root.querySelector('[data-focus-progress]'),
@@ -103,11 +104,13 @@
       durationMs: settings.durationMinutes * 60000,
       remainingMs: settings.durationMinutes * 60000,
       targetAt: 0,
-      raf: 0,
+      tick: 0,
       finishedOnce: false
     };
 
     var circumference = 2 * Math.PI * 112;
+    var inView = true, pageHidden = false, disposed = false;
+    var ringAnimation = null, observer = null;
     if(els.progress){
       els.progress.style.strokeDasharray = String(circumference);
       els.progress.style.strokeDashoffset = '0';
@@ -156,33 +159,57 @@
       return Math.max(0, state.remainingMs);
     }
 
-    function render(){
-      if(state.raf) cancelAnimationFrame(state.raf);
-      state.raf = 0;
-      if(!root.isConnected) return;
-      var remain = getRemaining();
-      var total = Math.max(1, state.durationMs);
-      var ratio = Math.max(0, Math.min(1, remain / total));
-      var elapsed = 1 - ratio;
+    function stopClock(){
+      window.clearTimeout(state.tick);
+      state.tick = 0;
+      if(ringAnimation) ringAnimation.cancel();
+      ringAnimation = null;
+    }
 
-      if(els.time){
-        var text = formatTime(remain, settings.showSeconds);
+    function updateClock(){
+      state.tick = 0;
+      if(disposed || pageHidden || !root.isConnected) return;
+      var remain = getRemaining();
+      var running = state.status === 'running';
+      if(running && !remain){ finish(); return; }
+      // Keep one deadline for the alarm even with the dial out of sight.
+      if(running && (document.hidden || !inView)){
+        state.tick = window.setTimeout(updateClock, remain);
+        return;
+      }
+      var text = formatTime(remain, settings.showSeconds);
+      if(els.time && els.time.textContent !== text){
         els.time.textContent = text;
         els.time.classList.toggle('is-long-time', text.length >= 7);
         els.time.classList.toggle('is-very-long-time', text.length >= 8);
       }
-
-      if(els.progress){
-        els.progress.style.strokeDashoffset = String(circumference * elapsed);
-      }
-
-      if(state.status === 'running'){
-        if(remain <= 0){
-          finish();
-          return;
+      if(els.progress && !ringAnimation){
+        var offset = circumference * (1 - Math.min(1, remain / state.durationMs));
+        if(els.progress.animate) els.progress.style.transition = state.status === 'idle' ? '' : 'none';
+        els.progress.style.strokeDashoffset = String(offset);
+        if(running && els.progress.animate){
+          // A single continuous sweep, independent of the label's precision.
+          ringAnimation = els.progress.animate(
+            [{strokeDashoffset:offset + 'px'}, {strokeDashoffset:circumference + 'px'}],
+            {duration:remain, fill:'both'}
+          );
         }
-        state.raf = requestAnimationFrame(render);
       }
+      if(running){
+        // Recompute from the absolute deadline so a delayed callback cannot drift.
+        var delay = remain % 1000 || 1000;
+        if(!settings.showSeconds && ringAnimation){
+          // h:mm truncates minutes from the rounded-up seconds. Below 1h, minutes round up.
+          var hourDisplay = Math.ceil(remain / 1000) >= 3600;
+          delay = (remain + (hourDisplay ? 1000 : 0)) % 60000 || 60000;
+        }
+        state.tick = window.setTimeout(updateClock, delay);
+      }
+    }
+
+    function render(){
+      stopClock();
+      updateClock();
     }
 
     function setDuration(minutes){
@@ -217,20 +244,17 @@
       state.targetAt = Date.now() + remain;
       state.finishedOnce = false;
 
-      if(state.raf) cancelAnimationFrame(state.raf);
       setStatus('running');
       render();
     }
 
     function pause(){
       state.remainingMs = getRemaining();
-      if(state.raf) cancelAnimationFrame(state.raf);
       setStatus('paused');
       render();
     }
 
     function reset(){
-      if(state.raf) cancelAnimationFrame(state.raf);
       state.durationMs = settings.durationMinutes * 60000;
       state.remainingMs = state.durationMs;
       state.targetAt = 0;
@@ -267,7 +291,6 @@
       if(state.finishedOnce) return;
       state.finishedOnce = true;
       state.remainingMs = 0;
-      if(state.raf) cancelAnimationFrame(state.raf);
       setStatus('finished');
       render();
       addStats();
@@ -404,20 +427,42 @@
     function onVisibilityChange(){
       if(state.status === 'running') render();
     }
+    function onPageHide(event){
+      if(!event.persisted){ cleanup(); return; }
+      pageHidden = true;
+      stopClock();
+    }
+    function onPageShow(event){
+      if(event.persisted){ pageHidden = false; onVisibilityChange(); }
+    }
     function cleanup(){
+      disposed = true;
       closeFinish();
       if(els.finish){
         els.finish.removeEventListener('cancel', onFinishCancel);
         els.finish.removeEventListener('click', onFinishClick);
         els.finish.removeEventListener('close', onFinishClose);
       }
-      if(state.raf) cancelAnimationFrame(state.raf);
-      state.raf = 0;
+      stopClock();
+      if(observer) observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('songline:page-transition-start', cleanup);
       if(audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(function(){});
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    if(window.IntersectionObserver && els.orbit){
+      observer = new window.IntersectionObserver(function(entries){
+        var visible = entries[entries.length - 1].isIntersecting;
+        if(inView === visible || disposed) return;
+        inView = visible;
+        onVisibilityChange();
+      });
+      observer.observe(els.orbit);
+    }
     window.addEventListener('songline:page-transition-start', cleanup);
 
     syncControls();

@@ -64,7 +64,7 @@ test('mobile directory opens for browsing without summoning search keyboard',()=
  for(const detail of [0,1]){
   const focuses=[],input={isConnected:true,focus:()=>focuses.push('search')},close={isConnected:true,focus:()=>focuses.push('close')};
   const ui={fab:{setAttribute(){}},drawer:{setAttribute(){},querySelector:s=>s.includes('close')?close:input}};
-  const context={focusTimer:0,isMobile:()=>true,ensureUi:()=>ui,renderLinks(){},window:{clearTimeout(){},setTimeout:fn=>{fn();return 1;}},document:{documentElement:{classList:{add(){},contains:()=>true}}}};
+  const context={focusTimer:0,onDocumentKeydown(){},isMobile:()=>true,ensureUi:()=>ui,renderLinks(){},window:{clearTimeout(){},setTimeout:fn=>{fn();return 1;}},document:{addEventListener(){},documentElement:{classList:{add(){},contains:()=>true}}}};
   vm.createContext(context);vm.runInContext(source.slice(start,source.indexOf('  function closeDrawer(',start)),context);
   context.openDrawer({detail});assert.deepEqual(focuses,[detail?'close':'search']);
  }

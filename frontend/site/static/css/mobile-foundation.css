@@ -280,12 +280,6 @@
     padding:8px var(--mobile-safe-r) 0 var(--mobile-safe-x)!important;
     background:linear-gradient(180deg, color-mix(in srgb, var(--bg) 92%, transparent), color-mix(in srgb, var(--bg) 70%, transparent), transparent)!important;
   }
-  .modern-navbar{
-    box-shadow:0 12px 32px rgba(15,23,42,.14)!important;
-    backdrop-filter:blur(18px) saturate(1.12)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(1.12)!important;
-  }
-
   /* 页面主体统一手机间距 */
   .container{
     padding-top:14px!important;

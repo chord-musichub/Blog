@@ -26,9 +26,14 @@ html body[data-page-section="tools"] .tool-detail-surface{
   background:linear-gradient(138deg,rgba(218,232,223,.63),rgba(200,220,211,.53))!important;
   border:1px solid rgba(235,244,237,.42)!important;border-radius:26px!important;
   box-shadow:0 24px 64px rgba(52,78,66,.20),inset 0 1px rgba(255,255,255,.32)!important;
-  backdrop-filter:blur(18px) saturate(108%)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(108%)!important;
+  backdrop-filter:var(--tool-backdrop,blur(18px) saturate(108%))!important;
+  -webkit-backdrop-filter:var(--tool-backdrop,blur(18px) saturate(108%))!important;
   transform:none!important;transition:none!important;
+}
+/* The modal already blurs the whole scene. Keep the panel tint and inherit
+   this override on the pause overlay until the top layer is dismissed. */
+.tool-detail-surface:has(> [data-tool-help-dialog][open], + [data-focus-finish][open]){
+  --tool-backdrop:none;
 }
 html body.dark[data-page-section="tools"] .tool-detail-surface{
   background:linear-gradient(138deg,rgba(10,22,40,.82),rgba(12,27,47,.72))!important;border-color:rgba(187,211,232,.15)!important;
@@ -66,7 +71,12 @@ body[data-page-section="tools"] .tool-detail-surface .snake-stats > [data-snake-
 body[data-page-section="tools"] .tool-detail-surface :is(.snake-stage-wrap,.flappy-board-wrap){box-sizing:border-box;padding:0;border:1px solid var(--tool-line);border-radius:20px;background:var(--tool-soft);box-shadow:none;overflow:hidden}
 body[data-page-section="tools"] .tool-detail-surface .flappy-board-wrap{max-width:620px;margin:0 auto}
 body[data-page-section="tools"] .tool-detail-surface .snake-canvas{border-radius:inherit}
-body[data-page-section="tools"] .tool-detail-surface :is(.snake-overlay,.flappy-overlay,.game-2048-overlay){inset:0;border-radius:inherit;background:rgba(232,240,234,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--tool-ink);border:0;box-shadow:none;gap:10px}
+body[data-page-section="tools"] .tool-detail-surface :is(.snake-overlay,.flappy-overlay,.game-2048-overlay){
+  inset:0;border-radius:inherit;background:rgba(232,240,234,.32);
+  backdrop-filter:var(--tool-backdrop,blur(6px));
+  -webkit-backdrop-filter:var(--tool-backdrop,blur(6px));
+  color:var(--tool-ink);border:0;box-shadow:none;gap:10px;
+}
 body.dark[data-page-section="tools"] .tool-detail-surface :is(.snake-overlay,.flappy-overlay,.game-2048-overlay){background:rgba(9,20,34,.36)}
 body[data-page-section="tools"] .tool-detail-surface :is(.snake-overlay,.flappy-overlay,.game-2048-overlay) strong{color:var(--tool-ink);font-size:clamp(26px,4vw,38px);font-weight:650;line-height:1.3;letter-spacing:0}
 body[data-page-section="tools"] .tool-detail-surface :is(.snake-overlay span,.flappy-overlay em,.game-2048-overlay span){color:var(--tool-ink);font-size:14px;max-width:30em;padding:0 16px}

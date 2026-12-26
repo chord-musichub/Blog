@@ -12,6 +12,7 @@
     var figure = pet.querySelector('.songline-desktop-pet__figure');
     var image = pet.querySelector('.songline-desktop-pet__image');
     var wire = pet.querySelector('[data-pet-spring-wire]');
+    var systemPanel = pet.closest('[data-home-panel-system]');
     if(!figure || !image || !wire) return;
     if(current) current.destroy();
     pet.dataset.desktopPetReady = '1';
@@ -19,7 +20,7 @@
     var angle = 0, lift = 0, velocity = 0, liftVelocity = 0;
     var startX = 0, startY = 0, startLift = 0, pointerTime = 0;
     var rect = null, lastTime = 0, started = 0, kickDirection = 1;
-    var paused = false, disposed = false;
+    var paused = false, disposed = false, inView = true;
 
     function clamp(value, limit){ return Math.max(-limit, Math.min(limit, value)); }
     function reduced(){ return motion && motion.matches; }
@@ -60,7 +61,7 @@
     }
     function tick(time){
       frame = 0;
-      if(disposed || paused || !pet.isConnected || document.hidden){ reset();return; }
+      if(disposed || paused || !pet.isConnected || document.hidden || (systemPanel && systemPanel.inert)){ reset();return; }
       var dt = Math.min((time - lastTime) / 1000, 1 / 30);
       lastTime = time;
       var steps = Math.max(1, Math.ceil(dt / .008)), step = dt / steps;
@@ -117,7 +118,7 @@
       var pointer = activePointer;activePointer = null;
       pet.classList.remove('is-dragging');
       if(pet.hasPointerCapture && pet.hasPointerCapture(pointer)) pet.releasePointerCapture(pointer);
-      if(event && event.type !== 'pointerup'){ reset();return; }
+      if(!event || event.type !== 'pointerup'){ reset();return; }
       if(moved){
         if(event.timeStamp - pointerTime > 100) velocity = liftVelocity = 0;
         rebound();
@@ -131,13 +132,29 @@
     });
     image.addEventListener('error', function(){ pet.hidden = true;pause(); }, {once:true});
     function pause(){
-      paused = true;releasePointer();reset();pet.classList.add('is-paused');
+      if(paused) return;
+      paused = true;
+      if(activePointer !== null) releasePointer();
+      else if(frame) reset();
+      pet.classList.add('is-paused');
     }
+    function resume(){
+      if(disposed || !inView || document.hidden || !pet.isConnected || pet.hidden) return;
+      paused = false;
+      pet.classList.remove('is-paused');
+    }
+    var viewObserver = window.IntersectionObserver && new window.IntersectionObserver(function(entries){
+      if(disposed) return;
+      inView = entries[entries.length - 1].isIntersecting;
+      if(inView) resume();
+      else pause();
+    });
+    if(viewObserver) viewObserver.observe(pet);
     current = {
       pause:pause,
-      resume:function(){ if(!disposed && pet.isConnected && !pet.hidden){ paused = false;pet.classList.remove('is-paused'); } },
+      resume:resume,
       reset:reset,
-      destroy:function(){ pause();disposed = true; }
+      destroy:function(){ if(viewObserver) viewObserver.disconnect();pause();disposed = true; }
     };
     render();
     if(image.complete && !image.naturalWidth){ pet.hidden = true;pause(); }

@@ -32,6 +32,16 @@ node --test tests/*.test.cjs
 BLOG_UI_BUILD=/absolute/path/to/fresh/public node tests/article-comments.browser.cjs
 ```
 
+对同一份隔离构建检查慢请求的加载动画、长文滚动、目录、简介与星图。前面三个参数指向含 `public/` 的 Hugo 源目录，后两个指向构建输出。
+
+```sh
+BLOG_MAP_BUILD="$fixture" node tests/transition-motion.browser.cjs
+BLOG_READER_SOURCE="$fixture" node tests/reader-motion.browser.cjs
+BLOG_ARTICLE_PRESENTATION_BUILD="$fixture" node tests/article-heading-entry.browser.cjs
+BLOG_UI_BUILD="$fixture/public" node tests/home-message-efficiency.browser.cjs
+BLOG_UI_BUILD="$fixture/public" node tests/galaxy-lens.browser.cjs
+```
+
 样式前后对照使用 `BLOG_UI_BASELINE=/before/public BLOG_UI_BUILD=/after/public node tests/style-cleanup.browser.cjs`，覆盖文章、工具、朋友等 11 类页面的深浅主题及三种宽度，并检查表格、高亮和搜索交互状态。
 
 为工具或性能脚本提供 `BLOG_TEST_URL` 前，检查是否需要合成测试服务。不要将会保存、删除、计数或改密码的检查指向真实实例；API 与第三方请求应由测试替身处理。
@@ -41,7 +51,11 @@ BLOG_UI_BUILD=/absolute/path/to/fresh/public node tests/article-comments.browser
 | 范围 | 单元测试入口 | 浏览器入口 |
 | --- | --- | --- |
 | 切页、历史与样式 | `back-navigation`、`transition-preparation`、`stylesheet-order` | `page-lifecycle`、`navigation-origin`、`interaction-regressions` |
-| 场景与图片 | `scene-entry`、`markdown-images`、Go 的 `media_preview` 测试 | `scene-readiness`、`resource-readiness`、`external-resources`、`media-preview` |
+| 场景与图片 | `scene-entry`、`markdown-images`、Go 的 `media_preview` 测试 | `public-loading`、`scene-readiness`、`resource-readiness`、`external-resources`、`media-preview` |
+| 默认主题和已有偏好 | `theme-preference`、`admin-theme` | `BLOG_SCENE_PHASE=preference` 单独运行 `scene-readiness` 的深色系统首访、朋友往返、切换和刷新检查 |
+| 开屏与主题等待动画 | `scene-readiness` | `BLOG_SCENE_PHASE=motion` 延迟开屏脚本和背景图，再切回已缓存的主题，检查花瓣进度、日月居中、双向光弧渐入、退场旋转与清理及减少动态效果 |
+| 玻璃效果和触屏布局 | `reading-polish`、`tool-detail-layout` | `BLOG_SCENE_PHASE=campus` 配合 `scene-readiness` 检查视口高度、横竖屏和切页。另测 `reader-motion`、`site-map-navigation`、`tool-detail-layout` 及首页音乐与留言 |
+| 隐藏组件和后台任务 | `home-music-efficiency`、`home-parallax-efficiency`、`snake-lifecycle` | `home-message-efficiency`、`home-music-efficiency`、`search-refresh`、`runtime-optimization` |
 | 样式归属与层叠清理 | `stylesheet-order` | `style-cleanup`（同时提供前后两份 public 构建）、`reading-polish` |
 | 阅读与简介 | `article-heading`、`article-source`、`reading-polish` | `article-album`、`article-heading-hydration`、`article-back-scroll` |
 | 档案与公告 | `archive-pagination`、`archive-consolidation` | `archive-return`、`archive-pagination`、`notice-isolation` |

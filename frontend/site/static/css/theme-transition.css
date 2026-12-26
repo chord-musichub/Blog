@@ -61,10 +61,28 @@
 }
 .songline-theme-transition.is-leaving .songline-theme-transition-symbol{
   opacity:0;
-  transform:scale(.78);
-  transition-duration:.18s;
-  transition-delay:0s;
+  transform:scale(.86);
+  transition:opacity .28s ease-in-out,transform .32s cubic-bezier(.4,0,.6,1);
 }
+/* 光弧从入场起就旋转，随图标渐亮。缓存命中和慢加载共用同一段动效，
+   退场只跟随父元素淡出，不冻结角度或等待转完一圈。 */
+@media (prefers-reduced-motion: no-preference){
+  .home-boot-core::after,
+  .songline-theme-transition-symbol::after{
+    content:"";
+    position:absolute;
+    inset:-10px;
+    border-radius:50%;
+    pointer-events:none;
+    background:conic-gradient(from 12deg,transparent 56%,rgba(168,188,249,.5) 85%,#fff1e5 98%,transparent 100%);
+    --orbit-mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px),#000 calc(100% - .6px),transparent);
+    -webkit-mask:var(--orbit-mask);
+    mask:var(--orbit-mask);
+    animation:songlineWaitOrbit 1.55s linear infinite,
+              songlineWaitAppear .56s ease-in-out .1s backwards;
+  }
+}
+@keyframes songlineWaitOrbit{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion: reduce){
   .songline-theme-transition{transition-duration:.11s}
   .songline-theme-transition-symbol{display:none}

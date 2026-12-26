@@ -23,6 +23,12 @@ function run(current,next){
 }
 const shared=()=>link('','/css/foundation.css?v=1');
 const touch=()=>link('songline-touch-layout-style','/css/touch-layout.css?v=1');
+test('formatting whitespace and comments do not detach shared styles',async()=>{
+ const separator=nodeType=>({nodeType,get nextSibling(){return this.parentNode.nodes[this.parentNode.nodes.indexOf(this)+1]||null;}});
+ const {document,done}=run([shared(),separator(3),separator(8),touch()],[shared(),touch()]);
+ await done;
+ assert.equal(document.head.moves,0);
+});
 test('page styles keep direct-load order and shared links stay attached',async()=>{
  const first=shared(),last=touch(),old=link('songline-friends-style','/css/friends.css?v=1');
  const next=[shared(),link('songline-home-style','/css/home.css?v=1'),touch()];

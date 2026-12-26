@@ -96,6 +96,9 @@ async function settledScroll(page){
    await (await chooser).setFiles({name:'test.md',mimeType:'text/markdown',buffer:Buffer.from(sample)});
    await p.waitForFunction(()=>document.querySelector('[data-md-name]').textContent==='test.md');
    const previewGeometry=await readingGeometry(p);
+   const filters=await p.evaluate(()=>['main.container','.md-file-controls','.md-tool-layout .article-reader'].map(selector=>getComputedStyle(document.querySelector(selector)).backdropFilter));
+   assert.match(filters[0],/blur\(/,'The preview retains its outer glass surface');
+   assert.deepEqual(filters.slice(1),['none','none'],'The import card and long text do not filter an already blurred surface');
    if(width>980){const rail=await p.locator('.article-toc-rail').boundingBox(),loadedFrame=await p.locator('main.container').boundingBox();assert(rail.x>=loadedFrame.x+loadedFrame.width,'Directory is outside the main glass panel');assert(rail.x+rail.width<=width+2,'External directory remains inside the viewport');}
    await p.locator('.md-code-copy').waitFor();
    assert.equal(await p.locator('.toc-tree a').count(),47,'Every heading level including h5/h6 is included');
@@ -139,6 +142,13 @@ async function settledScroll(page){
    const articleBack=await p.locator('[data-back-icon]').first().boundingBox();assert.equal(articleBack.width,44);assert.equal(articleBack.height,44);
    assert.equal(await p.locator('[data-article-layout="album"]').count(),1,'Published articles retain the album layout');
    assert.equal((await design(p)).backgroundColor,'rgba(0, 0, 0, 0)','Album reading surface remains transparent');
+   const frost=await p.locator('.campus-frost').evaluate(layer=>{
+    const fixed=getComputedStyle(layer,'::before'),scene=getComputedStyle(document.querySelector('.site-bg-layer'),'::before');
+    return {display:getComputedStyle(layer).display,backdrop:getComputedStyle(layer.parentElement).backdropFilter,
+     fixed:fixed.position,filter:fixed.filter,sameImage:fixed.backgroundImage.includes(scene.backgroundImage)};
+   });
+   assert.equal(frost.display,'block');assert.equal(frost.backdrop,'none');assert.equal(frost.fixed,'fixed');
+   assert.match(frost.filter,/blur\(18px\)/);assert(frost.sameImage);
    for(const route of ['/','/posts/']){
     await navigate(p,route);
     if(route==='/'){

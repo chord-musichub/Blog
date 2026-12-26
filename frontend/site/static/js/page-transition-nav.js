@@ -35,17 +35,32 @@
       }
       window.addEventListener('pointerdown', function(event){
         keyboardTarget = null;
-        press = {id:event.pointerId,x:event.clientX,y:event.clientY,threshold:event.pointerType==='touch'?8:3,target:navigationTarget(event),moved:false,released:false,cancelled:event.button!==0};
+        if(press) cancelPress();
+        var target = event.button === 0 && navigationTarget(event);
+        if(!target) return;
+        press = {id:event.pointerId,x:event.clientX,y:event.clientY,threshold:event.pointerType==='touch'?8:3,target:target,released:false};
+        window.addEventListener('pointermove', trackPress, {capture:true,passive:true});
+        window.addEventListener('pointerup', releasePress, {capture:true,passive:true});
       }, {capture:true,passive:true});
       function trackPress(event){
-        if(press && event.pointerId===press.id && !press.released && Math.hypot(event.clientX-press.x,event.clientY-press.y)>press.threshold) press.moved=true;
+        if(press && event.pointerId===press.id && Math.hypot(event.clientX-press.x,event.clientY-press.y)>press.threshold) cancelPress();
       }
-      window.addEventListener('pointermove', trackPress, {capture:true,passive:true});
-      window.addEventListener('pointerup', function(event){
+      function stopTracking(){
+        window.removeEventListener('pointermove', trackPress, true);
+        window.removeEventListener('pointerup', releasePress, true);
+      }
+      function releasePress(event){
+        if(!press || event.pointerId!==press.id) return;
         trackPress(event);
-        if(press && event.pointerId===press.id){ press.released=true; press.releasedAt=performance.now(); }
-      }, {capture:true,passive:true});
-      function cancelPress(){ if(press) press.cancelled=true; }
+        if(!press) return;
+        stopTracking();
+        press.released = true;
+        press.releasedAt = performance.now();
+      }
+      function cancelPress(){
+        if(press && !press.released) stopTracking();
+        press = null;
+      }
       window.addEventListener('pointercancel', cancelPress, true);
       window.addEventListener('dragstart', cancelPress, true);
       window.addEventListener('blur', cancelPress);
@@ -57,7 +72,8 @@
         var target = navigationTarget(event);
         if(!target) return;
         if(event.detail===0 && (event.isTrusted || keyboardTarget===target)){ keyboardTarget=null; return; }
-        var intentional = press && press.released && !press.moved && !press.cancelled && press.target===target && performance.now()-press.releasedAt<1000;
+        var intentional = press && press.released && press.target===target && performance.now()-press.releasedAt<1000;
+        cancelPress();
         if(!intentional){ event.preventDefault(); event.stopImmediatePropagation(); }
       }, true);
       function setMapOpen(open){

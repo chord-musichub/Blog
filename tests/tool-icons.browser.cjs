@@ -50,7 +50,8 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect 
     if(mode==='primary')assert.equal(await icon.getAttribute('src'),await icon.getAttribute('data-image-src'));
    }
    await page.goto(base+'/tools/');await page.evaluate(()=>SonglinePageModules.ready(document));
-   const icons=page.locator('.tool-card-icon > img[data-image-src]');assert.equal(await icons.count(),27);
+   const icons=page.locator('.tool-card-icon > img[data-image-src]');
+   assert.equal(await icons.count(),require('../frontend/site/assets/data/tools/external.json').length);
    await checkIcon(icons.first());
    const lastTitle=await icons.last().evaluate(img=>img.closest('.tool-card').querySelector('h2').textContent);
    await page.locator('[data-tools-search]').fill(lastTitle);await checkIcon(icons.last());

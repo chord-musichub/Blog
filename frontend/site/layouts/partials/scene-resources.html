@@ -6,15 +6,15 @@
 {{- if hasPrefix .RelPermalink "/tools/audio-visualizer/" -}}
   {{- /* The studio owns its local artwork; do not preload the underground scene. */ -}}
 {{- else if hasPrefix .RelPermalink "/tools/" -}}
-  {{- $light = slice "/uploads/admin/background/under-ground.webp" "/uploads/admin/background/tools-underground-soil-light-v1.webp" -}}
-  {{- $dark = slice "/uploads/admin/background/under-ground-black.webp" "/uploads/admin/background/tools-underground-soil-dark-v1.webp" -}}
+  {{- $light = slice "/uploads/admin/background/web-v1/under-ground.webp" "/uploads/admin/background/web-v1/tools-underground-soil-light-v1.webp" -}}
+  {{- $dark = slice "/uploads/admin/background/web-v1/under-ground-black.webp" "/uploads/admin/background/web-v1/tools-underground-soil-dark-v1.webp" -}}
 {{- else if $background -}}
   {{- if .IsHome -}}
-    {{- $light = slice "/uploads/admin/background/qiandai_background.webp" -}}
-    {{- $dark = slice "/uploads/admin/background/qiandai-background-black.webp" -}}
+    {{- $light = slice "/uploads/admin/background/web-v1/qiandai_background.webp" -}}
+    {{- $dark = slice "/uploads/admin/background/web-v1/qiandai-background-black.webp" -}}
   {{- else if or (eq .Section "posts") (eq .Layout "site-notice") (eq .RelPermalink "/tags/site-notice/") -}}
-    {{- $light = slice "/uploads/admin/background/ground-background.webp" -}}
-    {{- $dark = slice "/uploads/admin/background/ground-back-black.webp" -}}
+    {{- $light = slice "/uploads/admin/background/web-v1/ground-background.webp" -}}
+    {{- $dark = slice "/uploads/admin/background/web-v1/ground-back-black.webp" -}}
   {{- else -}}
     {{- $light = slice $background -}}
     {{- $dark = $light -}}

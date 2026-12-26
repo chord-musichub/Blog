@@ -193,9 +193,9 @@
       if(data.forceDark) theme = 'dark';
       else if(!theme){
         if(doc === document) theme = document.documentElement.getAttribute('data-theme');
-        else try{ theme = localStorage.getItem('songline-theme'); }catch(error){}
+        else if(window.SonglineTheme) theme = window.SonglineTheme.read();
       }
-      (data[theme || 'dark'] || []).forEach(function(url){ warm(url, 'high'); });
+      (data[theme === 'dark' ? 'dark' : 'light'] || []).forEach(function(url){ warm(url, 'high'); });
     }catch(error){}
   }
   function backgroundURLs(node, urls){

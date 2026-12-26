@@ -8,10 +8,21 @@ v20.20.6：页面级 JS 按需加载。
 {{- $rel := .RelPermalink -}}
 
 {{- if .IsHome }}
-<script defer data-page-script="home-parallax" src="/js/pages/home/scene-parallax.js?v={{ $v }}"></script>
+<script defer data-page-script="home-recommendations" src="/js/pages/home/recommendations.js?v={{ $v }}"></script>
 <script defer data-page-script="desktop-pet" src="/js/desktop-pet.js?v={{ $v }}"></script>
 <script defer data-page-script="home-message-board" src="/js/pages/home/message-board.js?v={{ $v }}"></script>
 <script defer data-page-script="home-music" src="/js/pages/home/music-player.js?v={{ $v }}"></script>
+{{- end }}
+
+{{- if or (and .IsSection (eq $section "posts")) (eq .Layout "site-notice") (eq $rel "/tags/site-notice/") }}
+<script defer data-page-script="content-archive" src="/js/pages/archive/index.js?v={{ $v }}"></script>
+{{- end }}
+
+{{- if eq $rel "/tools/" }}
+<script defer data-page-script="search-utils" src="/js/search-utils.js?v={{ $v }}"></script>
+<script defer data-page-script="search" src="/js/search.js?v={{ $v }}"></script>
+{{- else if and (hasPrefix $rel "/tools/") (not (hasPrefix $rel "/tools/markdown-previewer/")) }}
+<script defer data-page-script="tool-controls" src="/js/tool-controls.js?v={{ $v }}"></script>
 {{- end }}
 
 {{- if eq .Layout "friends-list" }}
@@ -51,6 +62,7 @@ v20.20.6：页面级 JS 按需加载。
 
 {{- if and .IsPage (eq $section "posts") }}
 <script defer data-page-script="mobile-toc" src="/js/mobile-toc.js?v={{ $v }}"></script>
+<script defer data-page-script="reader-floating-controls" src="/js/reader-floating-controls.js?v={{ $v }}"></script>
 {{- end }}
 
 

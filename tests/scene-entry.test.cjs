@@ -23,6 +23,7 @@ test('entry preloads only the selected scene before adding its bounded cover',()
  light.timers[0].callback();assert(!light.classes.has('is-scene-preparing'));assert.equal(light.attrs['aria-busy'],'false');
  assert(light.overlays[0].removed);
  assert.deepEqual(entry('dark').links.map(link=>link.href),['/night.png']);
+ for(const theme of [null,'invalid']) assert.deepEqual(entry(theme).links.map(link=>link.href),['/day.png','/soil-day.png']);
  assert.deepEqual(entry('light',true).links.map(link=>link.href),['/night.png'],'Friends does not inherit the global daylight preference');
 });
 test('an intentionally image-free scene adds no requests or entry cover',()=>{

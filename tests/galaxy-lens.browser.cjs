@@ -53,6 +53,20 @@ fs.mkdirSync('local-only/galaxy-lens',{recursive:true});
    });
    const initial=await inspect(); console.log(width,'initial',initial);
    assert.ok(initial.coreScale > 1.4,`${width}: center magnification remains visible`);
+   const idleReads=await page.evaluate(async()=>{
+    const world=document.querySelector('[data-galaxy-world]');
+    const original=world.getBoundingClientRect;
+    let reads=0;
+    world.getBoundingClientRect=function(){reads++;return original.call(this);};
+    try{
+     for(let i=0;i<8;i++){
+      visualViewport.dispatchEvent(new Event('resize'));
+      await new Promise(requestAnimationFrame);
+     }
+     return reads;
+    }finally{delete world.getBoundingClientRect;}
+   });
+   assert.equal(idleReads,0,'Visual viewport events with unchanged layout do not remeasure the star map');
    const starAnimations=await page.locator('.songline-starstream-layer animate').count();
    assert.ok(width<981 ? starAnimations===0 : starAnimations>0,`${width}: mobile trails are static; desktop planetary trails animate`);
    assert.equal(await page.locator('.songline-starstream-layer').count(),1,'Keep the planetary-trail layer on mobile and desktop');

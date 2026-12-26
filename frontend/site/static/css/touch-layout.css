@@ -18,7 +18,7 @@
   }
   /* 共用玻璃顶栏，只在这里调整紧凑视口的排布。 */
   html.has-fixed-mobile-nav body .modern-site-header .modern-navbar,
-  html body .modern-site-header .modern-navbar{width:100%!important;max-width:none!important;height:60px!important;min-height:60px!important;box-sizing:border-box;padding:8px 14px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;flex-wrap:nowrap!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body .modern-site-header .modern-navbar{width:100%!important;max-width:none!important;height:60px!important;min-height:60px!important;box-sizing:border-box;padding:8px 14px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;flex-wrap:nowrap!important;background:transparent!important}
   /* 浅色移动端不再沿用旧系统接近纯白的 --border；玻璃靠色块区分，不靠亮边框切割。 */
   html body:not(.dark){--border:rgba(102,83,92,.24)!important}
   html body:not(.dark) :is(.card,.area-card,.page-hero,.content-archive,.archive-record__drawer-shell,.article-shell,.article-intro,.article-reader,.tools-search-station,.tool-card,.typing-panel,.typing-card){border-color:transparent!important}

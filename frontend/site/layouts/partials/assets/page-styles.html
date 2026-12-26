@@ -15,14 +15,10 @@
   {{ if or (eq .Section "friends") (hasPrefix .RelPermalink "/friends/") }}
   <link id="songline-friends-shared-style" rel="stylesheet" href="/css/pages/friends/shared.css?v={{ $assetVersion }}">
   {{ end }}
-  <link rel="stylesheet" href="/css/site-navigation-overrides.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/theme-transition.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/page-transition-scene.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/mobile-foundation.css?v={{ $assetVersion }}">
-  {{/* responsive.css 是已废弃的 WAAPI 首页与多轮移动端补丁集合；
-       当前页面分别由对应组件样式文件负责响应式。 */}}
-  <link rel="stylesheet" href="/css/site-effects.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/navigation.css?v={{ $assetVersion }}">
+  {{ $shell := dict "target" "css/site-shell.css" "files" (slice
+    "site-navigation-overrides.css" "theme-transition.css" "page-transition-scene.css"
+    "mobile-foundation.css" "site-effects.css" "navigation.css") }}
+  <link rel="stylesheet" href="{{ partialCached "assets/bundle.html" $shell $shell.target }}">
 {{ if or (and .IsPage (eq .Section "posts")) (hasPrefix .RelPermalink "/tools/markdown-previewer/") }}
 <link id="songline-markdown-renderer-style" rel="stylesheet" href="/css/pages/content/markdown-renderer.css?v={{ $assetVersion }}">
 {{ end }}

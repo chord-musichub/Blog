@@ -58,6 +58,7 @@ const out = 'local-only/header-map-2026-10-09/screenshots';
           assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
         }
         await openMap();
+        assert.equal(await map.locator('.songline-site-map__regions').evaluate(node=>getComputedStyle(node).backdropFilter),'none');
         const box = await map.locator('.songline-site-map__regions').boundingBox();
         assert(box.x >= 0 && box.x + box.width <= width + 1, 'Map fits the viewport');
         await page.screenshot({path:path.join(out, `${width}-${theme}-map.png`)});

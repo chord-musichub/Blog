@@ -27,9 +27,7 @@
   stroke-linecap:round;
   transform-box:fill-box;
   transform-origin:center;
-  animation-play-state:paused;
 }
-.songline-page-transition-overlay.is-loader-visible .songline-transition-orbit{animation-play-state:running}
 .songline-transition-orbit--primary{
   stroke-dasharray:7 205;
   animation:songlineTransitionSceneOrbit 1.14s cubic-bezier(.42,0,.2,1) infinite;
@@ -46,6 +44,17 @@
   stroke-dasharray:3 154;
   animation:songlineTransitionSceneOrbitSoft 1.14s cubic-bezier(.42,0,.2,1) -.42s infinite;
 }
+/* The animation shorthands above reset play-state. Only a visible loader spins. */
+.songline-transition-orbit{animation-play-state:paused}
+.songline-page-transition-overlay.is-loader-visible .songline-transition-orbit{animation-play-state:running}
+html:is(.is-booting,.document-cover) #songline-scene-entry-loader .songline-transition-orbit{animation-play-state:paused}
+/* Avoid flashing a second loader when the intro assets are already cached. */
+@media(prefers-reduced-motion:no-preference){
+  html.is-boot-preparing:not(.is-booting) #songline-scene-entry-loader .songline-page-transition-loader{
+    animation:songlineWaitAppear .18s ease .15s backwards;
+  }
+}
+@keyframes songlineWaitAppear{from{opacity:0}to{opacity:1}}
 @keyframes songlineTransitionSceneOrbit{
   0%{stroke-dasharray:5 207;stroke-dashoffset:16;transform:rotate(-48deg) scale(.4);opacity:.36}
   38%{stroke-dasharray:72 140;stroke-dashoffset:-78;transform:rotate(86deg) scale(.86);opacity:1}

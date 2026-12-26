@@ -38,10 +38,13 @@ function spectrum(){
  const window={matchMedia:()=>({matches:false}),requestAnimationFrame(fn){const id=++serial;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),AudioContext:class{
   constructor(){this.state='running';this.destination={};}createAnalyser(){return analyser;}createMediaElementSource(){return {connect(){},disconnect(){}};}close(){this.state='closed';return Promise.resolve();}
  }};
- const f={window,document,audio,disposed:false,spectrumBars:new Node(),spectrumFrame:0,spectrumData:null,analyser:null,sourceNode:null,audioContext:null,bars:[],barValues:[],barBands:[],preferredVolume:.88,isMuted:false,cancelVolumeFade(){}};
- vm.createContext(f);vm.runInContext(functions(['setBarScale','resetSpectrum','createBars','ensureAnalyser','stopSpectrum','renderSpectrum','startSpectrum','destroySpectrum','onVisibilityChange']),f);
+ const listeners=new Map();
+ window.addEventListener=(type,fn)=>listeners.set(type,fn);
+ window.removeEventListener=(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type);};
+ const f={window,document,audio,disposed:false,spectrumBars:new Node(),homePanel:{dataset:{homePanelState:'system'}},spectrumObserver:null,spectrumInView:true,spectrumFrame:0,spectrumData:null,analyser:null,sourceNode:null,audioContext:null,bars:[],barValues:[],barBands:[],preferredVolume:.88,isMuted:false,cancelVolumeFade(){}};
+ vm.createContext(f);vm.runInContext(functions(['setBarScale','resetSpectrum','createBars','ensureAnalyser','cancelSpectrumFrame','stopSpectrum','renderSpectrum','syncSpectrum','startSpectrum','destroySpectrum','onVisibilityChange']),f);
  const tick=()=>{const [id,fn]=frames.entries().next().value;frames.delete(id);fn();};
- return {f,frames,tick,get samples(){return samples;},level(value){level=value;},writes:()=>f.bars.reduce((sum,bar)=>sum+bar.writes,0)};
+ return {f,frames,tick,listeners,panel(state){f.homePanel.dataset.homePanelState=state;listeners.get('songline:home-panel-state')?.();},get samples(){return samples;},level(value){level=value;},writes:()=>f.bars.reduce((sum,bar)=>sum+bar.writes,0)};
 }
 test('frequency bands are reused and identical samples write no repeated bar styles',()=>{
  const s=spectrum();s.f.startSpectrum();s.tick();const bands=s.f.barBands,first=s.writes();
@@ -57,4 +60,31 @@ test('hidden pages stop visual work without stopping audio and visible pages res
  const samples=s.samples;s.f.startSpectrum();assert.equal(s.frames.size,0);assert.equal(s.samples,samples);
  s.f.document.hidden=false;s.f.onVisibilityChange();s.f.onVisibilityChange();assert.equal(s.frames.size,1);s.tick();assert.equal(s.samples,samples+1);
  s.f.destroySpectrum();s.f.disposed=true;s.f.onVisibilityChange();assert.equal(s.frames.size,0,'A disposed player cannot reopen');
+});
+test('the message board pauses sampling even without IntersectionObserver',()=>{
+ const s=spectrum();
+ s.f.startSpectrum();s.tick();const writes=s.writes();
+ s.panel('message');s.panel('compose');s.f.startSpectrum();
+ assert.equal(s.frames.size,0);assert.equal(s.writes(),writes);assert.equal(s.f.audio.paused,false);
+ s.panel('system');s.panel('system');assert.equal(s.frames.size,1);
+ s.f.destroySpectrum();assert.equal(s.listeners.size,0);assert.equal(s.frames.size,0);
+});
+test('only the current playing spectrum observes and resumes as the bars enter the viewport',()=>{
+ const s=spectrum();
+ s.f.window.IntersectionObserver=class{
+  constructor(callback){this.notify=visible=>callback([{isIntersecting:visible}],this);}
+  observe(target){assert.equal(target,s.f.spectrumBars);}
+  disconnect(){this.disconnected=true;}
+ };
+ s.f.startSpectrum();const first=s.f.spectrumObserver;
+ assert.equal(s.frames.size,0);first.notify(true);s.tick();
+ first.notify(false);s.panel('message');s.panel('system');assert.equal(s.frames.size,0);
+ s.f.audioContext.state='suspended';
+ s.f.audioContext.resume=async function(){this.state='running';};
+ s.f.onVisibilityChange();assert.equal(s.f.audioContext.state,'running');assert.equal(s.frames.size,0);
+ first.notify(true);first.notify(true);assert.equal(s.frames.size,1);
+ s.f.audio.paused=true;s.f.stopSpectrum();assert(first.disconnected);assert.equal(s.listeners.size,0);
+ s.f.audio.paused=false;s.f.startSpectrum();first.notify(true);assert.equal(s.frames.size,0,'Ignore a stale observer after replay');
+ const current=s.f.spectrumObserver;current.notify(true);assert.equal(s.frames.size,1);
+ s.f.destroySpectrum();assert(current.disconnected);current.notify(true);assert.equal(s.frames.size,0);
 });

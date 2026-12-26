@@ -1,5 +1,6 @@
 {{ $notices := sort (where (where .Site.RegularPages "Section" "posts") ".Params.is_notice" true) "Date" "desc" }}
 <section class="content-archive" data-content-archive data-notice-archive data-archive-article-label="公告" aria-label="公告归档" data-i18n-attrs="aria-label">
+  {{ if .Site.Data.site.background.image }}<div class="campus-frost" aria-hidden="true"></div>{{ end }}
   <header class="content-archive__header">
     <h1 class="content-archive__status--sr" data-i18n-ui>站点通知</h1>
     <div class="content-archive__controls">

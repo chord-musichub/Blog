@@ -2,11 +2,10 @@
   'use strict';
 
   var CONFIG = Object.freeze({
-    minimumDuration:800,
+    minimumDuration:480,
     maximumWait:11000,
     leafCount:12,
     compactLeafCount:8,
-    gatherHold:280,
     recedeDelay:100,
     logoDeparture:300,
     revealStart:520,
@@ -57,13 +56,6 @@
     return overlay;
   }
 
-  function hydrateHome(){
-    try{
-      if(window.SonglinePageModules && typeof window.SonglinePageModules.scan === 'function') window.SonglinePageModules.scan(document);
-      window.dispatchEvent(new Event('resize'));
-    }catch(error){}
-  }
-
   function clear(overlay, bootKey){
     active = false;
     try{ sessionStorage.setItem(bootKey, '1'); }catch(error){}
@@ -108,7 +100,8 @@
       root.classList.add('boot-frame-settling');
       // 黑幕开始退去后立即恢复主题底色，防止边缘露出初始纯黑。
       restoreDocumentBackground();
-      hydrateHome();
+      // enter() already initialized the page modules. Only the viewport changed.
+      window.dispatchEvent(new Event('resize'));
       overlay.classList.add('is-revealing-home');
     }
 
@@ -131,8 +124,10 @@
       var pacedProgress = .04 + .96 * easeInOut(clamp(elapsed / CONFIG.minimumDuration, 0, 1));
       // 汇聚既不能跑在真实资源之前，也不会因缓存命中而跳过最短观感时长。
       setStage(Math.min(realProgress, pacedProgress));
-      if(tracker.ready && elapsed >= CONFIG.minimumDuration) finish();
-      else window.requestAnimationFrame(tick);
+      if(elapsed < CONFIG.minimumDuration) window.requestAnimationFrame(tick);
+      else if(tracker.ready) finish();
+      // No progress to paint until the scene is ready. Keep the hard stop.
+      else tracker.promise.then(finish, function(){});
     }
 
     tracker.promise.catch(function(){});

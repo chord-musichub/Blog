@@ -34,7 +34,7 @@ body.dark{
 }
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
-.site-header{height:86px;border-bottom:1px solid rgba(203,213,225,.45);backdrop-filter:blur(12px);background:rgba(251,250,247,.74);position:sticky;top:0;z-index:20}
+.site-header{height:86px;border-bottom:1px solid rgba(203,213,225,.45);background:rgba(251,250,247,.74);position:sticky;top:0;z-index:20}
 body.dark .site-header{background:rgba(15,23,42,.78)}
 .navbar{max-width:var(--max);margin:0 auto;height:100%;display:flex;align-items:center;padding:0 34px;gap:36px}
 .logo{font-size:27px;font-weight:760;letter-spacing:.04em;color:#12345a}

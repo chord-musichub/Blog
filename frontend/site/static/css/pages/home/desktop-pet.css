@@ -83,6 +83,7 @@ body.dark[data-page-kind="home"] .songline-terminal-status .songline-desktop-pet
 .songline-desktop-pet__base{stroke:#a2b3c4;stroke-width:3}
 .songline-desktop-pet.is-dragging .songline-desktop-pet__spring,
 .songline-desktop-pet.is-returning .songline-desktop-pet__spring{animation:none}
+[data-home-panel-system][inert] .songline-desktop-pet :is(.songline-desktop-pet__figure,.songline-desktop-pet__spring),
 .songline-desktop-pet.is-paused :is(.songline-desktop-pet__figure,.songline-desktop-pet__spring){animation-play-state:paused}
 @keyframes songlineDesktopPetIdle{
   0%,100%{transform:translateY(0) rotate(0deg)}

@@ -1,5 +1,14 @@
 /* Reading cards, the external sticky TOC and actions use article-reader.css.
-   Only the file import UI and its empty/ready states belong to this tool. */
+   The main panel already frosts the scene behind both inner cards. Use
+   a denser paper tint here to keep the warm soil out of the text contrast. */
+body[data-page-layout="markdown-previewer"] :is(.md-file-controls,.md-tool-layout .article-reader){
+  --article-surface:rgba(226,236,229,.86);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+body.dark[data-page-layout="markdown-previewer"] :is(.md-file-controls,.md-tool-layout .article-reader){
+  --article-surface:rgba(13,25,43,.9);
+}
 html body .md-tool-layout[hidden],
 html body[data-page-layout="markdown-previewer"] [data-md-reading-action][hidden]{display:none!important}
 html body[data-page-layout="markdown-previewer"] main.container:has([data-md-tool]:not([data-md-state="ready"])){width:min(740px,calc(100% - 32px))!important;max-width:min(740px,calc(100% - 32px))!important;min-height:0!important;margin:clamp(24px,8svh,76px) auto 32px!important;padding:24px!important}

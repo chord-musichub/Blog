@@ -1,0 +1,5 @@
+{{- $cover := partial "media-preview-url.html" (dict "url" . "size" 1280) -}}
+<div class="friend-cover friend-cover-blurfill" style="--friend-cover-image:url('{{ $cover }}')">
+  <span class="friend-cover-bg" aria-hidden="true"></span>
+  <span class="friend-cover-main" aria-hidden="true"></span>
+</div>

@@ -168,6 +168,7 @@
     var zoomAnimation = null;
     var stageObserver = null;
     var compactQuery = window.matchMedia('(max-width: 980px)');
+    var mobileQuery = window.matchMedia('(max-width: 760px)');
     // 工作区比视窗更大；只平移这个世界层，背景、回忆入口和 hover 卡片保持固定。
     var pan = { x:0, y:0, targetX:0, targetY:0, zoom:1, inertiaFrame:0, inertiaLast:0, inertiaX:0, inertiaY:0, dragFrame:0, drag:null, nextX:0, nextY:0, suppressUntil:0 };
     var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -243,7 +244,7 @@
       return { x:Math.max(-bounds.x, Math.min(bounds.x, x)), y:Math.max(-bounds.y, Math.min(bounds.y, y)) };
     }
     function paintPan(deferLens){
-      world.style.transform = 'translate3d(' + pan.x.toFixed(2) + 'px,' + pan.y.toFixed(2) + 'px,0) scale(' + pan.zoom.toFixed(3) + ')';
+      world.style.transform = 'translate3d(' + pan.x.toFixed(2) + 'px,' + pan.y.toFixed(2) + 'px,0) scale(' + pan.zoom.toFixed(5) + ')';
       // 透镜必须随画布平移实时更新，否则手机端经过中心的头像不会被放大。
       // 性能削减改由移动端关闭流星、星云漂移与高强度模糊承担。
       if(!deferLens) paintLens();
@@ -356,13 +357,20 @@
       zoomFrame = 0; zoomAnimation = null;
       syncMotionState();
     }
-    function animateZoom(zoom, x, y){
+    function animateZoom(zoom, x, y, fromWheel){
+      // Wheel bursts and repeated presses already have a moving target. Keep
+      // their original deadline so opposite ticks cancel without a late step.
+      var continuing = fromWheel || !!zoomAnimation;
       stopZoom();
       if(reducedMotion){ pan.zoom = zoom; movePan(x, y); return; }
-      zoomAnimation = {start:performance.now(), zoom:pan.zoom, x:pan.x, y:pan.y, toZoom:zoom, toX:x, toY:y};
+      var requested = performance.now();
+      zoomAnimation = {start:continuing ? requested : null, zoom:pan.zoom, x:pan.x, y:pan.y, toZoom:zoom, toX:x, toY:y};
       function step(now){
         if(disposed || document.hidden || !stage.isConnected){ stopZoom(); return; }
         var motion = zoomAnimation;
+        // A busy renderer can consume half the easing curve before it paints
+        // anything. Credit at most one 60 Hz frame on the first visible step.
+        if(motion.start === null) motion.start = Math.max(requested, now - 1000 / 60);
         var progress = Math.min(1, Math.max(0, (now - motion.start) / 260));
         var eased = 1 - Math.pow(1 - progress, 3);
         pan.zoom = motion.zoom + (motion.toZoom - motion.zoom) * eased;
@@ -405,7 +413,7 @@
       var ratio = nextZoom / pan.zoom;
       var nextX = pointX - (pointX - pan.x) * ratio;
       var nextY = pointY - (pointY - pan.y) * ratio;
-      animateZoom(nextZoom, nextX, nextY);
+      animateZoom(nextZoom, nextX, nextY, true);
     }
 
     function safeImage(image, source){
@@ -538,8 +546,7 @@
     }
     function isTouch(){ return window.matchMedia && window.matchMedia('(hover: none)').matches; }
     function isCompact(){ return compactQuery.matches; }
-    function presetFor(index){
-      var presets = window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? MOBILE_POSITIONS : DESKTOP_POSITIONS;
+    function presetFor(index, presets){
       if(index < presets.length) return presets[index];
       var overflowIndex = index - presets.length;
       var overflowCount = Math.max(1, visibleFriends.length - presets.length);
@@ -547,9 +554,10 @@
       return [50 + Math.cos(angle) * 43, 50 + Math.sin(angle) * 40];
     }
     function positionNodes(){
+      var presets = mobileQuery.matches ? MOBILE_POSITIONS : DESKTOP_POSITIONS;
       visibleFriends.forEach(function(friend, index){
         var node = nodeById[friend.id];
-        var point = presetFor(index);
+        var point = presetFor(index, presets);
         setStyle(node, 'left',point[0] + '%');
         setStyle(node, 'top',point[1] + '%');
       });
@@ -566,15 +574,11 @@
       // 过场期间 main 会缩放；getBoundingClientRect 会得到缩放后的视觉尺寸，
       // 而 SVG viewBox 必须使用未缩放的布局尺寸。否则过场结束后节点已回到
       // 正常大小，连线仍停留在缩小后的坐标系中。
-      var layoutWidth = world.clientWidth || worldRect.width;
-      var layoutHeight = world.clientHeight || worldRect.height;
+      var layoutWidth = lens.worldWidth || worldRect.width;
+      var layoutHeight = lens.worldHeight || worldRect.height;
       if(!worldRect.width || !worldRect.height || !layoutWidth || !layoutHeight) return;
-      lines.setAttribute('viewBox', '0 0 ' + Math.round(layoutWidth) + ' ' + Math.round(layoutHeight));
-      var centers = Object.create(null);
-      centers[host.id] = centerOf(core, worldRect, layoutWidth, layoutHeight);
-      visibleFriends.forEach(function(friend){ centers[friend.id] = centerOf(nodeById[friend.id], worldRect, layoutWidth, layoutHeight); });
-      lens.width=stage.clientWidth;lens.height=stage.clientHeight;
-      lens.worldWidth=layoutWidth;lens.worldHeight=layoutHeight;lens.left=world.offsetLeft;lens.top=world.offsetTop;
+      lens.worldWidth=layoutWidth;lens.worldHeight=layoutHeight;
+      var visualScale = worldRect.height / layoutHeight;
       var itemById=Object.create(null);
       elements.forEach(function(item){
         var img=item.element.querySelector('img');
@@ -584,13 +588,16 @@
         // absolutely-positioned core.  Use the two visual boxes while the
         // lens transform is reset so the scale keeps the avatar center fixed.
         var elementRect=item.element.getBoundingClientRect();
-        var imageRect=img && img.getBoundingClientRect();
-        var visualScale = worldRect.height / layoutHeight;
-        var originY=(imageRect ? imageRect.top + imageRect.height/2 - elementRect.top : elementRect.height/2) / visualScale;
-        item.originY = originY;
-        var projected={id:item.id,element:item.element,x:centers[item.id].x,y:centers[item.id].y,styles:Object.create(null)};
+        var imageRect=img ? img.getBoundingClientRect() : elementRect;
+        var centerY=imageRect.top + imageRect.height/2;
+        item.originY = (centerY - elementRect.top) / visualScale;
+        var projected={id:item.id,element:item.element,styles:Object.create(null),
+          x:(imageRect.left - worldRect.left + imageRect.width/2) * layoutWidth / worldRect.width,
+          y:(centerY - worldRect.top) / visualScale};
         lens.items.push(projected);itemById[item.id]=projected;
       });
+      var viewBox = '0 0 ' + Math.round(layoutWidth) + ' ' + Math.round(layoutHeight);
+      if(lines.getAttribute('viewBox') !== viewBox) lines.setAttribute('viewBox', viewBox);
       elements.forEach(function(item){ setStyle(item.element, '--lens-origin-y',item.originY.toFixed(2)+'px'); });
       edges.forEach(function(edge,index){
         var projected=lens.edges[index];
@@ -605,16 +612,6 @@
       });
       paintLens();
       updateLineState(focused);
-    }
-    function centerOf(element, container, layoutWidth, layoutHeight){
-      if(!element) return null;
-      // 线必须命中可见头像圆心，而不是包含文字标签的 button 外框中心。
-      var visual = element.querySelector('img') || element;
-      var rect = visual.getBoundingClientRect();
-      return {
-        x:(rect.left - container.left + rect.width / 2) * layoutWidth / container.width,
-        y:(rect.top - container.top + rect.height / 2) * layoutHeight / container.height
-      };
     }
     function updateLineState(friend){
       Array.prototype.forEach.call(lines.querySelectorAll('[data-edge]'), function(line){
@@ -698,11 +695,15 @@
     layout();
     settleLayout();
     if(window.ResizeObserver){
+      // Browser chrome and pinch zoom may resize only the visual viewport.
+      // Reproject when the actual stage or world changes size.
       stageObserver = new ResizeObserver(scheduleLayout);
       stageObserver.observe(stage);
+      stageObserver.observe(world);
+    }else{
+      window.addEventListener('resize', scheduleLayout, {passive:true});
+      if(window.visualViewport) window.visualViewport.addEventListener('resize', scheduleLayout, {passive:true});
     }
-    else window.addEventListener('resize', scheduleLayout, {passive:true});
-    if(window.visualViewport) window.visualViewport.addEventListener('resize', scheduleLayout, {passive:true});
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(settleLayout);
     if(document.readyState === 'complete') settleLayout();
     else window.addEventListener('load', onWindowLoad, {once:true});

@@ -20,8 +20,8 @@
     if(raf) return;
     raf = window.requestAnimationFrame(function(){
       raf = 0;
-      var h = header();
-      if(!h || !isMobile() || document.body.dataset.pageScene === 'audio'){
+      var h = isMobile() && document.body.dataset.pageScene !== 'audio' && header();
+      if(!h){
         document.documentElement.classList.remove('has-fixed-mobile-nav');
         document.documentElement.style.removeProperty('--songline-mobile-nav-height');
         return;
@@ -39,12 +39,14 @@
   }
 
   function bindObserver(){
-    var h = header();
-    if(!h || !window.ResizeObserver || h === observedHeader) return;
+    if(!window.ResizeObserver) return;
+    var h = isMobile() && document.body.dataset.pageScene !== 'audio' ? header() : null;
+    if(h === observedHeader) return;
     if(resizeObserver) resizeObserver.disconnect();
     observedHeader = h;
-    resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(h);
+    if(!h) return;
+    if(!resizeObserver) resizeObserver = new window.ResizeObserver(measure);
+    resizeObserver.observe(h, {box:'border-box'});
   }
 
   function init(){
@@ -60,13 +62,13 @@
     init();
   }
 
-  window.addEventListener('resize', measure, {passive:true});
-  window.addEventListener('orientationchange', function(){ window.setTimeout(init, 160); }, {passive:true});
+  if(!window.ResizeObserver || !mq || !mq.addEventListener){
+    window.addEventListener('resize', measure, {passive:true});
+    window.addEventListener('orientationchange', function(){ window.setTimeout(init, 160); }, {passive:true});
+  }
   window.addEventListener('pageshow', init);
   // 新页面挂入时立刻重算，保证黑幕退出前顶栏已在最终位置。
-  window.addEventListener('songline:page-swap', function(){
-    init();
-  });
+  window.addEventListener('songline:page-swap', init);
 
   if(mq && mq.addEventListener){
     mq.addEventListener('change', init);

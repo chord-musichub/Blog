@@ -11,7 +11,18 @@
 | `frontend/site/static/uploads/admin/background/tools-underground-soil-light-v1.png` | 工具页日间可延展土层 | 同上。 |
 | `frontend/site/static/uploads/admin/background/tools-underground-soil-dark-v1.png` | 工具页夜间可延展土层 | 同上。 |
 
-首页、校园和地下场景使用同名的无损 WebP 衍生图，CSS 与场景预加载使用同一地址。PNG 原图保留兼容地址和素材来源。更新这些预设时同步生成衍生图，并核对尺寸及解码后的 RGBA 像素。
+首页、校园和地下场景在 `frontend/site/static/uploads/admin/background/web-v1/` 使用同尺寸 WebP 网页版。PNG 原图和旧的无损 WebP 继续保留，兼容已有链接。
+
+| 网页版文件名，均以 `.webp` 结尾 | 使用处 |
+| --- | --- |
+| `qiandai_background`、`qiandai-background-black` | 首页日间、夜间 |
+| `ground-background`、`ground-back-black` | 文章与公告日间、夜间 |
+| `under-ground`、`under-ground-black` | 工具页日间、夜间 |
+| `tools-underground-soil-light-v1`、`tools-underground-soil-dark-v1` | 工具页延展土层 |
+
+8 个文件合计 1,766,154 字节，原无损版本合计 9,955,360 字节。由同名无损素材使用 Sharp 的 `webp({quality:94, effort:6, smartSubsample:true})` 离线编码，libwebp 1.6.0。像素尺寸和透明度不变，RGB 有损，每张图的平均通道绝对误差在 0.78–1.76/255 之间。
+
+更新预设时从无损源重新导出，核对尺寸、透明度和明暗主题，再同步更新 CSS 与 `layouts/partials/scene-resources.html`。部署时已有同名媒体不会被自动覆盖。替换内置素材的站点应同步维护网页版，换版可以使用新目录名。
 
 ## 不进入此表的文件
 

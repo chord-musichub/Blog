@@ -72,6 +72,18 @@
 .songline-home-message-compose-actions span{ color:#9a4d33; font:650 10px/1.35 ui-serif,Georgia,"Noto Serif SC",serif; }
 [data-home-panel-state="message"] .songline-home-system-panel,[data-home-panel-state="compose"] .songline-home-system-panel{ opacity:0; pointer-events:none; }
 [data-home-panel-state="message"] .songline-home-message-board,[data-home-panel-state="compose"] .songline-home-message-board{ opacity:1; pointer-events:auto; transform:translate3d(0,0,0); }
+/* 触屏留言列表随页面伸长。纸面已盖住终端，只保留边框的原色渐变。 */
+@media(max-width:980px){
+  html body[data-page-kind="home"] .songline-home-system:is([data-home-panel-state="message"],[data-home-panel-state="compose"]) > .songline-terminal-frame{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
+/* 桌面切换面板时仍需透出终端，详情对话框打开后才由全屏遮罩接管。 */
+html.is-home-message-focus-open body.dark[data-page-kind="home"] .songline-terminal-frame{
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
 .songline-home-system-panel{ transition:opacity .36s ease; transform:none!important; }
 .songline-home-message-focus{ position:fixed; z-index:2147482600; inset:0; display:grid; place-items:center; margin:0; width:100%; height:100%; max-width:none; max-height:none; border:0; box-sizing:border-box; padding:clamp(18px,5vw,72px); background:rgba(20,15,12,.38); backdrop-filter:blur(16px) saturate(112%); -webkit-backdrop-filter:blur(16px) saturate(112%); }
 .songline-home-message-focus::backdrop{background:transparent}

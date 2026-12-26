@@ -2,7 +2,7 @@
   'use strict';
   if(window.SonglineInitHomeParallax) return;
 
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var compactQuery = window.matchMedia('(max-width:980px)');
   var targetX = 0;
   var targetY = 0;
@@ -15,6 +15,8 @@
   var depth = { background:1.5, rear:2, middle:4, system:7, front:7 };
 
   function clearLayers(){
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerleave', onPointerLeave);
     if(frame){
       window.cancelAnimationFrame(frame);
       frame = 0;
@@ -31,7 +33,7 @@
 
   function collect(){
     clearLayers();
-    if(reduced || compactQuery.matches || !document.body || document.body.dataset.pageKind !== 'home') return;
+    if(reduced.matches || compactQuery.matches || !document.body || document.body.dataset.pageKind !== 'home') return;
     // A restored document already has the background marker. Add it only once.
     layers = Array.prototype.slice.call(document.querySelectorAll('[data-home-parallax]:not(.site-bg-layer)'));
     backgroundLayer = document.querySelector('.site-bg-layer');
@@ -40,6 +42,8 @@
       layers.unshift(backgroundLayer);
     }
     if(!layers.length) return;
+    document.addEventListener('pointermove', onPointerMove, { passive:true });
+    document.addEventListener('pointerleave', onPointerLeave, { passive:true });
     layers.forEach(function(layer){ layer.style.willChange = 'transform'; });
   }
 
@@ -71,7 +75,7 @@
   }
 
   function onPointerMove(event){
-    if(!layers.length || event.pointerType === 'touch' || window.matchMedia('(max-width:980px)').matches) return;
+    if(!layers.length || event.pointerType === 'touch' || compactQuery.matches) return;
     targetX = ((event.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2;
     targetY = ((event.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2;
     queue();
@@ -91,10 +95,9 @@
     targetY = 0;
   }
 
-  document.addEventListener('pointermove', onPointerMove, { passive:true });
-  document.addEventListener('pointerleave', onPointerLeave, { passive:true });
   window.SonglineInitHomeParallax = initialize;
   window.addEventListener('songline:page-transition-start', clearLayers);
   window.addEventListener('pageshow', function(event){ if(event.persisted) initialize(); });
   if(compactQuery.addEventListener) compactQuery.addEventListener('change', initialize);
+  if(reduced.addEventListener) reduced.addEventListener('change', initialize);
 })();

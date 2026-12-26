@@ -92,6 +92,8 @@
     var volumeInput = host.querySelector('[data-home-music-volume-input]');
     var volumeControl = host.querySelector('.songline-home-music-volume-control');
     var spectrumBars = host.querySelector('[data-home-music-bars]');
+    var homePanel = host.closest('[data-home-panel]');
+    var spectrumObserver = null, spectrumInView = true;
     var audioContext = null;
     var analyser = null;
     var sourceNode = null;
@@ -281,9 +283,16 @@
       }
     }
 
-    function stopSpectrum(){
+    function cancelSpectrumFrame(){
       if(spectrumFrame) window.cancelAnimationFrame(spectrumFrame);
       spectrumFrame = 0;
+    }
+
+    function stopSpectrum(){
+      window.removeEventListener('songline:home-panel-state', syncSpectrum);
+      if(spectrumObserver) spectrumObserver.disconnect();
+      spectrumObserver = null;
+      cancelSpectrumFrame();
       resetSpectrum();
     }
 
@@ -310,12 +319,34 @@
       spectrumFrame = window.requestAnimationFrame(renderSpectrum);
     }
 
+    function syncSpectrum(){
+      // The desktop message board hides the player with opacity, which
+      // IntersectionObserver alone cannot distinguish from a visible player.
+      if(disposed || document.hidden || audio.paused || !spectrumInView ||
+          (homePanel && homePanel.dataset.homePanelState !== 'system')){
+        cancelSpectrumFrame();
+        return;
+      }
+      if(!spectrumFrame) spectrumFrame = window.requestAnimationFrame(renderSpectrum);
+    }
+
     function startSpectrum(){
-      if(disposed || document.hidden) return;
+      if(disposed || document.hidden || audio.paused || !spectrumBars) return;
       createBars();
-      if(!ensureAnalyser() || spectrumFrame) return;
+      if(!ensureAnalyser()) return;
+      // The context also carries playback when the bars are outside the viewport.
       if(audioContext && audioContext.state === 'suspended') audioContext.resume().catch(function(){});
-      spectrumFrame = window.requestAnimationFrame(renderSpectrum);
+      window.addEventListener('songline:home-panel-state', syncSpectrum);
+      if(!spectrumObserver && window.IntersectionObserver){
+        spectrumInView = false;
+        spectrumObserver = new window.IntersectionObserver(function(entries, observer){
+          if(observer !== spectrumObserver) return;
+          spectrumInView = entries[entries.length - 1].isIntersecting;
+          syncSpectrum();
+        });
+        spectrumObserver.observe(spectrumBars);
+      }
+      syncSpectrum();
     }
 
     function destroySpectrum(){

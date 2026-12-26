@@ -25,7 +25,7 @@ function backgroundPaths(page){return page.evaluate(()=>{
  });return [...urls].sort();
 });}
 async function fixture(browser,{mode='after',width=390,theme='dark',boot=false,reduced=true,slow=true,handoff=false}={}){
- const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<981,isMobile:width<981,reducedMotion:reduced?'reduce':'no-preference'});
+ const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<981,isMobile:width<981,colorScheme:theme===null?'dark':'light',reducedMotion:reduced?'reduce':'no-preference'});
  const requests=[],errors=[];let release;
  const gate=new Promise(resolve=>release=resolve);
  await context.route('**/*',async route=>{
@@ -47,7 +47,10 @@ async function fixture(browser,{mode='after',width=390,theme='dark',boot=false,r
   return route.fulfill({body:fs.readFileSync(file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'})[path.extname(file)]||'application/octet-stream'});
  });
  await context.addInitScript(({theme,boot,handoff})=>{
-  localStorage.setItem('songline-theme',theme);localStorage.setItem('songline-privacy-v1',JSON.stringify({version:1,statistics:false,expires:Date.now()+86400000}));
+  if(theme!==null){
+   localStorage.setItem('songline-theme',theme);
+   localStorage.setItem('songline-privacy-v1',JSON.stringify({version:1,statistics:false,expires:Date.now()+86400000}));
+  }
   if(!boot)sessionStorage.setItem('songline-home-boot-v21.4','1');
   if(handoff)sessionStorage.setItem('songline-document-handoff',JSON.stringify({at:Date.now(),target:location.href,backend:false}));
   window.decodedScenes=new Set();window.sceneEvents=[];
@@ -76,6 +79,79 @@ async function assertScene(page){
  for(const image of paths)assert(state.decoded.includes(image),'Scene decoded before reveal: '+image);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No horizontal overflow');
  return {paths,...state};
+}
+async function assertMovingCue(page,selector){
+ const cue=page.locator(selector);
+ const read=()=>cue.evaluate(node=>{
+  const style=getComputedStyle(node,'::after');
+  return {transform:style.transform,visible:node.checkVisibility({opacityProperty:true,visibilityProperty:true})&&Number(style.opacity)>.9&&style.content!=='none'};
+ });
+ const a=await read();
+ await page.waitForTimeout(200);
+ const b=await read();
+ assert(a.visible&&b.visible,selector+' has a visible wait cue');
+ assert.notEqual(a.transform,b.transform,selector+' keeps moving without progress');
+}
+async function checkWaitMotion(browser,width,theme){
+ const f=await fixture(browser,{width,theme,boot:true,reduced:false}),p=f.page;
+ let startBoot,finishSwitch;
+ const scripts=new Promise(resolve=>startBoot=resolve),background=new Promise(resolve=>finishSwitch=resolve);
+ try{
+  await p.route('**/boot-sequence.js*',async route=>{await scripts;await route.fallback();});
+  await p.goto(base+'/',{waitUntil:'domcontentloaded'});
+  const entry=p.locator('#songline-scene-entry-loader .songline-transition-orbit--primary');
+  await entry.waitFor({state:'visible',timeout:2500});
+  assert.equal(await entry.evaluate(node=>getComputedStyle(node).animationPlayState),'running');
+  startBoot();
+  await p.locator('.home-boot-core').waitFor();
+  assert.equal(await entry.evaluate(node=>getComputedStyle(node).animationPlayState),'paused');
+  await p.waitForTimeout(1500);
+  const gathered=()=>p.locator('.home-boot-petal.is-gathered').count();
+  const stage=await gathered();
+  assert(stage>0&&stage<await p.locator('.home-boot-petal').count());
+  await assertMovingCue(p,'.home-boot-core');
+  assert.equal(await gathered(),stage,'Waiting cannot advance the petals');
+  f.release();await ready(p,'/');await assertScene(p);
+
+  await p.route('**/uploads/admin/background/**',async route=>{await background;await route.fallback();});
+  await p.locator('[data-theme-toggle]').click();
+  await p.locator('.songline-theme-transition.is-swapping').waitFor();
+  await p.waitForTimeout(950);
+  await assertMovingCue(p,'.songline-theme-transition-symbol');
+  const offset=await p.locator('.songline-theme-transition-icon.is-next svg').evaluate(svg=>{
+   const box=svg.getBBox();
+   return Math.hypot(box.x+box.width/2-32,box.y+box.height/2-32);
+  });
+  assert(offset<.1,'The visible outline shares the rotation centre');
+  finishSwitch();await p.locator('.songline-theme-transition').waitFor({state:'detached'});
+  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),theme==='light'?'dark':'light');
+  // Switching straight back uses the warm background. The arc must already be
+  // visible before reveal, and keep rotating as the symbol fades away.
+  await p.locator('[data-theme-toggle]').click();
+  const frames=await p.locator('.songline-theme-transition-symbol').evaluate(async symbol=>{
+   const curtain=symbol.parentElement,frames=[],start=performance.now();
+   while(symbol.isConnected&&performance.now()-start<2500){
+    const arc=getComputedStyle(symbol,'::after');
+    const alpha=Number(arc.opacity)*Number(getComputedStyle(symbol).opacity)*Number(getComputedStyle(curtain).opacity);
+    frames.push({alpha,transform:arc.transform,leaving:curtain.classList.contains('is-leaving')});
+    await new Promise(requestAnimationFrame);
+   }
+   return frames;
+  });
+  assert(frames.some(f=>!f.leaving&&f.alpha>.1&&f.alpha<.7),'Warm switch fades in gradually');
+  assert(frames.some(f=>!f.leaving&&f.alpha>.9),'Arc shows even on a cache hit');
+  const leaving=frames.filter(f=>f.leaving&&f.alpha>.05&&f.alpha<.95);
+  assert(new Set(leaving.map(f=>f.transform)).size>1,'Arc keeps moving during fade-out');
+  assert.equal(await p.evaluate(()=>document.documentElement.dataset.theme),theme);
+  assert.equal(await p.evaluate(()=>document.getAnimations().some(a=>a.animationName==='songlineWaitOrbit')),false);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.locator('[data-theme-toggle]').click();
+  await p.locator('.songline-theme-transition-symbol').waitFor({state:'attached'});
+  assert.equal(await p.locator('.songline-theme-transition-symbol').evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
+  await p.locator('.songline-theme-transition').waitFor({state:'detached'});
+  assert.deepEqual(f.errors,[]);
+  console.log('PASS stalled intro, theme alignment, cleanup and reduced motion',width,theme);
+ }finally{startBoot();f.release();finishSwitch();await f.context.close();}
 }
 async function syntheticCases(browser){
  const context=await browser.newContext(),page=await context.newPage();
@@ -165,8 +241,80 @@ async function syntheticCases(browser){
    }
    assert.deepEqual(geometries[1],geometries[0],'Stable scene layout unchanged: '+width+' '+theme+' '+route);
   }
+  if(runPhase('campus'))for(const theme of ['light','dark']){
+   const f=await fixture(browser,{width:390,theme,slow:false,reduced:false}),p=f.page;
+   await p.goto(base+'/posts/');await ready(p,'/posts/');
+   const epoch=await p.evaluate(()=>performance.timeOrigin);
+   for(const route of ['/posts/','/posts/linux-note/','/tags/site-notice/']){
+    if(route!=='/posts/'){
+     const exit=await p.evaluate(async url=>{
+      let state;
+      addEventListener('songline:page-transition-start',()=>{
+       const frost=document.querySelector('.campus-frost');
+       state=[getComputedStyle(frost).display,getComputedStyle(frost.parentElement).backdropFilter];
+      },{once:true});
+      await SonglinePageTransition.navigateLink(url);
+      return state;
+     },route);
+     assert.equal(exit[0],'none','Do not fix the image inside a moving transition');
+     assert.match(exit[1],/blur\(/,'The outgoing page retains its original glass');
+     await ready(p,route);
+    }
+    for(const [width,height] of [[390,844],[390,750],[844,390],[820,1080],[1440,900]]){
+     await p.setViewportSize({width,height});
+     const sample=await p.locator('.campus-frost').evaluate(el=>{
+      const bg=document.querySelector('.site-bg-layer'),image=getComputedStyle(el,'::before');
+      return {size:[image.width,image.height],expected:[getComputedStyle(bg).width,getComputedStyle(bg).height],
+       sameImage:image.backgroundImage.includes(getComputedStyle(bg,'::before').backgroundImage),
+       filter:image.filter,position:image.position,outer:getComputedStyle(el.parentElement).backdropFilter,
+       overflow:document.documentElement.scrollWidth>innerWidth+1};
+     });
+     assert.deepEqual(sample.size,sample.expected,JSON.stringify({route,width,height,sample}));
+     assert(sample.sameImage);assert.equal(sample.position,'fixed');assert.equal(sample.outer,'none');
+     assert(sample.filter.includes(route==='/posts/linux-note/'?'blur(18px)':'blur(3px)'));
+     assert(!sample.overflow);
+    }
+   }
+   await p.evaluate(()=>SonglinePageTransition.navigateLink('/tools/'));
+   assert.equal(await p.locator('.campus-frost').count(),0);
+   assert.equal(await p.evaluate(()=>performance.timeOrigin),epoch);
+   assert.deepEqual(f.errors,[]);
+   console.log('PASS campus rotation, resizing and transitions',theme);await f.context.close();
+  }
+  if(runPhase('preference'))for(const width of [390,1440]){
+   // A fresh context deliberately advertises a dark OS appearance. Do not
+   // seed a theme on reload, or the test would overwrite the visitor's choice.
+   const f=await fixture(browser,{width,theme:null,slow:false,boot:true}),p=f.page;
+   async function check(theme,saved){
+    const state=await p.evaluate(()=>[document.documentElement.dataset.theme,document.body.classList.contains('dark'),localStorage.getItem('songline-theme')]);
+    assert.deepEqual(state,[theme,theme==='dark',saved]);
+   }
+   async function visit(route,theme,saved){
+    await p.evaluate(url=>SonglinePageTransition.navigateLink(url),route);
+    await ready(p,route);
+    await check(theme,saved);
+   }
+   await p.goto(base+'/');await ready(p,'/');await check('light',null);
+   assert(f.requests.includes('/uploads/admin/background/web-v1/qiandai_background.webp'));
+   assert(!f.requests.some(url=>url.endsWith('qiandai-background-black.webp')));
+   await p.locator('[data-privacy-choice="necessary"]').click();
+   await visit('/friends/','dark',null);
+   await visit('/posts/linux-note/','light',null);
+   assert(!f.requests.some(url=>url.endsWith('ground-back-black.webp')));
+   await p.locator('[data-theme-toggle]').click();
+   await p.locator('.songline-theme-transition').waitFor({state:'detached'});
+   await check('dark','dark');
+   f.requests.length=0;
+   await p.reload();await ready(p,'/posts/linux-note/');await check('dark','dark');
+   assert(f.requests.some(url=>url.endsWith('ground-back-black.webp')));
+   assert(!f.requests.some(url=>url.endsWith('ground-background.webp')));
+   await visit('/tools/','dark','dark');
+   assert.deepEqual(f.errors,[]);
+   report.push({width,firstVisit:true,savedTheme:true});console.log('PASS first visit, night scene and saved theme',width);
+   await f.context.close();
+  }
   if(runPhase('cold'))for(const width of [390,1440])for(const theme of ['light','dark']){
-   for(const route of ['/','/posts/','/posts/linux-note/','/tags/site-notice/','/tools/','/tools/random-number/','/friends/','/friends/memories/']){
+   for(const route of ['/','/posts/','/posts/linux-note/','/tags/site-notice/','/tools/','/tools/random-number/','/tools/markdown-previewer/','/friends/','/friends/memories/']){
     const f=await fixture(browser,{width,theme});
     await f.page.goto(base+route,{waitUntil:'domcontentloaded'});await f.page.evaluate(()=>SonglinePageModules.ready(document));
     // On representative pages wait longer than the former secondary-media budget.
@@ -183,6 +331,7 @@ async function syntheticCases(browser){
     report.push({width,theme,route,...state});console.log('PASS cold scene',width,theme,route);await f.context.close();
    }
   }
+  if(runPhase('motion'))for(const width of [390,1440])for(const theme of ['light','dark'])await checkWaitMotion(browser,width,theme);
   if(runPhase('entry'))for(const width of [390,1440]){
    const f=await fixture(browser,{width,theme:'dark',boot:true,reduced:false});
    await f.page.goto(base+'/',{waitUntil:'domcontentloaded'});await f.page.waitForTimeout(3100);
@@ -209,13 +358,13 @@ async function syntheticCases(browser){
     await f.page.mouse.move(0,0);
     const start=Date.now();await f.page.evaluate(route=>SonglinePageTransition.navigateLink(route),route);await ready(f.page,route);await assertScene(f.page);
     assert.equal(await f.page.locator('[data-site-map]').count(),1);
-    if(route==='/')assert(!f.requests.includes('/uploads/admin/background/qiandai-background-black.webp'),'Leaving friends restores the target theme before requesting its background');
+    if(route==='/')assert(!f.requests.includes('/uploads/admin/background/web-v1/qiandai-background-black.webp'),'Leaving friends restores the target theme before requesting its background');
     if(cycle)assert(Date.now()-start<2200,'Warm navigation should not gain a fixed scene delay');
    }
    // Block only the next theme's home image, not the already loaded night sky.
    await f.page.evaluate(()=>SonglinePageTransition.navigateLink('/'));
    let releaseTheme;const themeGate=new Promise(resolve=>releaseTheme=resolve);
-   await f.page.route('**/qiandai-background-black.webp',async route=>{await themeGate;return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static/uploads/admin/background/qiandai-background-black.webp')),contentType:'image/webp'});});
+   await f.page.route('**/qiandai-background-black.webp',async route=>{await themeGate;return route.fulfill({body:fs.readFileSync(path.join(repo,'frontend/site/static/uploads/admin/background/web-v1/qiandai-background-black.webp')),contentType:'image/webp'});});
    await f.page.locator('[data-theme-toggle]').click();await f.page.waitForTimeout(1500);
    assert(await f.page.locator('.songline-theme-transition').count());
    assert(!await f.page.locator('.songline-theme-transition').evaluate(node=>node.classList.contains('is-leaving')),'Theme curtain cannot leave on the old fixed timer');

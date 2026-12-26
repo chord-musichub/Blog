@@ -851,6 +851,7 @@ html body .article-intro.article-heading h1{margin:10px 0 0;color:var(--heading-
 .article-heading__summary.is-typing .article-heading__summary-source{opacity:0}
 .article-heading__summary-visual{position:absolute;inset:0;pointer-events:none;user-select:none}
 .article-heading__cursor{display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-.12em;background:currentColor;animation:articleSummaryCursor .7s step-end infinite}
+[data-summary-state="waiting"] .article-heading__cursor{animation-play-state:paused}
 @keyframes articleSummaryCursor{50%{opacity:0}}
 .article-heading .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0;padding:0;border:0;font-size:12px;line-height:1.6}
 /* Keep legacy metadata styles from overriding this page's foreground. */

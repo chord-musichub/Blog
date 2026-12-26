@@ -9,6 +9,7 @@
   var loaded = Object.create(null);
   var loading = Object.create(null);
   var pageGeneration = 0;
+  var parallaxDisabled = window.matchMedia('(max-width:980px), (prefers-reduced-motion: reduce)');
 
   function ensureStylesheet(id, href){
     if(document.getElementById(id)) return;
@@ -101,7 +102,7 @@
     },
     {
       key:'home-parallax', src:'/js/pages/home/scene-parallax.js?v=' + VERSION,
-      test:function(root){ return document.body.dataset.pageKind === 'home' && !!query(root, '[data-home-parallax]') && !window.matchMedia('(max-width:980px), (prefers-reduced-motion: reduce)').matches; },
+      test:function(root){ return !parallaxDisabled.matches && document.body.dataset.pageKind === 'home' && !!query(root, '[data-home-parallax]'); },
       init:function(){ window.SonglineInitHomeParallax(); }
     },
     {
@@ -136,6 +137,8 @@
     },
     {
       key:'space-ribbons',
+      // The decorative trails already start at idle, after the scene is usable.
+      blocksReveal:false,
       src:'/js/space-ribbons.js?v=' + VERSION,
       test:function(){
         // 行星轨迹仍是现用背景；仅在可见场景且未要求减少动画时加载。
@@ -604,6 +607,12 @@
   }
 
   window.addEventListener('pageshow', function(event){ if(event.persisted) scan(document); });
+  // A phone-sized first visit has no parallax script to handle a later resize.
+  // Once loaded, the component owns its own media-query changes.
+  if(parallaxDisabled.addEventListener) parallaxDisabled.addEventListener('change', function(){
+    var mod = moduleByKey['home-parallax'];
+    if(!isReady(mod) && mod.test(document)) loadScript(mod, document).catch(function(error){ console.warn('[page-modules]', error); });
+  });
   window.addEventListener('songline:page-transition-start', function(){
     pageGeneration++;
     activeScans = new WeakMap();

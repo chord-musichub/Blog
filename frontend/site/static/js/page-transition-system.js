@@ -2,7 +2,7 @@
   'use strict';
 
   var root = document.documentElement;
-  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var priority = window.SonglinePagePriority;
   var navigation = window.SonglineCreatePageNavigation && window.SonglineCreatePageNavigation();
   var locked = false;
@@ -16,8 +16,28 @@
 
   if(!priority) return;
 
-  function wait(ms){
-    return new Promise(function(resolve){ window.setTimeout(resolve, reducedMotion ? 0 : ms); });
+  function wait(ms, direction){
+    var node = overlay;
+    if(!node || (reducedMotion && reducedMotion.matches)) return Promise.resolve();
+    var property = direction === 'same' ? 'opacity' : 'transform';
+    return new Promise(function(resolve){
+      // A throttled tab or disabled transition may never dispatch transitionend.
+      var timer = window.setTimeout(finish, ms);
+      function finish(){
+        window.clearTimeout(timer);
+        node.removeEventListener('transitionend', onEnd);
+        resolve();
+      }
+      function onEnd(event){
+        if(event.target !== node || event.pseudoElement || event.propertyName !== property) return;
+        // Commit the curtain's last frame before swapping the document below it.
+        if(node.classList.contains('is-covering')){
+          window.clearTimeout(timer);
+          timer = window.setTimeout(finish, 0);
+        }else finish();
+      }
+      node.addEventListener('transitionend', onEnd);
+    });
   }
 
 
@@ -40,20 +60,20 @@
     node.className = 'songline-page-transition-overlay is-visible is-' + direction;
     // 先提交屏幕外的起始位置；否则低帧率或刚恢复的页面会把两次 class
     // 变更合并，黑幕便直接以全屏黑色出现而没有纵向推进。
-    node.getBoundingClientRect();
     return new Promise(function(resolve){
       var started = false;
-      var fallback;
+      var fallback, frame;
       function start(){
         if(started) return;
         started = true;
         clearTimeout(fallback);
+        window.cancelAnimationFrame(frame);
         if(node.classList.contains('is-visible')) node.classList.add('is-covering');
         resolve();
       }
       fallback = setTimeout(start, 100);
-      window.requestAnimationFrame(function(){ window.requestAnimationFrame(start); });
-    }).then(function(){ return wait(TIMELINE.coverDuration); });
+      frame = window.requestAnimationFrame(function(){ frame = window.requestAnimationFrame(start); });
+    }).then(function(){ return wait(TIMELINE.coverDuration, direction); });
   }
 
   function startLoader(){
@@ -198,6 +218,34 @@
     });
   }
 
+  // Fetch only the destination's declared scripts. The module loader and
+  // article hydration still own execution order after the curtain closes.
+  function preloadPageScripts(doc, url, hints){
+    var scripts = doc.querySelectorAll('script[data-page-script][src], main.container script[defer][src]');
+    if(!scripts.length) return;
+    var known = new Set();
+    document.querySelectorAll('script[src], link[rel="preload"][as="script"]').forEach(function(node){
+      if(!node.media || window.matchMedia(node.media).matches) known.add(node.src || node.href);
+    });
+    var version = window.SonglinePageModules && window.SonglinePageModules.assetVersion;
+    scripts.forEach(function(script){
+      if(script.type && !/^(text|application)\/javascript$/.test(script.type)) return;
+      var target;
+      try{ target = new URL(script.getAttribute('src'), url.href); }catch(error){ return; }
+      if(target.origin !== window.location.origin || !/^\/js\/.+\.js$/.test(target.pathname) || known.has(target.href)) return;
+      // An open tab can still have an older registry after a deployment.
+      if(script.dataset.pageScript && version && target.searchParams.get('v') !== version) return;
+      var hint = document.createElement('link');
+      hint.rel = 'preload';
+      hint.as = 'script';
+      hint.href = target.href;
+      hint.dataset.songlineTransitionPreload = 'true';
+      known.add(target.href);
+      hints.push(hint);
+      document.head.appendChild(hint);
+    });
+  }
+
   function syncPageStyles(doc){
     var nextStyles = Array.from(doc.head.querySelectorAll('link[rel="stylesheet"]'));
     var pendingStyles = [];
@@ -232,7 +280,9 @@
       }
       // Move only links that are out of order. Removing/reinserting every
       // shared link would reprocess CSS unnecessarily on each navigation.
-      if(current !== anchor.nextSibling) document.head.insertBefore(current, anchor.nextSibling);
+      var nextNode = anchor.nextSibling;
+      while(nextNode && (nextNode.nodeType === 3 || nextNode.nodeType === 8)) nextNode = nextNode.nextSibling;
+      if(current !== nextNode) document.head.insertBefore(current, nextNode);
       document.head.insertBefore(anchor, current.nextSibling);
     });
     anchor.remove();
@@ -275,17 +325,15 @@
           logo.removeAttribute('data-nav-logo-src');
         }
       }
-      var dark = document.body.classList.contains('dark');
+      var theme = window.SonglineTheme.read();
       // Friends forces a local night scene. Resolve the destination preference
       // before applying its CSS, or the browser downloads an unused night/day
       // background during the later theme initializer's correction.
       if(nextScene){
-        try{ dark = JSON.parse(nextScene.textContent).forceDark || (localStorage.getItem('songline-theme') || 'dark') === 'dark'; }
-        catch(error){ dark = true; }
+        try{ if(JSON.parse(nextScene.textContent).forceDark) theme = 'dark'; }
+        catch(error){}
       }
-      root.setAttribute('data-theme', dark ? 'dark' : 'light');
       document.body.className = nextBody.className || '';
-      if(dark) document.body.classList.add('dark');
       ['pageKind', 'pageSection', 'pageLayout', 'pageScene', 'bootWelcome'].forEach(function(name){
         if(nextBody.dataset && nextBody.dataset[name]) document.body.dataset[name] = nextBody.dataset[name];
         else delete document.body.dataset[name];
@@ -294,6 +342,7 @@
           else delete root.dataset[name];
         }
       });
+      window.SonglineTheme.apply(theme);
     }
     var nextDescription = doc.querySelector('meta[name="description"]');
     var description = document.querySelector('meta[name="description"]');
@@ -354,10 +403,8 @@
 
   function setEnterState(main, direction){
     main.classList.remove('songline-page-exit-forward', 'songline-page-exit-backward', 'songline-page-exit-right', 'songline-page-exit-left', 'songline-page-exit-same');
-    main.classList.add('songline-page-enter-' + direction);
-    window.requestAnimationFrame(function(){
-      window.requestAnimationFrame(function(){ main.classList.add('songline-page-enter-active'); });
-    });
+    // 幕布开始离场时内容必须已经可见，避免低帧率设备露出黑底。
+    main.classList.add('songline-page-enter-' + direction, 'songline-page-enter-active');
   }
 
   async function navigate(url, options){
@@ -384,7 +431,7 @@
     var loaderTimer = 0;
     var failed = false;
     var doc = null;
-    var styleHints = [];
+    var hints = [];
     var controller = new AbortController();
     var requestTimer = setTimeout(function(){ controller.abort(); }, 15000);
     // Prepare the inert response while the original cover animation runs.
@@ -410,7 +457,8 @@
       if(!nextMain) throw new Error('next page main container missing');
       if(controller.signal.aborted) throw new Error('Navigation preparation cancelled');
       if(window.SonglineResources) window.SonglineResources.preloadScene(doc);
-      preloadPageStyles(doc, url, styleHints);
+      preloadPageStyles(doc, url, hints);
+      preloadPageScripts(doc, url, hints);
       return nextMain;
     }
     var request = preparePage();
@@ -448,7 +496,6 @@
       if(url.hash && options.pushState && reader && reader.songlineRenderReady && window.SonglineResources){
         await window.SonglineResources.bounded(reader.songlineRenderReady, 3000);
       }
-      window.scrollTo({ top:targetY, behavior:'instant' });
       function restorePosition(){
         if(url.hash && options.pushState === true){
           var id;
@@ -469,11 +516,9 @@
       clearTimeout(loaderTimer);
       closeLoader();
       setEnterState(main, direction);
-      // 不依赖下一帧回调：幕布开始离场时内容必须已经可见，避免低帧率设备露出黑底。
-      main.classList.add('songline-page-enter-active');
       sweepOverlayOut(direction);
       // 请求慢于既定节奏时，仍完整播放黑幕离场与内容进入，不能提前清理成黑屏。
-      await wait(TIMELINE.revealDuration);
+      await wait(TIMELINE.revealDuration, direction);
       settleMain(main);
       window.dispatchEvent(new CustomEvent('songline:page-transition-end', { detail:{ path:activePath, direction:direction, duration:Date.now() - startedAt } }));
     }catch(error){
@@ -484,7 +529,7 @@
       window.location.assign(queuedPopState ? queuedPopState.url.href : url.href);
     }finally{
       controller.abort();
-      styleHints.forEach(function(hint){ hint.remove(); });
+      hints.forEach(function(hint){ hint.remove(); });
       // These are unused media copies in the parsed response, not the live
       // player inserted into main. Native RemotePlayback activity can retain
       // their entire temporary document after every visit to the home page.
@@ -509,7 +554,7 @@
       clearTimeout(loaderTimer);
       if(!locked) return;
       hideOverlay();
-      settleMain(main);
+      if(failed) settleMain(main);
       unlockNavigation();
       activeURL = '';
       var next = queuedNavigation;

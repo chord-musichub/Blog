@@ -62,16 +62,20 @@ body.dark .snake-stage-wrap{
   text-align:center;
   gap:8px;
   background:rgba(255,253,250,.76);
-  backdrop-filter:blur(8px);
   opacity:0;
+  visibility:hidden;
   pointer-events:none;
-  transition:opacity .18s ease;
+  /* Preserve the exit fade, then release the glass over the live canvas. */
+  transition:opacity .18s ease,visibility .18s,backdrop-filter 0s .18s;
 }
+.snake-overlay:not(.show){--tool-backdrop:none}
 body.dark .snake-overlay{
   background:rgba(15,23,42,.72);
 }
 .snake-overlay.show{
   opacity:1;
+  visibility:visible;
+  transition-delay:0s;
 }
 .snake-overlay strong{
   font-size:34px;

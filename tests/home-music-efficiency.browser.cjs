@@ -16,7 +16,9 @@ async function fixture(browser,build,width){
  await context.addInitScript(()=>{
   localStorage.setItem('songline-theme','dark');sessionStorage.setItem('songline-home-boot-v21.4','1');
   localStorage.setItem('songline-privacy-v1',JSON.stringify({version:1,statistics:false,expires:Date.now()+86400000}));
-  window.homeAudit={barWrites:0,urls:new Set(),contexts:[]};
+  window.homeAudit={barWrites:0,samples:0,urls:new Set(),contexts:[]};
+  const read=AnalyserNode.prototype.getByteFrequencyData;
+  AnalyserNode.prototype.getByteFrequencyData=function(buffer){homeAudit.samples++;return read.call(this,buffer);};
   const set=CSSStyleDeclaration.prototype.setProperty;
   CSSStyleDeclaration.prototype.setProperty=function(key,...args){if(key==='--bar-scale')homeAudit.barWrites++;return set.call(this,key,...args);};
   const create=URL.createObjectURL,revoke=URL.revokeObjectURL;
@@ -33,8 +35,19 @@ async function fixture(browser,build,width){
  await page.goto(base+'/');await page.evaluate(()=>SonglinePageModules.ready(document));
  return {context,page,errors,metadataRequests};
 }
+async function spectrumSamples(page){
+ return page.evaluate(async()=>{
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  // Let IntersectionObserver deliver the new bounds before counting frames.
+  await frame();await frame();
+  const start=homeAudit.samples;
+  for(let i=0;i<20;i++)await frame();
+  if(document.querySelector('[data-home-music-audio]').paused)throw new Error('Hiding the spectrum stopped playback');
+  return homeAudit.samples-start;
+ });
+}
 (async()=>{
- const browser=await chromium.launch({headless:true,channel:'msedge',args:['--mute-audio']});
+ const browser=await chromium.launch({headless:true,...(process.env.BLOG_BROWSER_PATH?{executablePath:process.env.BLOG_BROWSER_PATH}:{channel:'msedge'}),args:['--mute-audio']});
  try{
   for(const width of [1440,390])for(const [mode,build] of Object.entries(builds)){
    const {context,page,errors,metadataRequests}=await fixture(browser,build,width);
@@ -50,6 +63,11 @@ async function fixture(browser,build,width){
    await page.waitForFunction(()=>typeof window.SonglineAudioMetadata?.read==='function');
    assert.equal(metadataRequests.length,1);
    await page.locator('[data-home-music-list-toggle]').click();
+   if(mode==='after'){
+    const playlist=page.locator('[data-home-music-playlist]');
+    assert(await playlist.isVisible());
+    assert.equal(await playlist.evaluate(el=>getComputedStyle(el).backdropFilter),'none','The playlist does not re-filter the terminal');
+   }
    await page.evaluate(()=>{homeAudit.rows=[...document.querySelector('[data-home-music-playlist-list]').children];homeAudit.replacements=0;homeAudit.observer=new MutationObserver(entries=>homeAudit.replacements+=entries.length);homeAudit.observer.observe(document.querySelector('[data-home-music-playlist-list]'),{childList:true});});
    for(const index of [1,3,17,0]){
     await page.locator('[data-home-music-playlist-list] button span').nth(index).click();
@@ -67,7 +85,28 @@ async function fixture(browser,build,width){
    assert.equal(await page.locator('[data-home-music-audio]').evaluate(node=>node.paused),false,'Background optimization does not stop playback');
    await page.evaluate(()=>homeAuditHidden(false));
    await page.locator('[data-home-music-next]').click();await page.waitForFunction(()=>document.querySelector('[data-home-music-title]').textContent==='track-001');
-   const stats={mode,width,retained,focus,replacements,repeatedBarWrites,hiddenBarWrites};
+   const bars=page.locator('[data-home-music-bars]');
+   await bars.scrollIntoViewIfNeeded();
+   const visibleSamples=await spectrumSamples(page);
+   await page.locator('[data-home-panel-goto]').click();
+   assert.equal(await bars.evaluate(node=>node.closest('[data-home-panel]')?.dataset.homePanelState),'message');
+   const coveredSamples=await spectrumSamples(page);
+   await page.locator('[data-home-panel-return]').click();
+   let offscreenSamples;
+   if(width===390){
+    await page.setViewportSize({width,height:420});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    assert(await bars.evaluate(el=>el.getBoundingClientRect().top>innerHeight),'Spectrum is below the mobile viewport');
+    offscreenSamples=await spectrumSamples(page);
+   }
+   await bars.scrollIntoViewIfNeeded();
+   const restoredSamples=await spectrumSamples(page);
+   const stats={mode,width,retained,focus,replacements,repeatedBarWrites,hiddenBarWrites,visibleSamples,coveredSamples,offscreenSamples,restoredSamples};
+   if(mode==='after'){
+    assert.equal(visibleSamples,20);assert.equal(coveredSamples,0,'A hidden system panel must not sample audio');
+    if(width===390)assert.equal(offscreenSamples,0,'An offscreen spectrum must not sample audio');
+    assert.equal(restoredSamples,20,'A visible spectrum resumes one frame chain');
+   }
    if(mode==='after'){assert(retained);assert(focus);assert.equal(replacements,0);assert.equal(repeatedBarWrites,0);assert.equal(hiddenBarWrites,0);}
    await page.evaluate(()=>{homeAudit.observer.disconnect();homeAudit.rows=[];});
    await page.evaluate(()=>SonglinePageTransition.navigateLink('/posts/'));

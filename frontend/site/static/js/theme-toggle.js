@@ -1,23 +1,18 @@
 (function(){
-  var KEY = 'songline-theme';
+  var preference = window.SonglineTheme;
   var isTransitioning = false;
   var moon = '<svg class="theme-icon moon-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 14.4A8.7 8.7 0 0 1 9.6 3a7.2 7.2 0 1 0 11.4 11.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var sun = '<svg class="theme-icon sun-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  var sceneMoon = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M47.5 42.8A22.4 22.4 0 0 1 21.2 16.5 21.6 21.6 0 1 0 47.5 42.8Z" transform="translate(3 0)"/></svg>';
+  // Move the crescent's outline centre (26.24, 37.76) onto the sun's pivot (32, 32).
+  var sceneMoon = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M47.5 42.8A22.4 22.4 0 0 1 21.2 16.5 21.6 21.6 0 1 0 47.5 42.8Z" transform="translate(5.76 -5.76)"/></svg>';
   var sceneSun = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="10"/><path d="M32 7v7M32 50v7M14.3 14.3l4.9 4.9M44.8 44.8l4.9 4.9M7 32h7M50 32h7M14.3 49.7l4.9-4.9M44.8 19.2l4.9-4.9"/></svg>';
-
-  function getTheme(){
-    try{ return localStorage.getItem(KEY) || 'dark'; }catch(e){ return 'dark'; }
-  }
 
   function themedIcon(name, fallback){
     return window.SonglineIcons && window.SonglineIcons.svg ? window.SonglineIcons.svg(name) : fallback;
   }
 
   function apply(theme){
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.backgroundColor = theme === 'dark' ? '#0d1728' : '#fbfaf7';
-    if(document.body) document.body.classList.toggle('dark', theme === 'dark');
+    preference.apply(theme);
     document.querySelectorAll('[data-theme-toggle]').forEach(function(button){
       button.innerHTML = theme === 'dark' ? themedIcon('moon', moon) : themedIcon('sun', sun);
       button.setAttribute('aria-label', theme === 'dark' ? '当前深色模式，点击切换浅色' : '当前浅色模式，点击切换深色');
@@ -47,7 +42,7 @@
     requestAnimationFrame(function(){ curtain.classList.add('is-covering'); });
     try{
       await wait(reduced ? 90 : 420);
-      try{ localStorage.setItem(KEY, next); }catch(e){}
+      preference.save(next);
       apply(next);
       curtain.classList.add('is-swapping');
       var swappedAt = performance.now();
@@ -109,7 +104,7 @@
     document.querySelectorAll('[data-theme-toggle]').forEach(function(button){
       button.classList.remove('is-theme-placeholder');
     });
-    apply(getTheme());
+    apply(preference.read());
   }
 
   function handleThemeClick(event){

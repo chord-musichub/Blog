@@ -9,13 +9,15 @@ const builds={before:process.env.BLOG_UI_BASELINE,after:process.env.BLOG_UI_BUIL
 for(const build of Object.values(builds))assert(build&&fs.existsSync(path.join(build,'index.html')),'Provide both fresh Hugo builds');
 const base='http://runtime-audit.test';
 const out=path.join(repo,'local-only/runtime-optimization');fs.mkdirSync(out,{recursive:true});
-const placeholder='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#607d8b"/></svg>';
+// Same 160x100 #607d8b placeholder as before. Cached SVG subdocuments made
+// Memory.getDOMCounters fluctuate independently of the page's actual lifetime.
+const placeholder=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAMAAAA2aMu9AAAAA1BMVEVgfYsPVqvpAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAJklEQVRo3u3BMQEAAADCoPVPbQsvoAAAAAAAAAAAAAAAAAAAAOBjPuQAAY9BBXcAAAAASUVORK5CYII=', 'base64');
 async function fixture(browser,build,width,theme){
  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<981,isMobile:width<981,reducedMotion:'reduce'});
  const requests=[];
  await context.route('**/*',route=>{
   const u=new URL(route.request().url());requests.push({path:u.pathname,method:route.request().method(),query:u.search});
-  if(u.origin!==base||u.pathname.startsWith('/uploads/'))return route.fulfill({body:placeholder,contentType:'image/svg+xml'});
+  if(u.origin!==base||u.pathname.startsWith('/uploads/'))return route.fulfill({body:placeholder,contentType:'image/png'});
   if(u.pathname.startsWith('/api/'))return route.fulfill({json:u.pathname==='/api/views'?{views:83}:{items:[],messages:[]}});
   const root=path.resolve(u.pathname.startsWith('/static/')?adminStaticRoot(u.pathname):build);
   const relative=decodeURIComponent(u.pathname.replace(/^\/static\//,'/').slice(1));
@@ -90,6 +92,15 @@ async function geometry(page){return page.evaluate(()=>[...document.querySelecto
   // Repeated in-document navigation checks lifecycle, restoration and consent on readers.
   if(!process.env.BLOG_UI_ARCHIVES_ONLY)for(const width of [390,1440]){
    const {context,page,requests,errors}=await fixture(browser,builds.after,width,'dark');await ready(page,'/');
+   await page.evaluate(()=>{
+    const parse=DOMParser.prototype.parseFromString;
+    window.parsedPages=[];
+    DOMParser.prototype.parseFromString=function(...args){
+     const doc=parse.apply(this,args);
+     if(doc.querySelector('main.container'))window.parsedPages.push(new WeakRef(doc));
+     return doc;
+    };
+   });
    const cdp=await context.newCDPSession(page);const samples=[];
    for(let cycle=0;cycle<3;cycle++){
     for(const route of ['/posts/','/tags/site-notice/','/posts/linux-note/','/tools/','/friends/','/friends/memories/','/']){
@@ -112,7 +123,10 @@ async function geometry(page){return page.evaluate(()=>[...document.querySelecto
     await page.waitForTimeout(1000);await cdp.send('HeapProfiler.collectGarbage');samples.push(await cdp.send('Memory.getDOMCounters'));
    }
    assert(samples[2].nodes<=samples[1].nodes+120);assert(samples[2].jsEventListeners<=samples[1].jsEventListeners+15);assert.equal(samples[2].documents,samples[1].documents);assert.deepEqual(errors,[]);
-   report.push({width,lifecycle:samples});console.log('PASS lifecycle',width,samples);await context.close();
+   const parsed=await page.evaluate(()=>({seen:parsedPages.length,retained:parsedPages.filter(ref=>ref.deref()).length}));
+   assert(parsed.seen>=21,'Every in-document navigation parsed a page');
+   assert.equal(parsed.retained,0,'No temporary destination documents remain after GC');
+   report.push({width,lifecycle:samples,parsed});console.log('PASS lifecycle',width,samples,parsed);await context.close();
   }
  }finally{fs.writeFileSync(path.join(out,process.env.BLOG_UI_LIFECYCLE_ONLY?'lifecycle-report.json':process.env.BLOG_UI_ARCHIVES_ONLY?'archive-report.json':'report.json'),JSON.stringify(report,null,2));await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -9,6 +9,10 @@ v20.20.6：首屏资源提示。
 
 <link rel="preload" href="/css/site.css?v={{ $v }}" as="style">
 
+{{- if .IsHome }}
+<link rel="preload" href="/js/pages/home/scene-parallax.js?v={{ $v }}" as="script" media="(min-width:981px) and (prefers-reduced-motion:no-preference)">
+{{- end }}
+
 {{- if eq .Layout "friends-list" }}
 <link rel="preload" href="/js/pages/friends/galaxy.js?v={{ $v }}&friends=22.15" as="script">
 {{- end }}

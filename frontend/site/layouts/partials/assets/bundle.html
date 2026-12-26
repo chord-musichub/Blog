@@ -1,0 +1,11 @@
+{{- /* 只拼接同一目录中按顺序加载的公共资源，动态模块仍保留自己的 URL。 */ -}}
+{{- $parts := slice -}}
+{{- $dir := path.Dir .target -}}
+{{- range .files -}}
+  {{- $source := path.Join "static" $dir . -}}
+  {{- if not (fileExists $source) }}{{ errorf "Missing bundle source: %s" $source }}{{ end -}}
+  {{- $parts = $parts | append (readFile $source) -}}
+{{- end -}}
+{{- $separator := cond (eq (path.Ext .target) ".js") "\n;\n" "\n" -}}
+{{- $asset := resources.FromString .target (delimit $parts $separator) | fingerprint -}}
+{{- return $asset.RelPermalink -}}

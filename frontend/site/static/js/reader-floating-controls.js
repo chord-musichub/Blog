@@ -13,6 +13,12 @@
     '[data-article-renderer="songline-markdown"]'
   ].join(',');
 
+  let boundsObserver = null;
+  let bottomThreshold = 0;
+  let viewportHeight = 0;
+  let visibilityFrame = 0;
+  const compact = window.matchMedia && window.matchMedia('(max-width: 820px), (max-width:980px) and (hover:none)');
+
   let assetVersion = '';
   let currentTopButton = null, currentBottomButton = null;
   try{
@@ -63,12 +69,8 @@
         window.scrollTo({top:0, behavior:'smooth'});
         return;
       }
-      const target = Math.max(
-        document.body.scrollHeight,
-        document.documentElement.scrollHeight,
-        document.documentElement.offsetHeight
-      );
-      window.scrollTo({top:target, behavior:'smooth'});
+      // A click can precede the next ResizeObserver delivery.
+      window.scrollTo({top:documentHeight(), behavior:'smooth'});
     });
   }
 
@@ -83,85 +85,106 @@
     return button;
   }
 
-  function removePortaledButtons(){
-    currentTopButton = null;
-    currentBottomButton = null;
-    document.querySelectorAll('[data-songline-float-portal="1"], .songline-reading-float-button').forEach(function(node){ node.remove(); });
+  function documentHeight(){
+    return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight);
   }
 
-  function updateVisibility(topButton, bottomButton){
-    if(!topButton && !bottomButton) return;
-    const y = window.scrollY || document.documentElement.scrollTop || 0;
-    const maxY = Math.max(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight) - window.innerHeight);
-    if(topButton){
-      topButton.classList.toggle('show', y > 360);
+  function show(button, visible){
+    if(button && button.isConnected && button.classList.contains('show') !== visible){
+      button.classList.toggle('show', visible);
     }
-    if(bottomButton){
-      bottomButton.classList.toggle('show', maxY - y > 360);
-    }
+  }
+
+  function updateVisibility(){
+    const y = window.scrollY || 0;
+    show(currentTopButton, y > 360);
+    show(currentBottomButton, y < bottomThreshold);
+  }
+
+  function measure(){
+    if(!currentTopButton && !currentBottomButton) return;
+    viewportHeight = window.innerHeight;
+    bottomThreshold = Math.max(0, documentHeight() - viewportHeight) - 360;
+    updateVisibility();
+  }
+
+  function scheduleMeasure(){
+    if(visibilityFrame) return;
+    visibilityFrame = window.requestAnimationFrame(function(){
+      visibilityFrame = 0;
+      measure();
+    });
+  }
+
+  function onScroll(){
+    // In modern browsers only the scroll offset changes between size reports.
+    // Older engines still batch the document measurement once per frame.
+    if(boundsObserver) updateVisibility();
+    else scheduleMeasure();
+  }
+
+  function onResize(){
+    document.documentElement.classList.toggle('has-mobile-reading-tools', !!(compact && compact.matches));
+    // Content reflow is covered by ResizeObserver. A viewport-only change
+    // matters here only when it moves the bottom of the visible area.
+    if(!boundsObserver || viewportHeight !== window.innerHeight) scheduleMeasure();
+  }
+
+  function stopTracking(){
+    if(boundsObserver) boundsObserver.disconnect();
+    boundsObserver = null;
+    if(visibilityFrame) window.cancelAnimationFrame(visibilityFrame);
+    visibilityFrame = 0;
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('orientationchange', onResize);
+  }
+
+  function removePortaledButtons(){
+    stopTracking();
+    currentTopButton = currentBottomButton = null;
+    document.querySelectorAll('[data-songline-float-portal="1"], .songline-reading-float-button').forEach(function(node){ node.remove(); });
+    document.documentElement.classList.remove('has-reading-float-tools', 'has-mobile-reading-tools');
   }
 
   function normalizeFloatReadingButtons(){
     if(!hasReaderPage()){
       removePortaledButtons();
-      document.documentElement.classList.remove('has-reading-float-tools', 'has-mobile-reading-tools');
       return;
     }
-
     ensureReaderStylesheets();
-
-    const topButton = portalButton(pickButton('.back-to-top-button'), 'top');
-    const bottomButton = portalButton(pickButton('.scroll-to-bottom-button'), 'bottom');
-    currentTopButton = topButton;
-    currentBottomButton = bottomButton;
-    if(!topButton && !bottomButton){
-      document.documentElement.classList.remove('has-reading-float-tools', 'has-mobile-reading-tools');
+    currentTopButton = portalButton(pickButton('.back-to-top-button'), 'top');
+    currentBottomButton = portalButton(pickButton('.scroll-to-bottom-button'), 'bottom');
+    if(!currentTopButton && !currentBottomButton){
+      removePortaledButtons();
       return;
     }
-
     document.documentElement.classList.add('has-reading-float-tools');
-    document.documentElement.classList.toggle(
-      'has-mobile-reading-tools',
-      !!(window.matchMedia && window.matchMedia('(max-width: 820px), (max-width:980px) and (hover:none)').matches)
-    );
-    updateVisibility(topButton, bottomButton);
+    document.documentElement.classList.toggle('has-mobile-reading-tools', !!(compact && compact.matches));
+    // Markdown previews have no visible controls until a file has been read.
+    if((!currentTopButton || currentTopButton.hidden) && (!currentBottomButton || currentBottomButton.hidden)){
+      stopTracking();
+      return;
+    }
+    if(!boundsObserver && window.ResizeObserver){
+      boundsObserver = new window.ResizeObserver(measure);
+      boundsObserver.observe(document.body);
+      boundsObserver.observe(document.documentElement);
+    }
+    window.addEventListener('scroll', onScroll, {passive:true});
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    measure();
   }
 
-  let normalizeTimers = [];
-  function clearNormalizeTimers(){ normalizeTimers.forEach(window.clearTimeout); normalizeTimers = []; }
-  function scheduleNormalizeFloatReadingButtons(){
-    clearNormalizeTimers();
-    normalizeFloatReadingButtons();
-    normalizeTimers = [window.setTimeout(normalizeFloatReadingButtons, 80), window.setTimeout(normalizeFloatReadingButtons, 260)];
-  }
-  window.SonglineNormalizeFloatReadingButtons = scheduleNormalizeFloatReadingButtons;
-
-  let visibilityFrame = 0;
-  function cancelVisibilityFrame(){
-    if(visibilityFrame) window.cancelAnimationFrame(visibilityFrame);
-    visibilityFrame = 0;
-  }
-  window.addEventListener('scroll', function(){
-    if(!currentTopButton && !currentBottomButton) return;
-    if(visibilityFrame) return;
-    visibilityFrame = window.requestAnimationFrame(function(){
-      visibilityFrame = 0;
-      updateVisibility(
-        currentTopButton && currentTopButton.isConnected ? currentTopButton : null,
-        currentBottomButton && currentBottomButton.isConnected ? currentBottomButton : null
-      );
-    });
-  }, {passive:true});
-  window.addEventListener('resize', normalizeFloatReadingButtons);
-  window.addEventListener('orientationchange', normalizeFloatReadingButtons);
-  window.addEventListener('songline:page-transition-start', function(){
-    cancelVisibilityFrame();
-    clearNormalizeTimers();
-    removePortaledButtons();
-    document.documentElement.classList.remove('has-reading-float-tools', 'has-mobile-reading-tools');
+  window.SonglineNormalizeFloatReadingButtons = normalizeFloatReadingButtons;
+  window.addEventListener('songline:page-transition-start', removePortaledButtons);
+  // Managed swaps invoke the initializer after hydrating the new article.
+  window.addEventListener('songline:page-swap', function(event){
+    if(!event || !event.detail || !event.detail.modulesManaged) normalizeFloatReadingButtons();
   });
-  // Non-reader pages do not run this module's initializer. Still clean up its
-  // body-level controls on every swap, and portal fresh article buttons once.
-  window.addEventListener('songline:page-swap', normalizeFloatReadingButtons);
-  window.addEventListener('pagehide', function(){ cancelVisibilityFrame(); clearNormalizeTimers(); });
+  window.addEventListener('pagehide', stopTracking);
+  window.addEventListener('pageshow', function(event){
+    if(event.persisted && (currentTopButton || currentBottomButton)) normalizeFloatReadingButtons();
+  });
 })();

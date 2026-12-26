@@ -44,9 +44,9 @@
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var current = 0;
     var timer = 0;
-    var releaseTimer = 0;
     var leavingTimer = 0;
-    var paused = false;
+    var paused = false, inView = true;
+    var homePanel = panel.closest && panel.closest('[data-home-panel]');
     var copyTipTimer = 0;
     var switchRequest = 0;
     var disposed = false, suspended = false;
@@ -82,10 +82,17 @@
       if(timer){ window.clearTimeout(timer); timer = 0; }
     }
 
+    function visible(){
+      return !disposed && !suspended && inView && document.visibilityState !== 'hidden' &&
+        (!homePanel || homePanel.dataset.homePanelState === 'system');
+    }
+
     function schedule(delay){
       clearTimer();
-      if(disposed || suspended || paused || cards.length < 2 || document.visibilityState === 'hidden') return;
+      if(!visible() || paused || cards.length < 2) return;
       timer = window.setTimeout(function(){
+        timer = 0;
+        if(!visible() || paused) return;
         show((current + 1) % cards.length);
         schedule(5200);
       }, delay || 5200);
@@ -102,7 +109,7 @@
         var result = await window.SonglineResources.image(img);
         if(result && result.failed) return;
       }
-      if(disposed || suspended || request !== switchRequest || !panel.isConnected) return;
+      if(disposed || suspended || request !== switchRequest || !panel.isConnected || (!immediate && (!visible() || paused))) return;
       var previous = cards[current];
       if(immediate) panel.classList.add('is-direct-switch');
       if(leavingTimer) window.clearTimeout(leavingTimer);
@@ -124,23 +131,13 @@
     function pause(){
       if(disposed || suspended) return;
       paused = true;
-      if(releaseTimer){ window.clearTimeout(releaseTimer); releaseTimer = 0; }
       clearTimer();
     }
 
     function resume(){
       if(disposed || suspended) return;
-      if(releaseTimer) window.clearTimeout(releaseTimer);
-      releaseTimer = window.setTimeout(function(){
-        paused = false;
-        schedule(1500);
-      }, 1400);
-    }
-
-    function onPanelState(event){
-      var state = event.detail && event.detail.state;
-      if(state === 'system') resume();
-      else pause();
+      paused = panel.matches(':hover, :focus-within');
+      schedule(2900);
     }
 
     function showCopyTip(message, failed){
@@ -209,24 +206,29 @@
       });
     }
     function onVisibilityChange(){
-      if(document.visibilityState === 'hidden') clearTimer();
-      else if(!paused) schedule(1400);
+      if(!visible()){
+        switchRequest++;
+        clearTimer();
+      }else{
+        paused = panel.matches(':hover, :focus-within');
+        schedule(1400);
+      }
     }
     function cancelWork(){
       switchRequest++;
       clearTimer();
-      if(releaseTimer) window.clearTimeout(releaseTimer);
       if(leavingTimer) window.clearTimeout(leavingTimer);
       if(copyTipTimer) window.clearTimeout(copyTipTimer);
       window.clearTimeout(focusTimer);
       window.cancelAnimationFrame(readyFrame);
       window.cancelAnimationFrame(directFrame);
-      releaseTimer = leavingTimer = copyTipTimer = focusTimer = readyFrame = directFrame = 0;
+      leavingTimer = copyTipTimer = focusTimer = readyFrame = directFrame = 0;
     }
     function cleanup(){
       if(disposed) return;
       disposed = true;
       cancelWork();
+      if(viewObserver) viewObserver.disconnect();
       bindings.forEach(function(binding){ binding[0].removeEventListener(binding[1], binding[2]); });
       bindings = [];
       delete panel.dataset.recommendationsReady;
@@ -243,11 +245,13 @@
       panel.classList.remove('is-direct-switch');
       cards.forEach(function(card){ card.classList.remove('is-leaving'); });
       if(copyTip) copyTip.classList.remove('is-visible', 'is-error');
-      paused = panel.matches(':hover, :focus-within') || !!(homePanel && homePanel.dataset.homePanelState !== 'system');
-      schedule(1400);
+      onVisibilityChange();
     }
     function onTransitionStart(event){ if((event.detail && event.detail.from) === '/') cleanup(); }
-    bind(window, 'songline:home-panel-state', onPanelState);
+    bind(window, 'songline:home-panel-state', function(){
+      if(visible()) resume();
+      else onVisibilityChange();
+    });
     bind(document, 'visibilitychange', onVisibilityChange);
     bind(window, 'pagehide', onPageHide);
     bind(window, 'pageshow', onPageShow);
@@ -255,8 +259,13 @@
     window.__songlineHomeRecommendationsCleanup = cleanup;
 
     updateControls();
-    var homePanel = panel.closest && panel.closest('[data-home-panel]');
-    if(homePanel && homePanel.dataset.homePanelState !== 'system') pause();
+    var viewObserver = cards.length > 1 && window.IntersectionObserver && new window.IntersectionObserver(function(entries){
+      var nextInView = entries[entries.length - 1].isIntersecting;
+      if(disposed || inView === nextInView) return;
+      inView = nextInView;
+      onVisibilityChange();
+    });
+    if(viewObserver) viewObserver.observe(panel);
     readyFrame = window.requestAnimationFrame(function(){ readyFrame = 0; if(!disposed && !suspended) panel.classList.add('is-ready'); });
     schedule(5200);
   }

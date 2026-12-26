@@ -96,7 +96,6 @@ body.dark{
   height:auto !important;
   border-bottom:0 !important;
   background:transparent !important;
-  backdrop-filter:none !important;
   padding:16px 24px 0;
 }
 .modern-navbar{
@@ -106,8 +105,6 @@ body.dark{
   border-radius:999px;
   padding:10px 16px 10px 18px !important;
   background:color-mix(in srgb, var(--glass-strong) 78%, transparent);
-  backdrop-filter:blur(22px) saturate(1.15);
-  -webkit-backdrop-filter:blur(22px) saturate(1.15);
   box-shadow:0 18px 52px rgba(55,84,120,.10);
 }
 body.dark .modern-navbar{
@@ -290,8 +287,6 @@ body.dark .modern-navbar{
   top:0;
   z-index:40;
   background:color-mix(in srgb, var(--bg) 72%, transparent) !important;
-  backdrop-filter:blur(18px) saturate(1.08) !important;
-  -webkit-backdrop-filter:blur(18px) saturate(1.08) !important;
   border-bottom:1px solid color-mix(in srgb, var(--accent) 10%, var(--border)) !important;
 }
 body.dark .modern-site-header{
@@ -307,8 +302,6 @@ body.dark .modern-site-header{
   padding:10px 0 !important;
   background:transparent !important;
   box-shadow:none !important;
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
 }
 .logo{
   flex:0 0 auto;
