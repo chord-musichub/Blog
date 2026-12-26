@@ -140,17 +140,11 @@
   html body:not(.dark)[data-page-kind="home"] .songline-terminal-frame{
     color:rgba(255,249,246,.96)!important;
     background:linear-gradient(135deg,rgba(58,58,73,.58),rgba(91,70,80,.40))!important;
-    border:1px solid rgba(243,217,206,.20)!important;
+    border:1px solid transparent!important;
     box-shadow:0 16px 38px rgba(64,44,48,.14)!important;
     backdrop-filter:blur(13px) saturate(104%)!important;
     -webkit-backdrop-filter:blur(13px) saturate(104%)!important;
   }
-  html body:not(.dark)[data-page-kind="home"] .songline-terminal-frame::before{
-    border-left-color:rgba(245,221,211,.22)!important;
-    background:linear-gradient(90deg,rgba(246,211,191,.48),rgba(246,211,191,.48)) left top / 58px 1px no-repeat,linear-gradient(90deg,rgba(235,219,222,.28),rgba(235,219,222,.28)) right bottom / 58px 1px no-repeat!important;
-    opacity:.64!important;
-  }
-  html body:not(.dark)[data-page-kind="home"] .songline-terminal-frame::after{background:rgba(244,220,213,.28)!important;box-shadow:6px 8px 0 -.5px rgba(219,172,152,.30)!important}
   html body:not(.dark)[data-page-kind="home"] .songline-terminal-status,
   html body:not(.dark)[data-page-kind="home"] .songline-terminal-links{border-color:rgba(246,224,216,.22)!important}
   html body:not(.dark)[data-page-kind="home"] .site-bg-layer::before{background-position:20% center!important;transform:scale(1.004)!important}

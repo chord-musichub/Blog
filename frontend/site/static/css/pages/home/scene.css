@@ -378,27 +378,6 @@ body[data-page-kind="home"] .songline-home-system{
   transform:perspective(1050px) rotateY(-6deg);
   transform-origin:left center;
 }
-.songline-terminal-frame::before,
-.songline-terminal-frame::after{
-  content:"";
-  position:absolute;
-  pointer-events:none;
-}
-.songline-terminal-frame::before{
-  inset:0;
-  border-left:1px solid rgba(235,244,255,.48);
-  background:
-    linear-gradient(90deg, rgba(255,220,182,.78), rgba(255,220,182,.78)) left top / 82px 1px no-repeat,
-    linear-gradient(90deg, rgba(232,244,255,.4), rgba(232,244,255,.4)) right bottom / 72px 1px no-repeat;
-}
-.songline-terminal-frame::after{
-  right:-18px;
-  bottom:34px;
-  width:18px;
-  height:1px;
-  background:rgba(235,244,255,.48);
-  box-shadow:7px 9px 0 -0.5px rgba(255,220,182,.56);
-}
 .songline-terminal-status{
   position:relative;
   z-index:1;
