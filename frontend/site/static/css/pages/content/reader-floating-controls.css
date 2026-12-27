@@ -1,165 +1,40 @@
-/* 阅读页的置顶、目录、置底按钮：由 reader-floating-controls.js 移到 body portal。 */
-
-/* 按钮已被搬到 body 最外层，避免被 article/main 的 transform 或 contain 困住。 */
-body > .back-to-top-button.songline-reading-float-button,
-body > .scroll-to-bottom-button.songline-reading-float-button,
-body > .back-to-top-button[data-songline-float-portal="1"],
-body > .scroll-to-bottom-button[data-songline-float-portal="1"]{
+/* The desktop directory owns the right rail. Align the two actions with
+   the return button on the left, with a gutter fallback for older browsers. */
+body > .songline-reading-float-button,
+body > .mobile-toc-fab{
   position:fixed!important;
-  left:auto!important;
   top:auto!important;
-  right:26px!important;
-  width:44px!important;
-  height:44px!important;
-  min-width:44px!important;
-  min-height:44px!important;
-  max-width:44px!important;
-  max-height:44px!important;
-  padding:0!important;
   margin:0!important;
-  border-radius:999px!important;
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  box-sizing:border-box!important;
-  z-index:10020!important;
-  transform:none!important;
-  translate:none!important;
-  inset:auto 26px auto auto!important;
+  z-index:9994!important;
+}
+body > .songline-reading-float-button{
+  left:max(24px, 50% - 626px)!important;
+  left:anchor(--reader-back left, max(24px, 50% - 626px))!important;
+  right:auto!important;
+}
+body > .back-to-top-button.songline-reading-float-button{bottom:104px!important}
+body > .scroll-to-bottom-button.songline-reading-float-button{bottom:48px!important}
+body > .songline-reading-float-button[hidden]{display:none!important}
+body > .songline-reading-float-button:not(.show),
+html.mobile-toc-open body > :is(.songline-reading-float-button,.mobile-toc-fab){
+  visibility:hidden!important;
   opacity:0!important;
   pointer-events:none!important;
-  contain:none!important;
-  will-change:auto!important;
 }
-
-body > .back-to-top-button.songline-reading-float-button,
-body > .back-to-top-button[data-songline-float-portal="1"]{
-  bottom:104px!important;
-}
-
-body > .scroll-to-bottom-button.songline-reading-float-button,
-body > .scroll-to-bottom-button[data-songline-float-portal="1"]{
-  bottom:48px!important;
-}
-
-body > .back-to-top-button.songline-reading-float-button.show,
-body > .scroll-to-bottom-button.songline-reading-float-button.show,
-body > .back-to-top-button[data-songline-float-portal="1"].show,
-body > .scroll-to-bottom-button[data-songline-float-portal="1"].show{
+body > .songline-reading-float-button.show{
   opacity:1!important;
   pointer-events:auto!important;
 }
-
-body > .back-to-top-button.songline-reading-float-button svg,
-body > .scroll-to-bottom-button.songline-reading-float-button svg,
-body > .back-to-top-button[data-songline-float-portal="1"] svg,
-body > .scroll-to-bottom-button[data-songline-float-portal="1"] svg{
-  width:20px!important;
-  height:20px!important;
-  min-width:20px!important;
-  min-height:20px!important;
-  display:block!important;
-}
-
-/* hover/focus 只允许视觉变化，不改变定位基准。 */
-body > .back-to-top-button.songline-reading-float-button:hover,
-body > .scroll-to-bottom-button.songline-reading-float-button:hover,
-body > .back-to-top-button[data-songline-float-portal="1"]:hover,
-body > .scroll-to-bottom-button[data-songline-float-portal="1"]:hover,
-body > .back-to-top-button.songline-reading-float-button:focus-visible,
-body > .scroll-to-bottom-button.songline-reading-float-button:focus-visible,
-body > .back-to-top-button[data-songline-float-portal="1"]:focus-visible,
-body > .scroll-to-bottom-button[data-songline-float-portal="1"]:focus-visible{
-  transform:translateY(-2px) scale(1.04)!important;
-}
-
-/* 手机端：body 直出三键，右侧竖排。 */
 @media(max-width:980px){
-  body > .back-to-top-button.songline-reading-float-button,
-  body > .scroll-to-bottom-button.songline-reading-float-button,
-  body > .back-to-top-button[data-songline-float-portal="1"],
-  body > .scroll-to-bottom-button[data-songline-float-portal="1"],
-  body > .mobile-toc-fab{
-    position:fixed!important;
+  body > :is(.songline-reading-float-button,.mobile-toc-fab){
+    right:calc(12px + env(safe-area-inset-right,0px))!important;
     left:auto!important;
-    top:auto!important;
-    right:14px!important;
-    width:42px!important;
-    height:42px!important;
-    min-width:42px!important;
-    min-height:42px!important;
-    max-width:42px!important;
-    max-height:42px!important;
-    padding:0!important;
-    margin:0!important;
-    border-radius:999px!important;
-    display:inline-flex!important;
-    align-items:center!important;
-    justify-content:center!important;
-    box-sizing:border-box!important;
-    z-index:10020!important;
-    transform:none!important;
-    translate:none!important;
-    contain:none!important;
-    will-change:auto!important;
-  }
-
-  body > .back-to-top-button.songline-reading-float-button,
-  body > .back-to-top-button[data-songline-float-portal="1"]{
-    bottom:178px!important;
-  }
-
-  body > .mobile-toc-fab{
-    bottom:124px!important;
-  }
-
-  body > .scroll-to-bottom-button.songline-reading-float-button,
-  body > .scroll-to-bottom-button[data-songline-float-portal="1"]{
-    bottom:70px!important;
-  }
-
-  body > .mobile-toc-fab svg,
-  body > .mobile-toc-fab .ui-icon{
-    width:20px!important;
-    height:20px!important;
-    min-width:20px!important;
-    min-height:20px!important;
-    display:block!important;
-  }
-
-  html.mobile-toc-open body > .mobile-toc-fab{
-    opacity:0!important;
-    pointer-events:none!important;
   }
 }
 
-@media(max-width:430px){
-  body > .back-to-top-button.songline-reading-float-button,
-  body > .scroll-to-bottom-button.songline-reading-float-button,
-  body > .back-to-top-button[data-songline-float-portal="1"],
-  body > .scroll-to-bottom-button[data-songline-float-portal="1"],
-  body > .mobile-toc-fab{
-    right:12px!important;
-  }
-
-  body > .back-to-top-button.songline-reading-float-button,
-  body > .back-to-top-button[data-songline-float-portal="1"]{
-    bottom:172px!important;
-  }
-
-  body > .mobile-toc-fab{
-    bottom:120px!important;
-  }
-
-  body > .scroll-to-bottom-button.songline-reading-float-button,
-  body > .scroll-to-bottom-button[data-songline-float-portal="1"]{
-    bottom:68px!important;
-  }
-}
-
-/* 手机端 Markdown 目录抽屉。 */
-/* v20.18.5：手机端 Markdown 阅读目录改为固定悬浮抽屉 */
+/* 手机端阅读目录抽屉。 */
 @media(max-width:980px){
+  .mobile-toc-open main.container > [data-back-icon]{visibility:hidden}
   /* 隐藏原始目录源，避免它固定在文章最下方占位置 */
   .mobile-toc-source-hidden{
     display:none!important;
@@ -215,10 +90,6 @@ body > .scroll-to-bottom-button[data-songline-float-portal="1"]:focus-visible{
     transform:translateY(0)!important;
     visibility:visible!important;
     pointer-events:auto!important;
-  }
-  .mobile-toc-open .mobile-toc-fab{
-    opacity:0!important;
-    pointer-events:none!important;
   }
 
   .mobile-toc-drawer-head{
@@ -280,6 +151,7 @@ body > .scroll-to-bottom-button[data-songline-float-portal="1"]:focus-visible{
   }
 
   .mobile-toc-list{
+    overscroll-behavior-y:contain;
     min-height:0!important;
     max-height:100%!important;
     overflow:auto!important;
@@ -306,8 +178,13 @@ body > .scroll-to-bottom-button[data-songline-float-portal="1"]:focus-visible{
   .mobile-toc-item.depth-3{padding-left:28px!important;font-size:12.5px!important}
   .mobile-toc-item.depth-4{padding-left:36px!important;font-size:12px!important}
   .mobile-toc-item.depth-5,.mobile-toc-item.depth-6{padding-left:36px!important;font-size:12px!important}
-  .mobile-toc-item:hover,
-  .mobile-toc-item:focus{
+  @media(hover:hover){
+    .mobile-toc-item:hover{
+      color:var(--text)!important;
+      background:color-mix(in srgb, var(--accent) 9%, transparent)!important;
+    }
+  }
+  .mobile-toc-item:focus-visible{
     color:var(--text)!important;
     background:color-mix(in srgb, var(--accent) 9%, transparent)!important;
   }
@@ -338,111 +215,3 @@ body > .scroll-to-bottom-button[data-songline-float-portal="1"]:focus-visible{
     display:none!important;
   }
 }
-
-/* 手机阅读页右侧三键：回到顶部、目录、下滑到底部。 */
-@media(max-width:980px){
-
-  .back-to-top-button,
-  .mobile-toc-fab,
-  .scroll-to-bottom-button{
-    position:fixed!important;
-    right:14px!important;
-    left:auto!important;
-    z-index:9994!important;
-    width:42px!important;
-    height:42px!important;
-    min-width:42px!important;
-    min-height:42px!important;
-    padding:0!important;
-    border-radius:999px!important;
-    border:1.5px solid var(--border)!important;
-    background:rgba(255,242,220,.92)!important;
-    color:var(--accent-2)!important;
-    box-shadow:var(--shadow)!important;
-    display:inline-flex!important;
-    align-items:center!important;
-    justify-content:center!important;
-    font-size:24px!important;
-    font-weight:900!important;
-    letter-spacing:0!important;
-    appearance:none!important;
-    -webkit-appearance:none!important;
-    backdrop-filter:none!important;
-    -webkit-backdrop-filter:none!important;
-  }
-
-  .back-to-top-button{ bottom:178px!important; }
-  .mobile-toc-fab{ bottom:124px!important; }
-  .scroll-to-bottom-button{ bottom:70px!important; }
-
-  .mobile-toc-fab span,
-  .mobile-toc-fab .ui-icon{
-    display:inline-grid!important;
-    place-items:center!important;
-    width:22px!important;
-    height:22px!important;
-    line-height:1!important;
-  }
-  .mobile-toc-fab svg,
-  .back-to-top-button svg,
-  .scroll-to-bottom-button svg{
-    width:20px!important;
-    height:20px!important;
-  }
-
-  .back-to-top-button:hover,
-  .back-to-top-button:focus-visible,
-  .mobile-toc-fab:hover,
-  .mobile-toc-fab:focus-visible,
-  .scroll-to-bottom-button:hover,
-  .scroll-to-bottom-button:focus-visible{
-    transform:translateY(-3px) scale(1.06)!important;
-    background:rgba(246,220,181,.96)!important;
-    border-color:var(--accent-2)!important;
-    color:#6f3f1d!important;
-    box-shadow:0 18px 42px rgba(87,58,31,.18)!important;
-    outline:none!important;
-  }
-
-  body.dark .back-to-top-button,
-  body.dark .mobile-toc-fab,
-  body.dark .scroll-to-bottom-button{
-    background:rgba(19,43,66,.86)!important;
-    border-color:#2b4360!important;
-    color:#cfe6ff!important;
-  }
-  body.dark .back-to-top-button:hover,
-  body.dark .back-to-top-button:focus-visible,
-  body.dark .mobile-toc-fab:hover,
-  body.dark .mobile-toc-fab:focus-visible,
-  body.dark .scroll-to-bottom-button:hover,
-  body.dark .scroll-to-bottom-button:focus-visible{
-    background:rgba(19,43,66,.96)!important;
-    color:#ffffff!important;
-    border-color:#7dd3fc!important;
-    box-shadow:0 18px 42px rgba(0,0,0,.34)!important;
-  }
-
-  .mobile-toc-open .mobile-toc-fab{
-    opacity:0!important;
-    pointer-events:none!important;
-  }
-}
-
-@media(max-width: 430px){
-  .back-to-top-button,
-  .mobile-toc-fab,
-  .scroll-to-bottom-button{
-    right:12px!important;
-    width:42px!important;
-    height:42px!important;
-    min-width:42px!important;
-    min-height:42px!important;
-  }
-  .back-to-top-button{ bottom:172px!important; }
-  .mobile-toc-fab{ bottom:120px!important; }
-  .scroll-to-bottom-button{ bottom:68px!important; }
-}
-
-
-/* v20.18.5-cleanup：已移除旧的左下角目录按钮定位，保留右侧三键竖排方案。 */

@@ -134,7 +134,6 @@
   html:root body > .mobile-toc-fab{bottom:calc(140px + env(safe-area-inset-bottom))!important}
   html:root body > .back-to-top-button[data-songline-float-portal]{bottom:calc(192px + env(safe-area-inset-bottom))!important}
   html:root body > .mobile-toc-drawer{bottom:calc(86px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 162px)!important}
-  html:root.mobile-toc-open body > [data-songline-float-portal]{visibility:hidden!important}
 
   /* 首页内容保留自己的暖灰终端层；顶栏已在上方全站统一，不再单独覆盖。 */
   html body:not(.dark)[data-page-kind="home"] .songline-terminal-frame{

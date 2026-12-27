@@ -100,6 +100,203 @@
     }, true);
   }
 
-  window.SonglineReading = {buildToc:buildToc, scrollToHeading:scrollToArticleHeading};
+  // Only an open directory owns a tracker. A filtered drawer keeps the same
+  // link objects, so hidden matches cannot become the current chapter.
+  function watchToc(list, links){
+    const items = [];
+    for(const link of links){
+      const heading = document.getElementById(decodeHashId(link.getAttribute('href')));
+      if(heading) items.push({heading, link});
+    }
+    if(!items.length) return null;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Draw the guide, bright segment and soft highlight against one contour.
+    // Layout changes rebuild the contour. Scrolling only moves the highlight.
+    function svgNode(name, parent){
+      const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+      if(parent) parent.appendChild(node);
+      return node;
+    }
+    function layer(name){
+      const svg = svgNode('svg');
+      svg.setAttribute('class', name);
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      return svg;
+    }
+    const track = layer('toc-progress-track');
+    const guide = svgNode('path', track);
+    const marker = layer('toc-progress-marker');
+    const stroke = svgNode('path', marker);
+    const wash = document.createElement('span');
+    wash.className = 'toc-progress-wash';
+    wash.setAttribute('aria-hidden', 'true');
+    const band = document.createElement('span');
+    wash.appendChild(band);
+    let active = -1, frame = 0, dirty = true, filtered = false;
+    let height = 0, lastClip = '';
+
+    // Work in scroll-content coordinates. Real line boxes account for wrapped
+    // titles, different font sizes and the mobile drawer's padding-based indent.
+    function traceRows(){
+      const box = list.getBoundingClientRect();
+      const origin = list.scrollTop - box.top;
+      let path = '', previous = null, firstTop = 0;
+      for(const item of items){
+        const link = item.link;
+        if(!list.contains(link)){
+          item.row = null;
+          continue;
+        }
+        const rect = link.getBoundingClientRect();
+        const indent = parseFloat(getComputedStyle(link).paddingLeft) || 0;
+        const x = Math.max(3, rect.left - box.left + indent - 10);
+        const row = item.row = {x, top:origin + rect.top, bottom:origin + rect.bottom};
+        if(!previous){
+          firstTop = row.top;
+          path = 'M' + x + ' ' + firstTop;
+        }else if(previous.x !== x){
+          const mid = (previous.bottom + row.top) / 2;
+          // Keep bends inside the gap and the vertical padding of both rows.
+          path += ' V' + (mid - 9) + ' C' + previous.x + ' ' + mid +
+            ' ' + x + ' ' + mid + ' ' + x + ' ' + (mid + 9);
+        }
+        previous = row;
+      }
+      if(!previous){
+        track.remove();
+        return;
+      }
+      height = Math.ceil(previous.bottom);
+      path += ' V' + previous.bottom;
+      guide.setAttribute('d', path);
+      stroke.setAttribute('d', path);
+      wash.style.clipPath = 'path("' + path + ' H' + box.width + ' V' + firstTop + ' Z")';
+      wash.style.height = height + 'px';
+      track.setAttribute('height', height);
+      marker.setAttribute('height', height);
+      if(track.parentNode !== list) list.appendChild(track);
+    }
+
+    function revealRow(instant){
+      const row = items[active].row;
+      if(!row){
+        wash.remove();
+        marker.remove();
+        return;
+      }
+      if(marker.parentNode !== list) list.append(wash, marker);
+      if(filtered) return;
+      const following = items[active + 1];
+      const next = following ? following.row : row;
+      const viewport = list.clientHeight;
+      const bottom = next.bottom - row.top <= viewport ? next.bottom : row.bottom;
+      if(row.top >= list.scrollTop && bottom <= list.scrollTop + viewport) return;
+      const space = Math.max(0, (viewport - (bottom - row.top)) / 2);
+      list.scrollTo({top:row.top - space,
+        behavior:instant || reduced.matches ? 'instant' : 'smooth'});
+    }
+
+    function moveMarker(y){
+      const item = items[active];
+      if(!item.row) return;
+      const next = !filtered && items[active + 1];
+      const distance = next ? next.start - item.start : 0;
+      const progress = distance > 0 ? Math.max(0, Math.min(1, (y - item.start) / distance)) : 0;
+      const from = item.row, to = next ? next.row : from;
+      const top = from.top + (to.top - from.top) * progress;
+      const bottom = from.bottom + (to.bottom - from.bottom) * progress;
+      const clip = 'inset(' + (top + 2) + 'px 0 ' + (height - bottom + 2) + 'px 0 round 4px)';
+      if(clip === lastClip) return;
+      lastClip = clip;
+      marker.style.clipPath = clip;
+      band.style.transform = 'translate3d(0,' + top + 'px,0) scaleY(' + ((bottom - top) / 32) + ')';
+    }
+
+    function update(){
+      frame = 0;
+      const y = window.scrollY;
+      const resized = dirty;
+      if(dirty){
+        dirty = false;
+        const offset = articleHeaderOffset();
+        const end = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        for(const item of items){
+          item.start = Math.round(item.heading.getBoundingClientRect().top + y - offset);
+        }
+        // Short final sections may never reach the header. Distribute their
+        // remaining progress over the available scroll instead of jumping at EOF.
+        const last = items[items.length - 1].start;
+        if(last > end){
+          let i = items.length - 1;
+          while(i > 0 && items[i - 1].start >= end) i--;
+          const start = i ? items[i - 1].start : 0;
+          const scale = (end - start) / (last - start);
+          for(; i < items.length; i++){
+            items[i].start = start + (items[i].start - start) * scale;
+          }
+        }
+      }
+      if(resized) traceRows();
+      // Upper bound of the heading positions, including large jumps in either direction.
+      let lo = 0, hi = items.length;
+      while(lo < hi){
+        const mid = (lo + hi) >>> 1;
+        if(items[mid].start <= y) lo = mid + 1;
+        else hi = mid;
+      }
+      const index = y <= 0 ? 0 : Math.max(0, lo - 1);
+      if(index !== active || resized){
+        const first = active === -1;
+        if(index !== active){
+          if(!first) items[active].link.removeAttribute('aria-current');
+          active = index;
+          items[active].link.setAttribute('aria-current', 'location');
+        }
+        revealRow(first || resized);
+      }
+      // No layout reads or timers between headings.
+      moveMarker(y);
+    }
+    function schedule(){
+      if(!frame) frame = window.requestAnimationFrame(update);
+    }
+    // Invalidate once per frame for covers, lazy images, fonts and resizes.
+    function invalidate(){
+      dirty = true;
+      schedule();
+    }
+    const observer = window.ResizeObserver && new ResizeObserver(invalidate);
+    if(observer){
+      observer.observe(document.body);
+      const reader = items[0].heading.closest('.article-reader');
+      if(reader) observer.observe(reader);
+    }
+    window.addEventListener('resize', invalidate);
+    window.addEventListener('scroll', schedule, {passive:true});
+    schedule();
+    return {
+      reveal: function(showAll = true){
+        filtered = !showAll;
+        if(active < 0) return;
+        traceRows();
+        revealRow(true);
+        moveMarker(window.scrollY);
+      },
+      stop: function(){
+        if(observer) observer.disconnect();
+        window.removeEventListener('resize', invalidate);
+        window.removeEventListener('scroll', schedule);
+        if(frame) window.cancelAnimationFrame(frame);
+        track.remove();
+        wash.remove();
+        marker.remove();
+        if(active >= 0) items[active].link.removeAttribute('aria-current');
+      }
+    };
+  }
+
+  window.SonglineReading = {buildToc:buildToc, watchToc:watchToc, scrollToHeading:scrollToArticleHeading};
   window.dispatchEvent(new Event('songline:reading-ready'));
 })();

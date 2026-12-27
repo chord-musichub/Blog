@@ -13,7 +13,35 @@
     if(saved === 'expanded' || saved === 'collapsed') shell.dataset.tocState = saved;
   }catch(error){}
 
+  const mobile = window.matchMedia('(max-width:980px)');
+  const list = toc.querySelector('.toc-body');
+  let tracker;
+  function stop(){
+    if(tracker) tracker.stop();
+    tracker = null;
+  }
+  function refresh(){
+    stop();
+    if(mobile.matches || shell.hidden || shell.dataset.tocState !== 'expanded' || !list || !window.SonglineReading) return;
+    tracker = window.SonglineReading.watchToc(list, list.querySelectorAll('a[href^="#"]'));
+  }
+  function dispose(){
+    stop();
+    mobile.removeEventListener('change', refresh);
+    window.removeEventListener('songline:article-toc-ready', refresh);
+    window.removeEventListener('songline:reading-ready', refresh);
+    window.removeEventListener('songline:page-transition-start', dispose);
+  }
+  mobile.addEventListener('change', refresh);
+  window.addEventListener('songline:article-toc-ready', refresh);
+  window.addEventListener('songline:reading-ready', refresh);
+  window.addEventListener('songline:page-transition-start', dispose);
+  toc.addEventListener('transitionend', function(event){
+    if(event.target === toc && event.propertyName === 'width' && tracker) tracker.reveal();
+  });
+
   function syncAria(){
+    refresh();
     toc.setAttribute('aria-expanded', shell.dataset.tocState === 'expanded' ? 'true' : 'false');
   }
 

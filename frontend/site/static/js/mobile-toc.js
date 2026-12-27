@@ -10,7 +10,7 @@
   var drawerId = 'songline-mobile-toc-drawer';
   var fabId = 'songline-mobile-toc-fab';
   var backdropId = 'songline-mobile-toc-backdrop';
-  var state = {links:null, source:null, query:null};
+  var state = {links:null, source:null, query:null, tracker:null};
   var onDocumentKeydown = null;
   var focusTimer = 0;
   var scrollTimer = 0;
@@ -78,7 +78,13 @@
     return Math.max(1, Math.min(depth, 6));
   }
 
+  function stopTracking(){
+    if(state.tracker) state.tracker.stop();
+    state.tracker = null;
+  }
+
   function removeUi(){
+    stopTracking();
     window.clearTimeout(focusTimer);
     window.clearTimeout(scrollTimer);
     focusTimer = scrollTimer = 0;
@@ -207,6 +213,7 @@
   }
 
   function closeDrawer(){
+    stopTracking();
     window.clearTimeout(focusTimer);
     document.removeEventListener('keydown', onDocumentKeydown);
     var fab = document.getElementById(fabId);
@@ -243,8 +250,6 @@
     var drawer = document.getElementById(drawerId);
     if(!drawer) return;
     var q = (query || '').trim().toLowerCase();
-    if(q === state.query) return;
-    state.query = q;
     var list = drawer.querySelector('[data-mobile-toc-list]');
     // The source TOC remains authoritative. Create its mobile copy on first
     // opening only, then reuse the same anchors when filtering and reopening.
@@ -253,12 +258,18 @@
       var count = drawer.querySelector('[data-mobile-toc-count]');
       if(count) uiText(count, state.links.length ? (state.links.length + ' 个标题') : '暂无目录');
     }
+    if(!state.tracker && window.SonglineReading){
+      state.tracker = window.SonglineReading.watchToc(list, state.links.map(function(item){ return item.link; }));
+    }
+    if(q === state.query) return;
+    state.query = q;
     var matches = document.createDocumentFragment();
     state.links.forEach(function(item){
       if(!q || item.search.indexOf(q) !== -1) matches.appendChild(item.link);
     });
     if(matches.childNodes.length) list.replaceChildren(matches);
     else list.innerHTML = '<p class="mobile-toc-empty">没有匹配的标题</p>';
+    if(state.tracker) state.tracker.reveal(!q);
   }
 
   function hideSource(source){
@@ -310,6 +321,7 @@
     }
 
     if(state.source && state.source !== source) showSource(state.source);
+    stopTracking();
     state.source = source;
     state.links = state.query = null;
 
