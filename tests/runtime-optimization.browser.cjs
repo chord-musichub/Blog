@@ -112,7 +112,11 @@ async function geometry(page){return page.evaluate(()=>[...document.querySelecto
      assert.equal(await page.locator('link[href*="navigation-motion.css"]').count(),0,'Retired navigation stylesheet is not restored');
      if(route==='/')assert(await page.evaluate(()=>{
       const styles=[...document.head.querySelectorAll('link[rel="stylesheet"]')].map(link=>new URL(link.href).pathname);
-      return styles.indexOf('/css/site.css')<styles.indexOf('/css/site-modern.css');
+      const baseIndex=styles.findIndex(path=>path.startsWith('/css/site-base.'));
+      const searchIndex=styles.indexOf('/css/site-search-overrides.css');
+      const touchIndex=styles.findIndex(path=>path.startsWith('/css/site-touch.'));
+      const controlsIndex=styles.findIndex(path=>path.startsWith('/css/site-controls.'));
+      return baseIndex>=0 && baseIndex<searchIndex && searchIndex<touchIndex && touchIndex<controlsIndex;
      }),'Shared styles retain cascade order after reentry');
      if(route==='/posts/'||route==='/tags/site-notice/'){
       const count=requests.filter(r=>r.path==='/api/views').length;await page.waitForTimeout(100);

@@ -10,7 +10,7 @@
 
     // Keep the newest story, then sample older stories without replacement.
     var poolNode = panel.querySelector('[data-home-recommendation-pool]');
-    var fallbackCards = Array.from(panel.querySelectorAll('[data-home-recommendation-card]'));
+    var cards = Array.from(panel.querySelectorAll('[data-home-recommendation-card]'));
     try{
       var pool = poolNode ? JSON.parse(poolNode.textContent) : [];
       var remaining = pool.slice(1);
@@ -19,7 +19,7 @@
         var swap = remaining[i]; remaining[i] = remaining[j]; remaining[j] = swap;
       }
       var choices = pool.length ? [pool[0]].concat(remaining.slice(0, 4)) : [];
-      fallbackCards.forEach(function(card, index){
+      cards.forEach(function(card, index){
         var item = choices[index];
         if(!item) return;
         card.href = item.url;
@@ -35,7 +35,6 @@
         }
       });
     }catch(error){ console.warn('[recommendations] using server selection', error); }
-    var cards = Array.prototype.slice.call(panel.querySelectorAll('[data-home-recommendation-card]'));
     var indicators = Array.prototype.slice.call(panel.querySelectorAll('[data-home-recommend-indicator]'));
     var previous = panel.querySelector('[data-home-recommend-previous]');
     var next = panel.querySelector('[data-home-recommend-next]');
@@ -48,7 +47,7 @@
     var paused = false, inView = true;
     var homePanel = panel.closest && panel.closest('[data-home-panel]');
     var copyTipTimer = 0;
-    var switchRequest = 0;
+    var pending = null;
     var disposed = false, suspended = false;
     var readyFrame = 0, directFrame = 0, focusTimer = 0;
     var bindings = [];
@@ -89,35 +88,60 @@
 
     function schedule(delay){
       clearTimer();
-      if(!visible() || paused || cards.length < 2) return;
+      if(pending || !visible() || paused || cards.length < 2) return;
       timer = window.setTimeout(function(){
         timer = 0;
         if(!visible() || paused) return;
         show((current + 1) % cards.length);
-        schedule(5200);
       }, delay || 5200);
     }
 
-    async function show(next, immediate){
+    function clearPending(){
+      if(!pending) return;
+      var indicator = indicators[pending.index];
+      if(indicator) indicator.removeAttribute('data-pending');
+      pending = null;
+    }
+
+    function step(delta){
+      // 连点按上一次手动选择推进，尚未显示的自动轮播不占一步。
+      var from = pending && pending.manual ? pending.index : current;
+      show((from + delta + cards.length) % cards.length, true);
+    }
+
+    async function show(next, manual){
       if(disposed || suspended) return;
       next = Number(next);
-      if(next === current || next < 0 || next >= cards.length) return;
-      var request = ++switchRequest;
+      if(!Number.isInteger(next) || next < 0 || next >= cards.length) return;
+      clearTimer();
+      if(manual && indicators[next] && next !== current) indicators[next].setAttribute('data-pending', '');
+      if(pending && pending.index === next){
+        if(manual) pending.manual = true;
+        return;
+      }
+      clearPending();
+      if(next === current){ schedule(5200); return; }
+      var request = {index: next, manual: !!manual};
+      pending = request;
       var img = cards[next].querySelector('img');
       if(img && img.dataset.homeCoverSrc && !img.getAttribute('src')) img.src = img.dataset.homeCoverSrc;
+      var result;
       if(img && window.SonglineResources){
-        var result = await window.SonglineResources.image(img);
-        if(result && result.failed) return;
+        try{ result = await window.SonglineResources.image(img); }
+        catch(error){ result = {failed:true}; }
       }
-      if(disposed || suspended || request !== switchRequest || !panel.isConnected || (!immediate && (!visible() || paused))) return;
+      if(pending !== request) return;
+      clearPending();
+      schedule(5200);
+      if((result && result.failed) || !panel.isConnected || !visible() || (!request.manual && paused)) return;
       var previous = cards[current];
-      if(immediate) panel.classList.add('is-direct-switch');
+      if(request.manual) panel.classList.add('is-direct-switch');
       if(leavingTimer) window.clearTimeout(leavingTimer);
       previous.classList.remove('is-active');
       previous.classList.add('is-leaving');
       current = next;
       updateControls();
-      if(immediate){
+      if(request.manual){
         window.cancelAnimationFrame(directFrame);
         directFrame = window.requestAnimationFrame(function(){ directFrame = 0; panel.classList.remove('is-direct-switch'); });
       }
@@ -174,21 +198,10 @@
     indicators.forEach(function(indicator){
       bind(indicator, 'click', function(){
         show(indicator.dataset.homeRecommendIndex, true);
-        schedule(5200);
       });
     });
-    if(previous){
-      bind(previous, 'click', function(){
-        show((current - 1 + cards.length) % cards.length, true);
-        schedule(5200);
-      });
-    }
-    if(next){
-      bind(next, 'click', function(){
-        show((current + 1) % cards.length, true);
-        schedule(5200);
-      });
-    }
+    bind(previous, 'click', function(){ step(-1); });
+    bind(next, 'click', function(){ step(1); });
     if(copyButton){
       bind(copyButton, 'click', function(){
         var email = copyButton.dataset.homeCopyEmail || '';
@@ -207,7 +220,7 @@
     }
     function onVisibilityChange(){
       if(!visible()){
-        switchRequest++;
+        clearPending();
         clearTimer();
       }else{
         paused = panel.matches(':hover, :focus-within');
@@ -215,7 +228,7 @@
       }
     }
     function cancelWork(){
-      switchRequest++;
+      clearPending();
       clearTimer();
       if(leavingTimer) window.clearTimeout(leavingTimer);
       if(copyTipTimer) window.clearTimeout(copyTipTimer);

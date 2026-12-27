@@ -5,9 +5,8 @@
   {{ $isAudioStudio := hasPrefix .RelPermalink "/tools/audio-visualizer/" }}
   {{ $isNoticeSurface := or (eq .Layout "site-notice") (eq .RelPermalink "/tags/site-notice/") }}
   {{ $isSearchSurface := or .IsHome (eq .Section "posts") (eq .Section "friends") $isNoticeSurface (eq .RelPermalink "/tools/") }}
-  <link rel="stylesheet" href="/css/foundation.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/site.css?v={{ $assetVersion }}">
-  <link rel="stylesheet" href="/css/site-modern.css?v={{ $assetVersion }}">
+  {{ $base := dict "target" "css/site-base.css" "files" (slice "foundation.css" "site.css" "site-modern.css") }}
+  <link rel="stylesheet" href="{{ partialCached "assets/bundle.html" $base $base.target }}">
   {{ if $isSearchSurface }}
   <link id="songline-search-overrides-style" rel="stylesheet" href="/css/site-search-overrides.css?v={{ $assetVersion }}">
   {{ end }}
@@ -95,12 +94,13 @@
 {{ if and $isToolsSurface (not (hasPrefix .RelPermalink "/tools/audio-visualizer/")) }}
 <link id="songline-tool-detail-shell-style" rel="stylesheet" href="/css/tools/detail-shell.css?v={{ $assetVersion }}">
 {{ end }}
-<link id="songline-touch-layout-style" rel="stylesheet" href="/css/touch-layout.css?v={{ $assetVersion }}">
-<link rel="stylesheet" href="/css/privacy.css?v={{ $assetVersion }}">
+{{ $touch := dict "target" "css/site-touch.css" "files" (slice "touch-layout.css" "privacy.css") }}
+<link id="songline-touch-layout-style" rel="stylesheet" href="{{ partialCached "assets/bundle.html" $touch $touch.target }}">
 {{ if and $isToolsSurface (ne .RelPermalink "/tools/") (not (hasPrefix .RelPermalink "/tools/markdown-previewer/")) (not $isAudioStudio) }}
 <link id="songline-tool-detail-layout-style" rel="stylesheet" href="/css/tools/detail-layout.css?v={{ $assetVersion }}">
 {{ end }}
 {{ if and $isToolsSurface (ne .RelPermalink "/tools/") (not (hasPrefix .RelPermalink "/tools/markdown-previewer/")) }}
 <link id="songline-tool-dialog-style" rel="stylesheet" href="/css/tools/tool-dialog.css?v={{ $assetVersion }}">
 {{ end }}
-<link id="songline-back-controls-style" rel="stylesheet" href="/css/back-controls.css?v={{ $assetVersion }}">
+{{ $controls := dict "target" "css/site-controls.css" "files" (slice "back-controls.css" "i18n.css") }}
+<link id="songline-back-controls-style" rel="stylesheet" href="{{ partialCached "assets/bundle.html" $controls $controls.target }}">

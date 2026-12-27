@@ -654,7 +654,12 @@ body[data-page-kind="home"] .songline-home-system{
   transform:scaleX(.38);
   transition:transform .36s cubic-bezier(.2,.8,.2,1),background-color .24s ease;
 }
-.songline-terminal-indicators button:is(:hover,:focus-visible,[aria-current]){ color:var(--feature-accent,#ffe0bd); }
+.songline-terminal-indicators button:is(:hover,:focus-visible,[aria-current],[data-pending]){ color:var(--feature-accent,#ffe0bd); }
+.songline-terminal-indicators button[data-pending] i{ transform:scaleX(.7); }
+@media(prefers-reduced-motion:no-preference){
+  .songline-terminal-indicators button[data-pending] i{ animation:recommend-wait .8s ease-in-out .18s infinite alternate; }
+}
+@keyframes recommend-wait{ to{ opacity:.4; } }
 .songline-terminal-indicators button[aria-current] i{ transform:scaleX(1); }
 .songline-terminal-indicators button:focus-visible{ outline:1px solid currentColor; outline-offset:-3px; }
 @media(pointer:coarse){.songline-terminal-indicators button{width:40px;height:40px}}

@@ -21,7 +21,7 @@
 
 CSS 加载顺序是层叠契约，不能按文件名或大小重排。基础 token 和公共样式先加载，页面样式随后，触屏布局与返回控件按照样式入口中的顺序覆盖。局部更新与直开必须恢复同样的顺序和完整资源版本 URL。
 
-公共导航等六份相邻样式合并为 `css/site-shell`。公共脚本按执行位置分为 `js/site-shell` 和 `js/site-controls`，分别在核心入口和页脚声明。每组只使用同一目录的文件，以保留相对路径。需要独立加载、读取自身地址或依赖特定标签属性的文件继续使用单独的标签。直开先注册页面模块，再由 `page-transition.js` 等待显示所需的模块。
+公开页的公共样式按层叠顺序分为 `css/site-base`（基础样式）、`css/site-shell`（导航与过场等）、`css/site-touch`（触屏与隐私提示）、`css/site-controls`（返回控件与多语言）。页面专属样式仍在原位置插入。预加载时避免再引用已合并的单个文件。公共脚本按执行位置分为 `js/site-shell` 和 `js/site-controls`，分别在核心入口和页脚声明。每组只使用同一目录的文件，以保留相对路径。需要独立加载、读取自身地址或依赖特定标签属性的文件继续使用单独的标签。直开先注册页面模块，再由 `page-transition.js` 等待显示所需的模块。
 
 公开页专用代码放在 `frontend/site/static/js/pages/<页面>/` 与 `frontend/site/static/css/pages/<页面>/`，工具代码放在 `tools/` 子目录，新增需要随仓库保存的第三方 JS 时使用 `frontend/site/static/js/vendor/`。公共逻辑才放根目录。后台主样式为 `frontend/admin/static/creator-center.css`。
 

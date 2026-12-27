@@ -7,7 +7,8 @@ function fixture(count=2,observe=false){
   return {dataset:{},isConnected:true,attributes:{},classList:{add(...names){names.forEach(n=>classes.add(n));},remove(...names){names.forEach(n=>classes.delete(n));},toggle(name,on){if(on)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)},addEventListener(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},removeEventListener(type,fn){listeners.get(type)?.delete(fn);},emit(type,event={}){for(const fn of [...(listeners.get(type)||[])])fn(event);},listenerCount(){return [...listeners.values()].reduce((sum,set)=>sum+set.size,0);},setAttribute(name,value){this.attributes[name]=value;},removeAttribute(name){delete this.attributes[name];},querySelector(){return null;}};
  }
  const frames=new Map(),timers=new Map();let serial=0,fallbacks=0;
- const panel=element(),copy=element(),tip=element();
+ const panel=element(),copy=element(),tip=element(),next=element(),previous=element();
+ panel.querySelector=selector=>selector==='[data-home-recommend-next]'?next:selector==='[data-home-recommend-previous]'?previous:null;
  const indicators=Array.from({length:count},element),cards=Array.from({length:count},element);
  indicators.forEach((item,i)=>item.dataset.homeRecommendIndex=String(i));copy.dataset.homeCopyEmail='mail@example.test';
  const homePanel={dataset:{homePanelState:'system'}};
@@ -27,7 +28,7 @@ function fixture(count=2,observe=false){
  let copyResolve,copyReject;const clipboard={writeText:()=>new Promise((resolve,reject)=>{copyResolve=resolve;copyReject=reject;})};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../frontend/site/static/js/pages/home/recommendations.js'),'utf8'),{window,document,navigator:{clipboard},console});
  window.SonglineInitHomeRecommendations(document);
- return {window,document,panel,copy,tip,cards,indicators,frames,timers,all:[window,document,panel,copy,...indicators],fallbacks:()=>fallbacks,resolveCopy:()=>copyResolve(),rejectCopy:()=>copyReject(new Error('permission')),flushFrames(){for(const [id,fn] of [...frames]){frames.delete(id);fn();}}};
+ return {window,document,panel,copy,tip,cards,indicators,frames,timers,next,previous,all:[window,document,panel,copy,next,previous,...indicators],fallbacks:()=>fallbacks,resolveCopy:()=>copyResolve(),rejectCopy:()=>copyReject(new Error('permission')),flushFrames(){for(const [id,fn] of [...frames]){frames.delete(id);fn();}}};
 }
 test('recommendation departure removes local/global listeners and every scheduled task',async()=>{
  const f=fixture();f.panel.emit('focusout');f.indicators[1].emit('click');await settle();
@@ -107,4 +108,51 @@ test('BFCache suspends work without unbinding controls and restores a single car
  }
  f.indicators[1].emit('click');await settle();assert(f.cards[1].classList.contains('is-active'));
  f.window.emit('pagehide',{persisted:false});assert.equal(f.all.reduce((sum,e)=>sum+e.listenerCount(),0),0);assert.equal(f.timers.size,0);
+});
+
+function delayedCovers(){
+ const f=fixture(3,true),requests=[];
+ f.cards.forEach((card,index)=>card.querySelector=()=>({dataset:{},index}));
+ f.window.SonglineResources={image:img=>new Promise(resolve=>requests.push({index:img.index,resolve}))};
+ return {...f,requests};
+}
+test('rapid steps use the requested slide and ignore stale cover completions',async()=>{
+ const f=delayedCovers();
+ f.next.emit('click');f.next.emit('click');
+ assert.deepEqual(f.requests.map(r=>r.index),[1,2]);
+ assert.equal(f.indicators[1].attributes['data-pending'],undefined);
+ assert.equal(f.indicators[2].attributes['data-pending'],'');
+ assert.equal(f.indicators[0].attributes['aria-current'],'true');
+ assert.equal(f.timers.size,0);
+ f.requests[1].resolve({failed:false});await settle();
+ f.requests[0].resolve({failed:false});await settle();
+ assert.equal(f.indicators[2].attributes['aria-current'],'true');
+ assert.equal(f.indicators[2].attributes['data-pending'],undefined);
+ assert.equal([...f.timers.values()].filter(t=>t.delay===5200).length,1);
+});
+test('selecting the current slide cancels an outstanding switch, including reverse steps',async()=>{
+ const f=delayedCovers();
+ f.previous.emit('click');f.next.emit('click');
+ f.next.emit('click');f.indicators[0].emit('click');
+ f.requests.forEach(r=>r.resolve({failed:false}));await settle();
+ assert.equal(f.indicators[0].attributes['aria-current'],'true');
+ assert(f.indicators.every(i=>!('data-pending' in i.attributes)));
+ assert.equal(f.timers.size,1);
+});
+test('autoplay waits for the cover, reuses a matching click and recovers after failure',async()=>{
+ const f=delayedCovers();
+ const [id,timer]=[...f.timers][0];f.timers.delete(id);timer.fn();
+ assert.equal(f.timers.size,0);
+ f.panel.emit('mouseenter');f.next.emit('click');
+ assert.equal(f.requests.length,1);
+ assert.equal(f.indicators[1].attributes['data-pending'],'');
+ f.requests[0].resolve({failed:true});await settle();
+ assert.equal(f.indicators[1].attributes['data-pending'],undefined);
+ assert.equal(f.indicators[0].attributes['aria-current'],'true');
+ f.panel.emit('mouseleave');assert.equal(f.timers.size,1);
+ f.next.emit('click');f.window.setVisible(false);
+ assert.equal(f.indicators[1].attributes['data-pending'],undefined);
+ f.requests[1].resolve({failed:false});await settle();
+ assert.equal(f.indicators[0].attributes['aria-current'],'true');
+ assert.equal(f.timers.size,0);
 });

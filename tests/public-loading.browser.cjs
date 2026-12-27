@@ -1,6 +1,7 @@
 // Use the isolated Hugo fixture. No real messages, scores or external requests.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const {launch, ready} = require('./helpers/interaction-fixture.cjs');
 const {offlineSite} = require('./helpers/offline-site.cjs');
 const build = path.resolve(process.env.BLOG_UI_BUILD || 'build/public');
@@ -25,6 +26,22 @@ async function check(browser, width, reduced) {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await ready(page, base, '/');
+    const bundles = {
+      'site-base':['foundation','site','site-modern'],
+      'site-touch':['touch-layout','privacy'],
+      'site-controls':['back-controls','i18n']
+    };
+    const paths = requests.map(url => new URL(url, base).pathname);
+    for (const [bundle, parts] of Object.entries(bundles)) {
+      const links = paths.filter(url => url.startsWith(`/css/${bundle}.`));
+      assert.equal(links.length, 1, bundle);
+      const css = parts.map(name => {
+        const file = `/css/${name}.css`;
+        assert(!paths.includes(file), `${file} should not load separately`);
+        return fs.readFileSync(path.join(build, file), 'utf8');
+      });
+      assert(fs.readFileSync(path.join(build, links[0]), 'utf8') === css.join('\n'), `${bundle} preserves cascade order`);
+    }
     assert(requests.includes('/uploads/admin/friends/snowMan.png?preview=320'));
     assert(!requests.includes('/uploads/admin/friends/snowMan.png'));
     assert(requests.includes('/uploads/admin/article/article_default.png?preview=640'));
