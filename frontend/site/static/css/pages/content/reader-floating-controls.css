@@ -15,6 +15,8 @@ body > .songline-reading-float-button{
 body > .back-to-top-button.songline-reading-float-button{bottom:104px!important}
 body > .scroll-to-bottom-button.songline-reading-float-button{bottom:48px!important}
 body > .songline-reading-float-button[hidden]{display:none!important}
+/* Keep the buttons visible through fade-out, except when the drawer opens. */
+html:not(.mobile-toc-open) body > .songline-reading-float-button{--reader-fade:.18s}
 body > .songline-reading-float-button:not(.show),
 html.mobile-toc-open body > :is(.songline-reading-float-button,.mobile-toc-fab){
   visibility:hidden!important;
@@ -24,6 +26,9 @@ html.mobile-toc-open body > :is(.songline-reading-float-button,.mobile-toc-fab){
 body > .songline-reading-float-button.show{
   opacity:1!important;
   pointer-events:auto!important;
+}
+@starting-style{
+  body > .songline-reading-float-button.show{opacity:0!important}
 }
 @media(max-width:980px){
   body > :is(.songline-reading-float-button,.mobile-toc-fab){

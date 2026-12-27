@@ -39,7 +39,9 @@ html:root body:has(.article-shell:not([hidden])) :is(main.container > [data-back
   background:var(--reader-button-bg,rgba(239,246,241,.96))!important;
   color:var(--article-ink,var(--text))!important;
   box-shadow:0 4px 14px rgba(12,27,38,.14)!important;
-  transform:none!important;transition:background-color .16s ease,border-color .16s ease,opacity .16s ease!important;
+  transform:none!important;
+  transition:background-color .16s ease,border-color .16s ease,
+    opacity var(--reader-fade,.16s) ease,visibility var(--reader-fade,0s) linear!important;
 }
 body.dark{--reader-button-bg:rgba(18,35,55,.96);--reader-button-hover:#203c54}
 html:root body:has(.article-shell:not([hidden])) :is(main.container > [data-back-icon],.songline-reading-float-button,.mobile-toc-fab) :is(.ui-icon,svg){
