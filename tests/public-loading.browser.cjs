@@ -67,7 +67,23 @@ async function check(browser, width, reduced) {
     assert.deepEqual(await petStates(), ['paused', 'paused']);
     await page.evaluate(() => document.querySelector('[data-home-panel-return]').click());
     assert.deepEqual(await petStates(), ['running', 'running']);
+    const homeTitle = await page.title();
+    const shareImage = page.locator('meta[property="og:image"]');
+    if (await shareImage.count()) {
+      assert.doesNotMatch(await shareImage.getAttribute('content'), /article_default\.png$/, 'Placeholder is not a share image');
+    }
+    assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), homeTitle);
     await page.evaluate(() => SonglinePageTransition.navigateLink('/friends/three/'));
+    assert.notEqual(await page.title(), homeTitle);
+    assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), await page.title());
+    assert.equal(await page.locator('meta[name="twitter:description"]').getAttribute('content'),
+      await page.locator('meta[name="description"]').getAttribute('content'));
+    assert.equal(await page.locator('head script[type="application/ld+json"][data-page-meta]').count(), 0);
+    const canonical = page.locator('link[rel=canonical]');
+    if (await canonical.count()) {
+      assert.equal(new URL(await canonical.getAttribute('href')).pathname, '/friends/three/');
+      assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /three-cover\.png$/);
+    }
     assert.equal(new URL(page.url()).pathname, '/friends/three/');
     assert(requests.includes('/uploads/admin/friends/profiles/three-cover.png?preview=1280'));
     assert(requests.includes('/uploads/admin/friends/profiles/three-avatar.jpg?preview=640'));

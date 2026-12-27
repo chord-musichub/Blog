@@ -182,8 +182,21 @@ func (app *App) runHugo(ctx context.Context) error {
 			"--destination", publicDir,
 		)
 	}
-	if app.cfg.PublicSiteURL != "" && strings.EqualFold(filepath.Base(parts[0]), "hugo") {
-		parts = append(parts, "--baseURL", app.cfg.PublicSiteURL)
+	if strings.EqualFold(filepath.Base(parts[0]), "hugo") && !hasHugoFlag(parts, "--baseURL") && !hasHugoFlag(parts, "-b") {
+		origin := app.cfg.PublicSiteURL
+		if origin == "" {
+			settings, err := app.loadSiteSettings()
+			if err != nil {
+				return err
+			}
+			origin, err = settingsURL(settings.Site.PublicOrigin, true)
+			if err != nil {
+				return err
+			}
+		}
+		if origin != "" {
+			parts = append(parts, "--baseURL", origin)
+		}
 	}
 	if strings.EqualFold(filepath.Base(parts[0]), "hugo") && !hasHugoFlag(parts, "--cleanDestinationDir") {
 		// Hugo 默认保留上一轮已经不再生成的文件；发布时清掉这些陈旧输出，
@@ -338,6 +351,22 @@ func withoutHugoSourceAndDestination(parts []string) []string {
 		filtered = append(filtered, part)
 	}
 	return filtered
+}
+
+// Use the same deployment URL for the settings preview and the published links.
+func (cfg Config) publicOrigin() string {
+	parts := strings.Fields(cfg.HugoCommand)
+	for i, part := range parts {
+		flag, value, hasValue := strings.Cut(part, "=")
+		if flag != "--baseURL" && flag != "-b" {
+			continue
+		}
+		if !hasValue && i+1 < len(parts) {
+			value = parts[i+1]
+		}
+		return value
+	}
+	return cfg.PublicSiteURL
 }
 
 func hasHugoFlag(parts []string, flag string) bool {

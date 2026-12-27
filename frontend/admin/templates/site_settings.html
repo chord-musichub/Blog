@@ -1,95 +1,98 @@
 {{template "admin-head" (dict "Title" "站点设置" "Data" . "Navigation" true)}}
-<body{{with .Settings.Background.Image}} class="admin-has-site-bg" style="--admin-site-bg-image:url('{{.}}');--admin-site-bg-height:{{default "420px" $.Settings.Background.Height}};--admin-site-bg-blur:{{default "18px" $.Settings.Background.Blur}};--admin-site-bg-opacity:{{default "0.38" $.Settings.Background.Opacity}};"{{end}}>
-{{with .Settings.Background.Image}}<div class="admin-site-bg-layer" aria-hidden="true"></div>{{end}}
-
+<body>
 {{template "admin-client-nav" .}}
-
 <main class="wrap wide settings-page">
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
-  {{if .Error}}<div class="flash error">{{.Error}}</div>{{end}}
+  {{if .Error}}<div class="flash error" role="alert" data-i18n-text>{{.Error}}</div>{{end}}
   <section class="settings-workspace">
     {{template "settings-sidebar" .}}
-    <section class="settings-detail">
-      <header class="settings-detail-header"><h1 data-i18n-ui>站点信息</h1></header>
-
-  <form method="post" action="{{adminURL "/admin/site"}}">
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>基础信息</h2>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>站点标题</span><input name="site_title" value="{{.Settings.Site.Title}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>公开显示名</span><input name="display_name" value="{{.Settings.Site.DisplayName}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>左上角 Logo 文本</span><input name="logo" value="{{.Settings.Site.Logo}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>左上角自定义图标</span><input name="logo_icon" value="{{.Settings.Site.LogoIcon}}" placeholder="/uploads/admin/logo/main_logo.png"></label>
-        <label><span class="i18n-copy" data-i18n-ui>浏览器标签页图标</span><input name="favicon" value="{{.Settings.Site.Favicon}}" placeholder="/uploads/favicon.png 或 /uploads/favicon.ico" data-i18n-attrs="placeholder"></label>
-        <label><span class="i18n-copy" data-i18n-ui>ICP备案号</span><input name="icp" value="{{.Settings.Site.ICP}}"></label>
+    <form method="post" action="{{adminURL "/admin/site"}}" class="settings-detail site-settings" data-site-settings data-origin="{{.PublicOrigin}}">
+      <header class="settings-detail-header">
+        <h1 data-i18n-ui>站点信息</h1>
+        <button type="submit" title="保存设置并重建公开站" data-i18n-attrs="title" data-i18n-ui>保存</button>
+      </header>
+      <section class="card site-discovery">
+        <div class="site-fields">
+          <h2 data-i18n-ui>搜索与分享</h2>
+          <label><span data-i18n-ui>站点名称</span><input required name="site_title" value="{{.Settings.Site.Title}}" maxlength="80"></label>
+          <label><span data-i18n-ui>首页标题</span><input name="home_title" value="{{.Settings.Site.HomeTitle}}" maxlength="120" placeholder="留空使用站点名称" data-i18n-attrs="placeholder"></label>
+          <label><span data-i18n-ui>站点简介</span><textarea name="description" rows="3" maxlength="320" placeholder="记录学习、创作与生活的个人博客。" data-i18n-attrs="placeholder">{{.Settings.Site.Description}}</textarea></label>
+          {{template "site-image-field" (dict "Name" "share_image" "Label" "默认分享图" "Value" .Settings.Site.ShareImage "Category" "articles" "Hint" "留空使用自定义封面或图标")}}
+          <label><span data-i18n-ui>图片说明</span><input name="share_image_alt" value="{{.Settings.Site.ShareImageAlt}}" maxlength="160" placeholder="简短描述分享图的内容" data-i18n-attrs="placeholder"></label>
+          {{if not .PublicOrigin}}
+          <label><span data-i18n-ui>公开站域名</span><input name="public_origin" type="url" value="{{.Settings.Site.PublicOrigin}}" placeholder="https://blog.example.com" spellcheck="false"><small data-i18n-ui>填写后可生成规范链接和完整的分享图片地址。</small></label>
+          {{end}}
+        </div>
+        <aside class="site-previews" hidden>
+          <div>
+            <h3 data-i18n-ui>搜索结果预览</h3>
+            <div class="site-search-source"><img data-preview-icon alt="" width="18" height="18" referrerpolicy="no-referrer" hidden><span data-preview-host></span></div>
+            <strong data-preview-title></strong>
+            <p data-preview-description></p>
+          </div>
+          <div>
+            <h3 data-i18n-ui>分享预览</h3>
+            <figure>
+              <div class="site-share-art">
+                <img data-preview-image alt="" decoding="async" referrerpolicy="no-referrer" hidden>
+                <span data-i18n-ui hidden>图片无法加载，请检查地址</span>
+              </div>
+              <figcaption><strong data-preview-title></strong><p data-preview-description></p></figcaption>
+            </figure>
+          </div>
+          <small data-i18n-ui>建议使用 1200 × 630 的横图。文章优先使用自己的摘要和封面。实际展示由搜索引擎和分享平台决定。</small>
+        </aside>
+      </section>
+      <div class="card site-sections">
+        <details {{if .Error}}open{{end}}>
+          <summary data-i18n-ui>站点图标与默认封面</summary>
+          <div class="grid2">
+            {{template "site-image-field" (dict "Name" "logo_icon" "Label" "导航栏图标" "Value" .Settings.Site.LogoIcon "Category" "site" "Hint" "/uploads/admin/logo/main_logo.png")}}
+            {{template "site-image-field" (dict "Name" "favicon" "Label" "浏览器标签页图标" "Value" .Settings.Site.Favicon "Category" "site" "Hint" "留空使用导航栏图标")}}
+            {{template "site-image-field" (dict "Name" "article_default_cover" "Label" "文章默认封面" "Value" .Settings.Pages.ArticleDefaultCover "Category" "articles" "Hint" "/uploads/admin/article/article_default.png")}}
+            {{template "site-image-field" (dict "Name" "friend_default_cover" "Label" "朋友详情默认图" "Value" .Settings.Pages.FriendDefaultCover "Category" "friends" "Hint" "/uploads/admin/friends/cover.png")}}
+          </div>
+        </details>
+        <details>
+          <summary data-i18n-ui>首页页脚</summary>
+          <div class="grid2">
+            <label><span data-i18n-ui>版权署名</span><input name="display_name" value="{{.Settings.Site.DisplayName}}"></label>
+            <label><span data-i18n-ui>ICP备案号</span><input name="icp" value="{{if ne .Settings.Site.ICP "暂无"}}{{.Settings.Site.ICP}}{{end}}"></label>
+            <label><span data-i18n-ui>页脚文案</span><input name="footer_text" value="{{.Settings.Site.FooterText}}"></label>
+          </div>
+        </details>
+        <details>
+          <summary data-i18n-ui>联系我</summary>
+          <input type="hidden" name="social_present" value="1">
+          <div class="site-contact">
+            <label class="check"><input type="checkbox" name="show_github" {{if .Settings.Social.ShowGitHub}}checked{{end}}><span data-i18n-ui>显示 GitHub</span></label>
+            <input aria-label="GitHub 链接" data-i18n-attrs="aria-label" name="github" value="{{.Settings.Social.GitHub}}" placeholder="https://github.com/">
+            <label class="check"><input type="checkbox" name="show_email" {{if .Settings.Social.ShowEmail}}checked{{end}}><span data-i18n-ui>显示邮箱</span></label>
+            <input aria-label="邮箱地址" data-i18n-attrs="aria-label" name="email" value="{{.Settings.Social.Email}}" placeholder="hello@example.com">
+            <label class="check"><input type="checkbox" name="show_bilibili" {{if .Settings.Social.ShowBilibili}}checked{{end}}><span data-i18n-ui>显示 B站</span></label>
+            <input aria-label="B站频道链接" data-i18n-attrs="aria-label" name="bilibili" value="{{.Settings.Social.Bilibili}}" placeholder="https://space.bilibili.com/">
+          </div>
+        </details>
+        <details {{if .Error}}open{{end}}>
+          <summary data-i18n-ui>文章留言</summary>
+          <div class="site-fields">
+            <input type="hidden" name="comments_present" value="1">
+            <label class="check"><input type="checkbox" name="comments_enabled" {{if .Settings.Comments.Enabled}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 启用 GitHub 留言</span></label>
+            <div class="grid2">
+              <label><span class="i18n-copy" data-i18n-ui>公开仓库</span><input name="comments_repo" value="{{.Settings.Comments.Repo}}" placeholder="用户名/仓库名" data-i18n-attrs="placeholder"></label>
+              <label><span class="i18n-copy" data-i18n-ui>仓库 ID</span><input name="comments_repo_id" value="{{.Settings.Comments.RepoID}}"></label>
+              <label><span class="i18n-copy" data-i18n-ui>讨论分类</span><input name="comments_category" value="{{.Settings.Comments.Category}}"></label>
+              <label><span class="i18n-copy" data-i18n-ui>分类 ID</span><input name="comments_category_id" value="{{.Settings.Comments.CategoryID}}"></label>
+            </div>
+            <p><span class="i18n-copy" data-i18n-ui>从 </span><a href="https://giscus.app/zh-CN" target="_blank" rel="noopener noreferrer" data-i18n-ui>giscus 配置页</a><span class="i18n-copy" data-i18n-ui>复制公开配置，无需 Token。留言默认公开，在 GitHub Discussions 管理。</span></p>
+          </div>
+        </details>
       </div>
-      <label><span class="i18n-copy" data-i18n-ui>页脚文案</span><input name="footer_text" value="{{.Settings.Site.FooterText}}"></label>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>首页当前展示</h2>
-      <label><span class="i18n-copy" data-i18n-ui>首页封面图路径</span><input name="hero_image" value="{{.Settings.Home.HeroImage}}" placeholder="/uploads/admin/background/qiandai_background.png"></label>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>创站时间</span><input name="founded_at" value="{{.Settings.Home.FoundedAt}}" placeholder="2026/5/8"></label>
-        <label><span class="i18n-copy" data-i18n-ui>首页推荐文章数量</span><input name="recommended_count" value="{{.Settings.Home.RecommendedCount}}" placeholder="6"></label>
-      </div>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>开机动画</h2>
-      <label><span class="i18n-copy" data-i18n-ui>100% 后显示的欢迎文字</span><input name="boot_welcome_text" value="{{.Settings.Boot.WelcomeText}}" placeholder="欢迎回来" data-i18n-attrs="placeholder"></label>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>默认图片与栏目</h2>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>朋友页标题</span><input name="friends_hero_title" value="{{.Settings.Pages.FriendsHeroTitle}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>朋友页 Hero 图</span><input name="friends_hero_image" value="{{.Settings.Pages.FriendsHeroImage}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>文章默认封面</span><input name="article_default_cover" value="{{.Settings.Pages.ArticleDefaultCover}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>朋友详情默认图</span><input name="friend_default_cover" value="{{.Settings.Pages.FriendDefaultCover}}"></label>
-      </div>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>全站背景图片</h2>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>背景图片路径</span><input name="background_image" value="{{.Settings.Background.Image}}" placeholder="/uploads/site-bg.png"></label>
-        <label><span class="i18n-copy" data-i18n-ui>背景高度</span><input name="background_height" value="{{.Settings.Background.Height}}" placeholder="420px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>模糊程度</span><input name="background_blur" value="{{.Settings.Background.Blur}}" placeholder="18px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>透明度 0-1</span><input name="background_opacity" value="{{.Settings.Background.Opacity}}" placeholder="0.38"></label>
-      </div>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>文章留言</h2>
-      <input type="hidden" name="comments_present" value="1">
-      <label class="check"><input type="checkbox" name="comments_enabled" {{if .Settings.Comments.Enabled}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 启用 GitHub 留言</span></label>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>公开仓库</span><input name="comments_repo" value="{{.Settings.Comments.Repo}}" placeholder="用户名/仓库名" data-i18n-attrs="placeholder"></label>
-        <label><span class="i18n-copy" data-i18n-ui>仓库 ID</span><input name="comments_repo_id" value="{{.Settings.Comments.RepoID}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>讨论分类</span><input name="comments_category" value="{{.Settings.Comments.Category}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>分类 ID</span><input name="comments_category_id" value="{{.Settings.Comments.CategoryID}}"></label>
-      </div>
-      <p><span class="i18n-copy" data-i18n-ui>从 </span><a href="https://giscus.app/zh-CN" target="_blank" rel="noopener noreferrer" data-i18n-ui>giscus 配置页</a><span class="i18n-copy" data-i18n-ui>复制公开配置，无需 Token。留言默认公开，在 GitHub Discussions 管理。</span></p>
-    </section>
-
-    <section class="card admin-settings-card">
-      <h2 data-i18n-ui>联系我</h2>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>GitHub 链接</span><input name="github" value="{{.Settings.Social.GitHub}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>邮箱地址</span><input name="email" value="{{.Settings.Social.Email}}" placeholder="xxx@example.com 或 mailto:xxx@example.com" data-i18n-attrs="placeholder"></label>
-        <label><span class="i18n-copy" data-i18n-ui>B站频道链接</span><input name="bilibili" value="{{.Settings.Social.Bilibili}}"></label>
-        <label><span class="i18n-copy" data-i18n-ui>B站图标路径</span><input name="bilibili_icon" value="{{.Settings.Social.BilibiliIcon}}"></label>
-      </div>
-      <label class="check"><input type="checkbox" name="show_github" {{if .Settings.Social.ShowGitHub}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 显示 GitHub</span></label>
-      <label class="check"><input type="checkbox" name="show_email" {{if .Settings.Social.ShowEmail}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 显示邮箱</span></label>
-      <label class="check"><input type="checkbox" name="show_bilibili" {{if .Settings.Social.ShowBilibili}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 显示 B站</span></label>
-    </section>
-
-    <div class="actions sticky-admin-actions"><button title="保存设置并重建公开站" data-i18n-attrs="title"><span class="btn-text" data-i18n-ui>保存</span></button></div>
-  </form>
-    </section>
+    </form>
   </section>
 </main>
+<script src="/static/media-upload.js?v=1"></script>
+<script src="/static/cover-uploader.js?v=22.12.0"></script>
+<script src="/static/site-settings.js?v=1"></script>
 </body>
 </html>

@@ -1,5 +1,4 @@
 {
-  "preset": "winter",
   "accent": "#38bdf8",
   "accent_2": "#0284c7",
   "background": "#f3f9ff",
@@ -9,8 +8,9 @@
   "radius": "24px",
   "shadow": "strong",
   "max_width": "1280px",
-  "hero_height": "320px",
-  "content_width": "880px",
   "body_font_size": "17px",
-  "watercolor": true
+  "reader_tone": "sage",
+  "mobile_font_size": "16px",
+  "line_height": "1.82",
+  "reader_width": "1120px"
 }

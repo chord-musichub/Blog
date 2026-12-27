@@ -294,7 +294,11 @@ func TestSettingsPagesRenderAsTwoPaneWorkspace(t *testing.T) {
 		response := httptest.NewRecorder()
 		app.render(response, name, data)
 		body := response.Body.String()
-		if response.Code != http.StatusOK || !strings.Contains(body, "settings-workspace") || !strings.Contains(body, "settings-sidebar") {
+		navigation := "settings-sidebar"
+		if name == "settings_hub.html" {
+			navigation = "settings-overview-list"
+		}
+		if response.Code != http.StatusOK || !strings.Contains(body, "settings-workspace") || !strings.Contains(body, navigation) || !strings.Contains(body, `href="/admin/site"`) {
 			t.Fatalf("%s did not render settings workspace: status=%d body=%s", name, response.Code, body)
 		}
 	}

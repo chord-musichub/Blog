@@ -2,7 +2,7 @@ package server
 
 import "net/http"
 
-// render enriches every admin page with the shared site and theme settings.
+// render enriches every admin page with the shared site settings.
 func (app *App) render(w http.ResponseWriter, name string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
@@ -10,11 +10,6 @@ func (app *App) render(w http.ResponseWriter, name string, data map[string]any) 
 	if _, ok := data["Settings"]; !ok {
 		if settings, err := app.loadSiteSettings(); err == nil {
 			data["Settings"] = settings
-		}
-	}
-	if _, ok := data["Theme"]; !ok {
-		if theme, err := app.loadThemeSettings(); err == nil {
-			data["Theme"] = theme
 		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

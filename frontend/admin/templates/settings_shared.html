@@ -14,3 +14,17 @@
   <a href="{{adminURL "/admin/manuscript"}}" {{if eq .SettingsSection "manuscript"}}class="active"{{end}}>{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>文章默认</span></a>
   {{end}}
 {{end}}
+
+{{define "site-image-field"}}
+<div class="site-image-field" data-media-url="{{adminURL "/admin/media"}}?library=admin" data-media-category="{{.Category}}">
+  <label for="{{.Name}}" data-i18n-ui>{{.Label}}</label>
+  <div class="site-image-input">
+    <input id="{{.Name}}" name="{{.Name}}" value="{{.Value}}" placeholder="{{.Hint}}" data-i18n-attrs="placeholder" spellcheck="false">
+    <label class="btn small secondary cover-upload-button">
+      <span data-i18n-ui>上传图片</span>
+      <input class="site-file" type="file" aria-label="上传图片" data-i18n-attrs="aria-label" aria-describedby="{{.Name}}-status" data-cover-upload data-cover-target="#{{.Name}}" data-cover-status="#{{.Name}}-status" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
+    </label>
+  </div>
+  <small id="{{.Name}}-status" role="status"></small>
+</div>
+{{end}}

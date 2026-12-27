@@ -42,6 +42,11 @@ type CommentSettings struct {
 }
 
 type SiteBasic struct {
+	HomeTitle        string `json:"home_title,omitempty"`
+	Description      string `json:"description,omitempty"`
+	ShareImage       string `json:"share_image,omitempty"`
+	ShareImageAlt    string `json:"share_image_alt,omitempty"`
+	PublicOrigin     string `json:"public_origin,omitempty"`
 	Title            string `json:"title"`
 	DisplayName      string `json:"display_name"`
 	FooterText       string `json:"footer_text"`
@@ -140,7 +145,18 @@ type ContentArea struct {
 
 // ThemeSettings 是 CSS 变量生成器读取的主题配置。
 type ThemeSettings struct {
-	Preset       string `json:"preset"`
+	ReaderTone     string `json:"reader_tone"`
+	MobileFontSize string `json:"mobile_font_size"`
+	LineHeight     string `json:"line_height"`
+	ReaderWidth    string `json:"reader_width"`
+	HomeLight      string `json:"home_light,omitempty"`
+	HomeDark       string `json:"home_dark,omitempty"`
+	PostsLight     string `json:"posts_light,omitempty"`
+	PostsDark      string `json:"posts_dark,omitempty"`
+	BodyFontSize   string `json:"body_font_size"`
+	// Preserve old palettes and historical values on save. The scene layout
+	// no longer uses the banner or the old inner-card width.
+	Preset       string `json:"preset,omitempty"`
 	Accent       string `json:"accent"`
 	Accent2      string `json:"accent_2"`
 	Background   string `json:"background"`
@@ -150,8 +166,7 @@ type ThemeSettings struct {
 	Radius       string `json:"radius"`
 	Shadow       string `json:"shadow"`
 	MaxWidth     string `json:"max_width"`
-	HeroHeight   string `json:"hero_height"`
-	ContentWidth string `json:"content_width"`
-	BodyFontSize string `json:"body_font_size"`
-	Watercolor   bool   `json:"watercolor"`
+	HeroHeight   string `json:"hero_height,omitempty"`
+	ContentWidth string `json:"content_width,omitempty"`
+	Watercolor   bool   `json:"watercolor,omitempty"`
 }

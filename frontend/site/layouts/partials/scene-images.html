@@ -1,0 +1,8 @@
+{{- /* One source for initial hints, in-document navigation and the painted scenes. */ -}}
+{{- $theme := .Site.Data.theme -}}
+{{- return (dict
+  "homeLight" ($theme.home_light | default "/uploads/admin/background/web-v1/qiandai_background.webp")
+  "homeDark" ($theme.home_dark | default "/uploads/admin/background/web-v1/qiandai-background-black.webp")
+  "postsLight" ($theme.posts_light | default "/uploads/admin/background/web-v1/ground-background.webp")
+  "postsDark" ($theme.posts_dark | default "/uploads/admin/background/web-v1/ground-back-black.webp")
+) -}}

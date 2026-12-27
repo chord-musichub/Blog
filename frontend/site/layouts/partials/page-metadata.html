@@ -1,0 +1,57 @@
+{{- $cfg := .Site.Data.site -}}
+{{- $site := $cfg.site -}}
+{{- $name := $site.title | default .Site.Title -}}
+{{- $title := printf "%s - %s" .Title $name -}}
+{{- $description := $site.description | default .Site.Params.description -}}
+{{- /* The bundled article placeholder says “暂无图片”. Never use it as an automatic social preview. */ -}}
+{{- $placeholder := "/uploads/admin/article/article_default.png" -}}
+{{- $fallback := $cfg.pages.article_default_cover -}}
+{{- if eq $fallback $placeholder }}{{ $fallback = "" }}{{ end -}}
+{{- $icon := $site.logo_icon | default $site.favicon -}}
+{{- $image := $site.share_image | default $fallback | default $icon -}}
+{{- $alt := $site.share_image_alt | default $name -}}
+{{- $type := "website" -}}
+{{- if .IsHome -}}
+  {{- $title = $site.home_title | default $name -}}
+{{- else -}}
+  {{- if and .IsPage (eq .Section "posts") -}}
+    {{- $type = "article" -}}
+    {{- if and .Params.cover (ne .Params.cover $placeholder) }}{{ $image = .Params.cover }}{{ $alt = .Title }}{{ end -}}
+    {{- if not (or .Params.summary .Description) -}}
+      {{- with .Summary | plainify | truncate 160 }}{{ $description = . }}{{ end -}}
+    {{- end -}}
+  {{- else if eq .Layout "friend-profile" -}}
+    {{- with .Params.friend_bio }}{{ $description = . }}{{ end -}}
+    {{- if and .Params.friend_cover (ne .Params.friend_cover $placeholder) }}{{ $image = .Params.friend_cover }}{{ $alt = .Title }}{{ end -}}
+  {{- end -}}
+  {{- $description = .Params.summary | default .Description | plainify | default $description -}}
+{{- end -}}
+{{- $description = trim (replaceRE `\s+` " " $description) " " -}}
+{{- $absolute := gt (len (findRE "^https?://" .Site.BaseURL)) 0 -}}
+{{- $useIcon := eq $image $icon -}}
+{{- if $image }}{{ $image = $image | absURL }}{{ end -}}
+{{- $hasImage := and $image (findRE "^https?://" $image) -}}
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $description }}" data-page-meta>
+{{ if $absolute -}}
+<link rel="canonical" href="{{ .Permalink }}" data-page-meta>
+<meta property="og:url" content="{{ .Permalink }}" data-page-meta>
+{{ end -}}
+<meta property="og:type" content="{{ $type }}" data-page-meta>
+<meta property="og:site_name" content="{{ $name }}" data-page-meta>
+<meta property="og:title" content="{{ $title }}" data-page-meta>
+<meta property="og:description" content="{{ $description }}" data-page-meta>
+<meta name="twitter:card" content="{{ if and $hasImage (not $useIcon) }}summary_large_image{{ else }}summary{{ end }}" data-page-meta>
+<meta name="twitter:title" content="{{ $title }}" data-page-meta>
+<meta name="twitter:description" content="{{ $description }}" data-page-meta>
+{{ if $hasImage -}}
+<meta property="og:image" content="{{ $image }}" data-page-meta>
+<meta property="og:image:alt" content="{{ $alt }}" data-page-meta>
+<meta name="twitter:image" content="{{ $image }}" data-page-meta>
+<meta name="twitter:image:alt" content="{{ $alt }}" data-page-meta>
+{{ end -}}
+{{ if and .IsHome $absolute -}}
+{{ $schema := dict "@context" "https://schema.org" "@type" "WebSite" "name" $name "url" .Permalink "description" $description -}}
+{{ if $hasImage }}{{ $schema = merge $schema (dict "image" $image) }}{{ end -}}
+<script type="application/ld+json" data-page-meta>{{ $schema | jsonify | safeJS }}</script>
+{{ end -}}

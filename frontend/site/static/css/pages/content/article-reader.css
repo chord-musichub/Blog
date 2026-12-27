@@ -3,7 +3,7 @@
 
 /* v8.6：文章详情页深色阅读体验优化 */
 .article-reader.markdown-body{
-  line-height:1.84;
+  line-height:var(--reader-leading,1.84);
 }
 .article-toc{
   color:var(--text);
@@ -412,11 +412,11 @@ body.dark .toc-toggle{
   width:210px !important;
 }
 .markdown-body{
-  font-size:17.5px;
+  font-size:var(--reader-size,17px);
 }
 .markdown-body p,
 .markdown-body li{
-  line-height:1.82;
+  line-height:var(--reader-leading,1.82);
 }
 
 /* 宽屏再给正文多一点空间，但不拉到难读的程度 */
@@ -723,8 +723,8 @@ body[data-page-section="posts"] .article-intro{
     --reader-rail-width:210px;
     --reader-rail-gap:22px;
     --reader-edge:18px;
-    width:min(1120px, calc(100% - 2 * (var(--reader-rail-width) + var(--reader-rail-gap) + var(--reader-edge)))) !important;
-    max-width:1120px !important;
+    width:min(var(--reader-width,1120px), calc(100% - 2 * (var(--reader-rail-width) + var(--reader-rail-gap) + var(--reader-edge)))) !important;
+    max-width:var(--reader-width,1120px) !important;
     box-sizing:border-box;
     margin-left:auto;
     margin-right:auto;

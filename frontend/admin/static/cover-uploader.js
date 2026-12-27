@@ -79,7 +79,7 @@
         document.querySelectorAll('.cover-option').forEach(option => {
           option.classList.toggle('active', option.getAttribute('data-cover') === result.path);
         });
-        showStatus('已上传，可继续裁剪。');
+        showStatus(input.closest('[data-site-settings],[data-appearance]') ? '图片已上传，保存后生效。' : '已上传，可继续裁剪。');
       } catch (error) {
         if (error.name === 'AbortError') showStatus('已取消上传');
         else showStatus(error.message || '上传封面失败', true);

@@ -8,8 +8,10 @@
   --radius:24px;
   --max:1280px;
   --shadow:0 24px 70px rgba(39,74,112,.16);
+  --reader-size:17px;
+  --reader-mobile-size:16px;
+  --reader-leading:1.82;
+  --reader-width:1120px;
+  --reader-light-accent:#547d6d;
+  --reader-dark-accent:#a9c8bc;
 }
-.hero-banner{min-height:320px}
-.page-hero{min-height:calc(320px - 30px)}
-.markdown-body{font-size:17px}
-.article-reader{max-width:880px}

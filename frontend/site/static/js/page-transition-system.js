@@ -334,19 +334,20 @@
         catch(error){}
       }
       document.body.className = nextBody.className || '';
-      ['pageKind', 'pageSection', 'pageLayout', 'pageScene', 'bootWelcome'].forEach(function(name){
+      ['pageKind', 'pageSection', 'pageLayout', 'pageScene'].forEach(function(name){
         if(nextBody.dataset && nextBody.dataset[name]) document.body.dataset[name] = nextBody.dataset[name];
         else delete document.body.dataset[name];
-        if(name !== 'bootWelcome'){
-          if(nextBody.dataset && nextBody.dataset[name]) root.dataset[name] = nextBody.dataset[name];
-          else delete root.dataset[name];
-        }
+        if(nextBody.dataset && nextBody.dataset[name]) root.dataset[name] = nextBody.dataset[name];
+        else delete root.dataset[name];
       });
       window.SonglineTheme.apply(theme);
     }
-    var nextDescription = doc.querySelector('meta[name="description"]');
-    var description = document.querySelector('meta[name="description"]');
-    if(nextDescription && description) description.setAttribute('content', nextDescription.getAttribute('content') || '');
+    // A new page can omit optional images and canonical links. Drop the entire old set.
+    var metadata = 'meta[data-page-meta],link[rel="canonical"][data-page-meta],script[type="application/ld+json"][data-page-meta]';
+    document.head.querySelectorAll(metadata).forEach(function(node){ node.remove(); });
+    doc.head.querySelectorAll(metadata).forEach(function(node){
+      document.head.appendChild(document.importNode(node, true));
+    });
     var currentScene = document.getElementById('songline-scene-resources');
     if(nextScene && currentScene) currentScene.textContent = nextScene.textContent;
     await syncPageStyles(doc);

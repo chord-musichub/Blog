@@ -1,6 +1,14 @@
 {{- $scene := partial "scene-resources.html" . -}}
 <script id="songline-scene-resources" type="application/json">{{ $scene | jsonify | safeJS }}</script>
 <style id="songline-scene-entry-style">
+{{ with partialCached "scene-images.html" . }}
+:root{
+  --scene-home-light:url('{{ .homeLight }}');
+  --scene-home-dark:url('{{ .homeDark }}');
+  --scene-posts-light:url('{{ .postsLight }}');
+  --scene-posts-dark:url('{{ .postsDark }}');
+}
+{{ end }}
 {{ readFile "static/css/transition-loader.css" | safeCSS }}
 /* Critical entry shell exists before external CSS, using the same loader as navigation. */
 #songline-scene-entry-loader{position:fixed;inset:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;z-index:2147482998;background:#020304;pointer-events:auto;opacity:1;visibility:visible;transform:none;transition:opacity .44s ease}

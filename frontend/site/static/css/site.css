@@ -562,6 +562,8 @@ body.has-site-bg{
 body.dark.has-site-bg{
   background:linear-gradient(180deg,#0d1728 0%,#111827 100%);
 }
+/* The layer survives in-document navigation even when the legacy background is empty. */
+body:not([data-page-kind="home"]):not([data-page-section="posts"]) .site-bg-layer[data-scene-only]{display:none}
 .site-bg-layer{
   position:fixed;
   inset:0 0 auto 0;

@@ -4,7 +4,7 @@ body[data-page-kind="home"]{
   background:#f3c3ad!important;
 }
 body[data-page-kind="home"] .site-bg-layer{
-  --site-bg-image:url('/uploads/admin/background/web-v1/qiandai_background.webp')!important;
+  --site-bg-image:var(--scene-home-light)!important;
   --site-bg-height:100svh!important;
   --site-bg-blur:0px!important;
   --site-bg-opacity:1!important;

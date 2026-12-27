@@ -1,8 +1,10 @@
 package server
 
 import (
+	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -44,6 +46,102 @@ func (app *App) handleManuscriptSettings(w http.ResponseWriter, r *http.Request)
 	app.redirect(w, r, "/settings?msg=稿件设置已保存并重建公开站", http.StatusSeeOther)
 }
 
+// Accept site paths and HTTP(S) images, never credentials or executable URLs.
+func settingsURL(raw string, origin bool) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	u, err := url.Parse(raw)
+	if err == nil && !strings.ContainsAny(raw, "\\\r\n\t") && u.User == nil {
+		if !origin && !u.IsAbs() && u.Host == "" && u.Path != "" && !strings.HasPrefix(u.Path, "//") {
+			return cleanPublicPath(raw), nil
+		}
+		if (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" {
+			if !origin {
+				return u.String(), nil
+			}
+			if (u.Path == "" || u.Path == "/") && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
+				return u.Scheme + "://" + u.Host, nil
+			}
+		}
+	}
+	if origin {
+		return "", errors.New("请填写完整的公开站域名，例如 https://blog.example.com，不含路径或参数。")
+	}
+	return "", errors.New("图片请使用站内路径或完整的 HTTP(S) 地址。")
+}
+
+// Only update fields sent by this form. Older tabs and retired fields keep their values.
+func applySiteForm(settings *SiteSettings, form url.Values, fixedOrigin bool) error {
+	text := func(name string, dest *string) {
+		if form.Has(name) {
+			*dest = strings.TrimSpace(form.Get(name))
+		}
+	}
+	site := &settings.Site
+	text("site_title", &site.Title)
+	text("home_title", &site.HomeTitle)
+	text("description", &site.Description)
+	text("share_image_alt", &site.ShareImageAlt)
+	text("display_name", &site.DisplayName)
+	text("footer_text", &site.FooterText)
+	text("icp", &site.ICP)
+	text("github", &settings.Social.GitHub)
+	text("bilibili", &settings.Social.Bilibili)
+	if form.Has("email") {
+		settings.Social.Email = normalizeContactHref(form.Get("email"), "mailto")
+	}
+	legacySocial := form.Has("github") && form.Has("email") && form.Has("bilibili")
+	if form.Has("social_present") || legacySocial {
+		settings.Social.ShowGitHub = form.Get("show_github") == "on"
+		settings.Social.ShowEmail = form.Get("show_email") == "on"
+		settings.Social.ShowBilibili = form.Get("show_bilibili") == "on"
+	}
+	if form.Get("comments_present") == "1" {
+		settings.Comments.Enabled = form.Get("comments_enabled") == "on"
+		text("comments_repo", &settings.Comments.Repo)
+		text("comments_repo_id", &settings.Comments.RepoID)
+		text("comments_category", &settings.Comments.Category)
+		text("comments_category_id", &settings.Comments.CategoryID)
+	}
+	fields := []struct {
+		name string
+		dest *string
+	}{
+		{"share_image", &site.ShareImage}, {"logo_icon", &site.LogoIcon}, {"favicon", &site.Favicon},
+		{"article_default_cover", &settings.Pages.ArticleDefaultCover}, {"friend_default_cover", &settings.Pages.FriendDefaultCover},
+		{"public_origin", &site.PublicOrigin},
+	}
+	var invalid error
+	for _, f := range fields {
+		origin := f.name == "public_origin"
+		if !form.Has(f.name) || (origin && fixedOrigin) {
+			continue
+		}
+		value, err := settingsURL(form.Get(f.name), origin)
+		if err != nil {
+			invalid = err
+			value = form.Get(f.name)
+		}
+		*f.dest = value
+	}
+	if invalid != nil {
+		return invalid
+	}
+	if form.Has("site_title") && site.Title == "" {
+		return errors.New("请填写站点名称。")
+	}
+	if form.Get("comments_present") == "1" {
+		comments, err := normalizeCommentSettings(settings.Comments)
+		if err != nil {
+			return err
+		}
+		settings.Comments = comments
+	}
+	return nil
+}
+
 func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 	u, _ := app.currentUser(r)
 	settings, err := app.loadSiteSettings()
@@ -51,9 +149,15 @@ func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "读取站点设置失败: "+err.Error(), 500)
 		return
 	}
+	origin := app.cfg.publicOrigin()
+	render := func(message string) {
+		app.render(w, "site_settings.html", map[string]any{
+			"User": u, "Settings": settings, "SettingsSection": "site", "PublicOrigin": origin,
+			"Flash": r.URL.Query().Get("msg"), "Error": message,
+		})
+	}
 	if r.Method == http.MethodGet {
-		theme, _ := app.loadThemeSettings()
-		app.render(w, "site_settings.html", map[string]any{"User": u, "Settings": settings, "Theme": theme, "Flash": r.URL.Query().Get("msg"), "SettingsSection": "site"})
+		render("")
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -64,53 +168,11 @@ func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", 400)
 		return
 	}
-	settings.Site.Title = strings.TrimSpace(r.FormValue("site_title"))
-	settings.Site.DisplayName = strings.TrimSpace(r.FormValue("display_name"))
-	settings.Site.Logo = strings.TrimSpace(r.FormValue("logo"))
-	settings.Site.LogoIcon = cleanPublicPath(r.FormValue("logo_icon"))
-	settings.Site.Favicon = cleanPublicPath(r.FormValue("favicon"))
-	settings.Site.FooterText = strings.TrimSpace(r.FormValue("footer_text"))
-	settings.Site.ICP = strings.TrimSpace(r.FormValue("icp"))
-	settings.Site.EnableDarkToggle = true
-	// v20.18.5: 首页欢迎区只保留封面图，Hero 标题/副标题已从后台 UI 移除；保留旧值避免破坏历史数据。
-	settings.Home.HeroImage = cleanPublicPath(r.FormValue("hero_image"))
-	settings.Home.FoundedAt = strings.TrimSpace(r.FormValue("founded_at"))
-	settings.Home.RecommendedCount = safeIntRange(r.FormValue("recommended_count"), 1, 12, 6)
-	// Retired presentation fields remain untouched in stored configuration.
-	settings.Boot.WelcomeText = strings.TrimSpace(r.FormValue("boot_welcome_text"))
-	if settings.Boot.WelcomeText == "" {
-		settings.Boot.WelcomeText = defaultSiteSettings().Boot.WelcomeText
-	}
-	// Standalone tag presentation fields are retired. Preserve stored values
-	// instead of clearing them when the current form no longer submits them.
-	settings.Pages.FriendsHeroTitle = strings.TrimSpace(r.FormValue("friends_hero_title"))
-	settings.Pages.FriendsHeroImage = cleanPublicPath(r.FormValue("friends_hero_image"))
-	settings.Pages.ArticleDefaultCover = cleanPublicPath(r.FormValue("article_default_cover"))
-	settings.Pages.FriendDefaultCover = cleanPublicPath(r.FormValue("friend_default_cover"))
-	settings.Background.Image = cleanPublicPath(r.FormValue("background_image"))
-	settings.Background.Height = safeCSSSize(r.FormValue("background_height"), "420px")
-	settings.Background.Blur = safeCSSSize(r.FormValue("background_blur"), "18px")
-	settings.Background.Opacity = safeCSSNumber(r.FormValue("background_opacity"), "0.38")
-	settings.Social.GitHub = strings.TrimSpace(r.FormValue("github"))
-	settings.Social.Email = normalizeContactHref(strings.TrimSpace(r.FormValue("email")), "mailto")
-	settings.Social.Bilibili = strings.TrimSpace(r.FormValue("bilibili"))
-	settings.Social.BilibiliIcon = cleanPublicPath(r.FormValue("bilibili_icon"))
-	settings.Social.ShowGitHub = r.FormValue("show_github") == "on"
-	settings.Social.ShowEmail = r.FormValue("show_email") == "on"
-	settings.Social.ShowBilibili = r.FormValue("show_bilibili") == "on"
-	// An older open settings form must not silently reset the new feature.
-	if r.FormValue("comments_present") == "1" {
-		settings.Comments, err = normalizeCommentSettings(CommentSettings{
-			Enabled: r.FormValue("comments_enabled") == "on",
-			Repo:    r.FormValue("comments_repo"), RepoID: r.FormValue("comments_repo_id"),
-			Category: r.FormValue("comments_category"), CategoryID: r.FormValue("comments_category_id"),
-		})
-		if err != nil {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusBadRequest)
-			app.render(w, "site_settings.html", map[string]any{"User": u, "Settings": settings, "Error": err.Error(), "SettingsSection": "site"})
-			return
-		}
+	if err := applySiteForm(&settings, r.PostForm, origin != ""); err != nil {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusBadRequest)
+		render(err.Error())
+		return
 	}
 
 	if err := app.saveSiteSettings(settings); err != nil {
@@ -122,5 +184,5 @@ func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 		app.redirect(w, r, "/admin/site?msg=设置已保存，但公开站构建失败，请看日志", http.StatusSeeOther)
 		return
 	}
-	app.redirect(w, r, "/settings?msg=站点设置已保存并重建公开站", http.StatusSeeOther)
+	app.redirect(w, r, "/admin/site?msg=站点设置已保存并重建公开站", http.StatusSeeOther)
 }

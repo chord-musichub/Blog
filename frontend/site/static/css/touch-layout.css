@@ -127,7 +127,7 @@
   html body .article-shell{width:100%!important;max-width:none!important;display:block!important;padding:8px!important;box-sizing:border-box}
   html body .article-reader{padding:18px 14px!important;min-width:0!important}
   html body .article-intro h1{font-size:30px!important;line-height:1.25!important;overflow-wrap:anywhere}
-  html body .markdown-body{font-size:16px!important;line-height:1.85!important;overflow-wrap:anywhere}
+  html body .markdown-body{font-size:var(--reader-mobile-size,16px)!important;line-height:var(--reader-leading,1.85)!important;overflow-wrap:anywhere}
   html body .markdown-body pre,html body .markdown-body table{max-width:100%;overflow:auto}
   html body .article-toc{display:none!important}
   html:root body > .scroll-to-bottom-button[data-songline-float-portal]{bottom:calc(88px + env(safe-area-inset-bottom))!important}

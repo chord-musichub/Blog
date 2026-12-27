@@ -12,7 +12,7 @@ const toggle=source('site/static/js/theme-toggle.js');
 
 function page(section){
  const manifest={textContent:JSON.stringify({forceDark:section==='friends',light:['day'],dark:['night']})};
- return {body:{dataset:{pageSection:section}},getElementById:()=>manifest,querySelector:()=>null};
+ return {head:{querySelectorAll:()=>[]},body:{dataset:{pageSection:section}},getElementById:()=>manifest,querySelector:()=>null};
 }
 function fixture({saved,legacy,section='home',blocked=false}={}){
  const values={'songline-theme':saved,'gexian-admin-theme':legacy},writes=[],requests=[];

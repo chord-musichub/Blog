@@ -99,14 +99,14 @@
     </div>
 
     <footer class="songline-terminal-links" aria-label="站点链接" data-i18n-attrs="aria-label">
-      {{ if $cfg.social.show_github }}<a href="{{ $cfg.social.github }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">{{ partial "ui-icon.html" "github" }}</a>{{ end }}
-      {{ if $cfg.social.show_email }}
+      {{ if and $cfg.social.show_github $cfg.social.github }}<a href="{{ $cfg.social.github }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">{{ partial "ui-icon.html" "github" }}</a>{{ end }}
+      {{ if and $cfg.social.show_email $cfg.social.email }}
         {{ $emailHref := $cfg.social.email }}
         {{ if and $emailHref (not (hasPrefix $emailHref "mailto:")) }}{{ $emailHref = printf "mailto:%s" $emailHref }}{{ end }}
         {{ $emailText := replaceRE "^mailto:" "" $emailHref }}
         <button class="songline-terminal-copy-email" type="button" data-home-copy-email="{{ $emailText }}" aria-label="复制邮箱" title="复制邮箱" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "mail" }}</button>
       {{ end }}
-      {{ if $cfg.social.show_bilibili }}<a href="{{ $cfg.social.bilibili }}" target="_blank" rel="noopener" aria-label="哔哩哔哩" title="哔哩哔哩" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "bilibili" }}</a>{{ end }}
+      {{ if and $cfg.social.show_bilibili $cfg.social.bilibili }}<a href="{{ $cfg.social.bilibili }}" target="_blank" rel="noopener" aria-label="哔哩哔哩" title="哔哩哔哩" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "bilibili" }}</a>{{ end }}
       <span class="songline-terminal-copy-tip" data-home-copy-tip role="status" aria-live="polite"></span>
     </footer>
     </div>

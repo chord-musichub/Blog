@@ -1,52 +1,96 @@
-{{template "admin-head" (dict "Title" "外观设置" "Data" . "Navigation" true)}}
-<body{{with .Settings.Background.Image}} class="admin-has-site-bg" style="--admin-site-bg-image:url('{{.}}');--admin-site-bg-height:{{default "420px" $.Settings.Background.Height}};--admin-site-bg-blur:{{default "18px" $.Settings.Background.Blur}};--admin-site-bg-opacity:{{default "0.38" $.Settings.Background.Opacity}};"{{end}}>
-{{with .Settings.Background.Image}}<div class="admin-site-bg-layer" aria-hidden="true"></div>{{end}}
+{{define "theme-background"}}
+<div class="theme-picture" data-default="/uploads/admin/background/web-v1/{{.Default}}">
+  <img alt="" decoding="async" referrerpolicy="no-referrer" hidden>
+  {{template "site-image-field" (dict "Name" .Name "Label" .Label "Value" .Value "Category" "backgrounds" "Hint" "使用内置背景")}}
+  <div class="theme-picture-actions">
+    <small data-i18n-ui hidden>图片无法加载，请检查地址</small>
+    <button class="text-button" type="button" data-clear-image data-i18n-ui>恢复内置背景</button>
+  </div>
+</div>
+{{end}}
 
+{{template "admin-head" (dict "Title" "外观主题" "Data" . "Navigation" true "ExtraStyle" "/static/theme-settings.css?v=1")}}
+<body>
 {{template "admin-client-nav" .}}
-
 <main class="wrap wide settings-page">
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
+  {{if .Error}}<div class="flash error" role="alert" data-i18n-text>{{.Error}}</div>{{end}}
   <section class="settings-workspace">
     {{template "settings-sidebar" .}}
-    <section class="settings-detail">
-      <header class="settings-detail-header"><h1 data-i18n-ui>外观主题</h1></header>
-
-  <form method="post" action="{{adminURL "/admin/theme"}}">
-    <section class="card">
-      <h2 data-i18n-ui>主题预设</h2>
-      <div class="theme-presets">
-        <label class="preset-card"><input type="radio" name="preset" value="soft-blue" {{if eq .Theme.Preset "soft-blue"}}checked{{end}}><span class="swatch blue"></span><b data-i18n-ui>柔和蓝白</b></label>
-        <label class="preset-card"><input type="radio" name="preset" value="warm-notebook" {{if eq .Theme.Preset "warm-notebook"}}checked{{end}}><span class="swatch warm"></span><b data-i18n-ui>暖白手账</b></label>
-        <label class="preset-card"><input type="radio" name="preset" value="cool-gray" {{if eq .Theme.Preset "cool-gray"}}checked{{end}}><span class="swatch gray"></span><b data-i18n-ui>极简冷灰</b></label>
-        <label class="preset-card"><input type="radio" name="preset" value="winter" {{if eq .Theme.Preset "winter"}}checked{{end}}><span class="swatch winter"></span><b data-i18n-ui>冬日水彩</b></label>
-      </div>
-      <p class="meta" data-i18n-ui>不勾选「启用自定义参数」时，保存会直接套用预设。</p>
-      <label class="check"><input type="checkbox" name="use_custom"><span class="i18n-copy" data-i18n-ui> 启用自定义参数</span></label>
-    </section>
-
-    <section class="card">
-      <h2 data-i18n-ui>自定义样式参数</h2>
-      <div class="grid2">
-        <label><span class="i18n-copy" data-i18n-ui>主色</span><input name="accent" value="{{.Theme.Accent}}" placeholder="#0ea5e9"></label>
-        <label><span class="i18n-copy" data-i18n-ui>强调色</span><input name="accent_2" value="{{.Theme.Accent2}}" placeholder="#2563eb"></label>
-        <label><span class="i18n-copy" data-i18n-ui>背景色</span><input name="background" value="{{.Theme.Background}}" placeholder="#fbfaf7"></label>
-        <label><span class="i18n-copy" data-i18n-ui>卡片色</span><input name="panel" value="{{.Theme.Panel}}" placeholder="#fffdfa"></label>
-        <label><span class="i18n-copy" data-i18n-ui>文字色</span><input name="text" value="{{.Theme.Text}}" placeholder="#15345b"></label>
-        <label><span class="i18n-copy" data-i18n-ui>辅助文字色</span><input name="muted" value="{{.Theme.Muted}}" placeholder="#64748b"></label>
-        <label><span class="i18n-copy" data-i18n-ui>圆角大小</span><input name="radius" value="{{.Theme.Radius}}" placeholder="18px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>阴影强度</span><select name="shadow"><option value="soft" {{if eq .Theme.Shadow "soft"}}selected{{end}}>soft</option><option value="none" {{if eq .Theme.Shadow "none"}}selected{{end}}>none</option><option value="strong" {{if eq .Theme.Shadow "strong"}}selected{{end}}>strong</option></select></label>
-        <label><span class="i18n-copy" data-i18n-ui>页面最大宽度</span><input name="max_width" value="{{.Theme.MaxWidth}}" placeholder="1280px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>Hero 高度</span><input name="hero_height" value="{{.Theme.HeroHeight}}" placeholder="300px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>文章正文宽度</span><input name="content_width" value="{{.Theme.ContentWidth}}" placeholder="860px"></label>
-        <label><span class="i18n-copy" data-i18n-ui>正文字号</span><input name="body_font_size" value="{{.Theme.BodyFontSize}}" placeholder="17px"></label>
-      </div>
-      <label class="check"><input type="checkbox" name="watercolor" {{if .Theme.Watercolor}}checked{{end}}><span class="i18n-copy" data-i18n-ui> 显示水彩背景图</span></label>
-    </section>
-
-    <div class="actions"><button title="保存外观并重建公开站" data-i18n-attrs="title"><span class="btn-text" data-i18n-ui>保存</span></button></div>
-  </form>
-    </section>
+    <form method="post" action="{{adminURL "/admin/theme"}}" class="settings-detail site-settings appearance" data-appearance>
+      <input type="hidden" name="appearance_version" value="2">
+      <header class="settings-detail-header">
+        <h1 data-i18n-ui>外观主题</h1>
+        <button type="submit" title="保存外观并重建公开站" data-i18n-attrs="title" data-i18n-ui>保存</button>
+      </header>
+      <section class="card appearance-reading">
+        <div class="site-fields">
+          <div class="appearance-heading">
+            <h2 data-i18n-ui>阅读排版</h2>
+            <button type="button" class="text-button" data-reading-reset data-i18n-ui hidden>恢复默认</button>
+          </div>
+          <fieldset class="reading-tones">
+            <legend data-i18n-ui>阅读强调色</legend>
+            <div>
+              {{range .Theme.Tones}}
+              <label>
+                <input type="radio" name="reader_tone" value="{{.ID}}" data-light="{{.Light}}" data-dark="{{.Dark}}" {{if eq $.Theme.ReaderTone .ID}}checked{{end}} required>
+                <span data-i18n-ui>{{.Label}}</span>
+              </label>
+              {{end}}
+            </div>
+          </fieldset>
+          <div class="reading-selects">
+            {{range .Theme.ReadingControls}}
+            <label>
+              <span data-i18n-ui>{{.Label}}</span>
+              <select name="{{.Name}}" data-default="{{.Default}}">
+                {{$current := .Value}}
+                {{range .Options}}<option value="{{.Value}}" {{if eq $current .Value}}selected{{end}} data-i18n-ui>{{.Label}}</option>{{end}}
+              </select>
+            </label>
+            {{end}}
+          </div>
+          <small data-i18n-ui>应用于文章和 Markdown 预览器。小屏会自动收窄，为目录留出空间。</small>
+        </div>
+        <aside class="reading-sample" hidden>
+          <div class="appearance-heading">
+            <h3 data-i18n-ui>阅读预览</h3>
+            <button type="button" class="text-button" data-preview-night aria-pressed="false"><span data-night-label data-i18n-ui>深色预览</span><span data-day-label data-i18n-ui hidden>浅色预览</span></button>
+          </div>
+          <div class="reading-paper">
+            <strong data-i18n-ui>午后的校园</strong>
+            <p><span data-i18n-ui>穿过树荫，沿着小路走到图书馆。窗边还有一个空位，正好可以翻开</span><span class="reading-sample-link" data-i18n-ui>昨天的笔记</span><span data-i18n-ui>。</span></p>
+            <blockquote data-i18n-ui>把值得记住的片刻写下来。</blockquote>
+          </div>
+          <div class="reading-device" role="group" aria-label="预览设备" data-i18n-attrs="aria-label">
+            <button type="button" data-device="body_font_size" aria-pressed="true" data-i18n-ui>桌面</button>
+            <button type="button" data-device="mobile_font_size" aria-pressed="false" data-i18n-ui>手机</button>
+          </div>
+        </aside>
+      </section>
+      <section class="card site-sections">
+        <h2 data-i18n-ui>场景背景</h2>
+        <details {{if .Error}}open{{end}}>
+          <summary data-i18n-ui>首页背景</summary>
+          <div class="theme-pictures">
+            {{template "theme-background" (dict "Name" "home_light" "Label" "浅色背景" "Value" .Theme.HomeLight "Default" "qiandai_background.webp")}}
+            {{template "theme-background" (dict "Name" "home_dark" "Label" "深色背景" "Value" .Theme.HomeDark "Default" "qiandai-background-black.webp")}}
+          </div>
+        </details>
+        <details {{if .Error}}open{{end}}>
+          <summary data-i18n-ui>文章与公告背景</summary>
+          <div class="theme-pictures">
+            {{template "theme-background" (dict "Name" "posts_light" "Label" "浅色背景" "Value" .Theme.PostsLight "Default" "ground-background.webp")}}
+            {{template "theme-background" (dict "Name" "posts_dark" "Label" "深色背景" "Value" .Theme.PostsDark "Default" "ground-back-black.webp")}}
+          </div>
+        </details>
+      </section>
+    </form>
   </section>
 </main>
+<script src="/static/media-upload.js?v=1"></script>
+<script src="/static/cover-uploader.js?v=22.12.1"></script>
+<script src="/static/theme-settings.js?v=1"></script>
 </body>
 </html>

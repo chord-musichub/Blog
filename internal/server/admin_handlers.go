@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"sort"
-	"strings"
 )
 
 // 后台审核、用户管理、文章上传删除与清理路由。
@@ -124,22 +123,4 @@ func (app *App) handleCleanup(w http.ResponseWriter, r *http.Request) {
 
 func (app *App) canAccessArticle(u User, a Article) bool {
 	return a.Author == u.Username || canManageArticles(u)
-}
-
-func safeIntRange(raw string, min int, max int, fallback int) int {
-	v := strings.TrimSpace(raw)
-	if v == "" {
-		return fallback
-	}
-	var n int
-	if _, err := fmt.Sscanf(v, "%d", &n); err != nil {
-		return fallback
-	}
-	if n < min {
-		return min
-	}
-	if n > max {
-		return max
-	}
-	return n
 }

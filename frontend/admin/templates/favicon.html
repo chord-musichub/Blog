@@ -1,5 +1,5 @@
 {{define "admin-favicon"}}
-  {{ $icon := .Settings.Site.LogoIcon }}
-  {{ if not $icon }}{{ $icon = .Settings.Site.Favicon }}{{ end }}
+  {{ $icon := .Settings.Site.Favicon }}
+  {{ if not $icon }}{{ $icon = .Settings.Site.LogoIcon }}{{ end }}
   {{ if $icon }}<link rel="icon" href="{{ $icon }}"><link rel="apple-touch-icon" href="{{ $icon }}">{{ end }}
 {{end}}
