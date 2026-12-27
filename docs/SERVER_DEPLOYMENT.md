@@ -156,6 +156,55 @@ curl -I https://blog.songline-blog.com/
 curl -I https://blog.songline-blog.com/write/login
 ```
 
+## 从本地直接推送到服务器
+
+适合本地能通过 SSH 访问服务器、服务器无法连接 GitHub 的情况。沿用上面的 Nginx、systemd、Go、Hugo 和 `shared/` 配置，服务器需有 Git 和 `flock`。此脚本按已有的 root SSH 登录方式编写。仅对自己管理的可信主机和审查过的提交使用，发布脚本会以 root 身份执行。
+
+第一次在本地仓库添加独立远端。已配置 `server` 时只需核对地址，不要重复添加。主机也可以用本机 SSH 配置里的别名。
+
+```bash
+git remote add -t main server root@你的服务器:/root/songline-blog.git
+git remote get-url --push server
+```
+
+### 一键同步 GitHub 并发布
+
+确认 `origin` 指向 GitHub、`server` 指向部署服务器。先把需要发布的改动提交到本地 `main`，在项目根目录执行：
+
+```bash
+bash deploy/publish.sh
+```
+
+这条命令会**切换正式版**。第一次验证环境时可以用 `bash deploy/publish.sh --candidate`，它仍推送到 GitHub 和服务器，但只启动候选版。
+
+脚本在启动时固定本地 `main` 的提交号，两端并行推送同一提交。它不会自动提交工作区文件，也不会改变 Git 的默认远端。服务器端复用下方的直推流程、健康检查和回滚机制。
+
+- GitHub 使用已配置的非交互凭据，默认限时 45 秒。慢网络可用 `BLOG_GITHUB_TIMEOUT_SECONDS=120 bash deploy/publish.sh`。本地需要 GNU `timeout` 来限制 GitHub 推送时间。
+- GitHub 不可用、认证失败或超时都不阻止服务器发布。脚本最后分别显示两端结果，退出状态以服务器发布为准。
+- 若只有 GitHub 未同步，照终端输出的 `git push origin <本次提交号>:refs/heads/main` 补推即可，无需再次部署。若远端已有新提交，先核对分支差异，避免强制推送覆盖他人的工作。
+- 若服务器失败，已经推到 GitHub 的提交会保留。先检查服务器日志和当前版本，再决定是否重试。
+
+### 仅更新服务器
+
+在本地项目根目录运行下面任意一种命令。双端发布和单独直推首次运行时都会在服务器创建私有裸仓库，之后复用它。登录密码只在本地 SSH 提示中输入。
+
+| 本地命令 | 服务器动作 |
+|---|---|
+| `bash deploy/push-server.sh` | 只接收本地 `main` 的提交，不切换服务 |
+| `bash deploy/push-server.sh --candidate` | 推送并从服务器本地仓库构建 `next`，检查 8081，保留当前正式版 |
+| `bash deploy/push-server.sh --promote` | 重新推送并构建，验证后切换正式版，沿用原有失败回滚机制 |
+
+首次建议用 `--candidate`。需在本地预览时，另开终端运行 `ssh -N -L 18081:127.0.0.1:8081 root@你的服务器`，打开 `http://127.0.0.1:18081/`。确认后，如需直接提升已检查的候选版，先核对 `next` 仍指向刚才的版本，再执行以下命令。不要同时运行多个发布流程。
+
+```bash
+ssh root@你的服务器 'readlink -f /opt/songline-blog/next'
+ssh root@你的服务器 'bash /opt/songline-blog/next/deploy/release-promote.sh'
+```
+
+初始化后也可单独执行 `git push server main`。该操作不会触发发布，也不会推送到 GitHub。`git push origin main` 仍单独更新 GitHub。首次推送会传输 `main` 可达的 Git 历史，后续只传缺少的对象。不要把密码或运行数据提交到历史中。
+
+候选构建读取推送提交中的 `deploy/server-update.sh`，将源码地址指定为 `file:///root/songline-blog.git`。如果要启用本次新增的提交号校验，先把更新后的脚本提交到 `main`。单独在服务器运行原来的 `songline-blog-update` 默认仍访问 GitHub。此流程复用线上 `shared/`，不会用本机的动态数据替换线上文章、账号或上传文件。完整发布包会替换线上数据，日常代码迭代无需使用。
+
 ## 日常更新与回滚
 
 当前 Go 构建使用项目内的 `vendor/` 依赖，不再访问 `proxy.golang.org`。发布时必须将 `vendor/`、`go.mod`、`go.sum` 和源码一起提交/推送；Git 拉取及服务器工具安装仍需要网络。旧发布版本不自动获得此修复，不能仅更新本机文件后直接期待服务器生效。

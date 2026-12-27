@@ -20,6 +20,9 @@ function fixture(t, extra = {}) {
     assert(guard.test(code),'fixture must identify the privilege guard: '+name);
     fs.writeFileSync(path.join(source,'deploy',name),code.replace(guard,'if false; then'));
   }
+  for (const name of ['push-server.sh','publish.sh']) {
+    fs.copyFileSync(path.join(repo,'deploy',name),path.join(source,'deploy',name));
+  }
   fs.writeFileSync(path.join(source,'go.mod'),'module fixture\n');
   fs.writeFileSync(path.join(source,'.gitignore'),'.env\n');
   execFileSync(git,['init','-q','-b','main',source]);
@@ -43,6 +46,13 @@ app = pathlib.Path(os.environ['BLOG_APP_ROOT'])
 log = pathlib.Path(os.environ['TEST_COMMAND_LOG'])
 with log.open('a') as f: f.write(json.dumps([name, args])+'\\n')
 if name == 'git':
+    if args == ['remote','get-url','--push','--all','server'] and os.environ.get('TEST_ADVANCE_MAIN'):
+        subprocess.run([os.environ['TEST_REAL_GIT'], 'commit', '--allow-empty', '-qm', 'Advance main'], check=True)
+    if args[:3] == ['push','--no-follow-tags','origin'] and os.environ.get('TEST_ORIGIN_HANG'):
+        assert os.environ.get('GIT_TERMINAL_PROMPT') == '0'
+        while not (app/'next').is_symlink(): time.sleep(0.02)
+        (app/'concurrent').touch()
+        time.sleep(30)
     if args and args[0] == 'clone' and os.environ.get('TEST_CLONE_HANG'):
         time.sleep(30)
     result = subprocess.run([os.environ['TEST_REAL_GIT'], *args])
@@ -187,4 +197,128 @@ test('same-second bundle imports keep separate candidates and pre-import backups
   const backups=fs.readdirSync(path.join(f.app,'backups')).map(name=>path.join(f.app,'backups',name));
   assert.equal(backups.length,2,'keep both pre-import snapshots');
   assert(backups.some(file=>execFileSync('tar',['-tzf',file],{encoding:'utf8'}).includes('data/keep.json')),'the original runtime snapshot was not overwritten');
+});
+
+// Exercise real Git push/receive and file:// cloning. Only SSH transport and
+// system management are simulated, with no network or access to /root.
+function localPush(t) {
+  const f = fixture(t);
+  const bare = path.join(f.root, 'incoming.git');
+  const target = 'root@fixture.invalid:/root/songline-blog.git';
+  execFileSync(git, ['-C', f.source, 'remote', 'add', 'server', target]);
+  f.env.TEST_BARE = bare;
+  fs.writeFileSync(path.join(f.root, 'bin/ssh'), `#!/usr/bin/env bash
+set -eu
+case " $* " in
+  *" -G "*|*" -O exit "*) exit 0 ;;
+esac
+[[ " $* " == *" root@fixture.invalid "* ]] || exit 90
+cmd="\${!#}"
+case "$cmd" in
+  "bash -se") sed "s|/root/songline-blog.git|$TEST_BARE|g" | bash -se ;;
+  "git-receive-pack '/root/songline-blog.git'") exec "$TEST_REAL_GIT" receive-pack "$TEST_BARE" ;;
+  "flock -n /root/songline-blog.git/deploy.lock "*)
+    [[ "$cmd" == *"BLOG_REPOSITORY_URL=file:///root/songline-blog.git "* ]] || exit 91
+    exec bash -c "\${cmd//\\/root\\/songline-blog.git/$TEST_BARE}" ;;
+  *) echo "Unexpected transport command: $cmd" >&2; exit 92 ;;
+esac
+`, {mode:0o755});
+  return {...f, bare};
+}
+
+test('direct push initializes a bare remote, transfers committed main only and never deploys implicitly', t => {
+  const f = localPush(t);
+  fs.writeFileSync(path.join(f.source,'.env'),'LOCAL_ONLY=1');
+  fs.writeFileSync(path.join(f.source,'go.mod'),'uncommitted');
+  const result = f.run('push-server.sh');
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const remote = (...args) => execFileSync(git,['--git-dir', f.bare, ...args],{encoding:'utf8'}).trim();
+  assert.equal(remote('rev-parse','refs/heads/main'), f.revision);
+  assert.equal(remote('show','main:go.mod'),'module fixture');
+  assert.equal(remote('ls-tree','main','.env'),'');
+  assert.equal(remote('config','receive.denyNonFastForwards'),'true');
+  assert(!fs.existsSync(path.join(f.app,'next')));
+  assert.equal(f.clones(),0);
+  f.unchanged();
+});
+
+test('subsequent direct pushes build locally and promote only on request', t => {
+  const f = localPush(t);
+  for(const mode of ['--candidate','--promote']) {
+    execFileSync(git,['-C',f.source,'commit','--allow-empty','-qm','Update '+mode]);
+    const result = f.run('push-server.sh',[mode]);
+    assert.equal(result.status,0,result.stderr+result.stdout);
+    const next = fs.realpathSync(path.join(f.app,'next'));
+    const head = dir => execFileSync(git,['-C',dir,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+    assert.equal(head(next),head(f.source));
+    assert.equal(fs.realpathSync(path.join(f.app,'current'))===next,mode==='--promote');
+    f.unchanged();
+  }
+  assert.equal(f.clones(),2);
+});
+
+test('unexpected server revision stops before candidate build', t => {
+  const f=fixture(t);
+  const result=f.run('server-update.sh',['--promote'],{BLOG_EXPECTED_REVISION:'0'.repeat(40)});
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/本次推送不一致/);
+  assert(!fs.existsSync(path.join(f.app,'next')));
+  assert(!fs.existsSync(path.join(f.app,'shared/data/build.json')));
+  f.unchanged();
+});
+
+function dualPublish(t) {
+  const f = localPush(t);
+  const origin = path.join(f.root,'origin.git');
+  execFileSync(git,['init','--bare','-q','-b','main',origin]);
+  execFileSync(git,['-C',f.source,'remote','add','origin',origin]);
+  const head = dir => execFileSync(git,['-C',dir,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  return {...f,origin,head};
+}
+
+test('publish pins the same commit on both remotes and production even when main advances', t => {
+  const f=dualPublish(t);
+  const result=f.run('publish.sh',[],{TEST_ADVANCE_MAIN:'1'});
+  assert.equal(result.status,0,result.stderr+result.stdout);
+  assert.notEqual(f.head(f.source),f.revision);
+  for(const dir of [f.origin,f.bare,path.join(f.app,'current')]) assert.equal(f.head(dir),f.revision);
+  assert.match(result.stdout,/GitHub 已同步/);
+  assert.match(result.stdout,/服务器正式版已上线/);
+  f.unchanged();
+});
+
+test('offline GitHub does not stop deployment and the exact commit can be retried separately', t => {
+  const f=dualPublish(t);
+  fs.renameSync(f.origin,f.origin+'.offline');
+  const result=f.run('publish.sh');
+  assert.equal(result.status,0,result.stderr+result.stdout);
+  assert.match(result.stderr,/GitHub 同步失败/);
+  assert(result.stderr.includes('git push origin '+f.revision+':refs/heads/main'));
+  assert.equal(f.head(path.join(f.app,'current')),f.revision);
+  fs.renameSync(f.origin+'.offline',f.origin);
+  execFileSync(git,['-C',f.source,'push','-q','origin',f.revision+':refs/heads/main']);
+  assert.equal(f.head(f.origin),f.revision);
+  assert.equal(f.clones(),1);
+});
+
+test('server starts before a hung GitHub push times out, candidate mode leaves production alone', t => {
+  const f=dualPublish(t);
+  const result=f.run('publish.sh',['--candidate'],{TEST_ORIGIN_HANG:'1',BLOG_GITHUB_TIMEOUT_SECONDS:'4'});
+  assert.equal(result.status,0,result.stderr+result.stdout);
+  assert(fs.existsSync(path.join(f.app,'concurrent')),'candidate started while origin was pending');
+  assert.match(result.stderr,/GitHub 推送超时/);
+  assert.match(result.stdout,/服务器候选版已通过健康检查/);
+  assert.equal(f.head(path.join(f.app,'next')),f.revision);
+  assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');
+});
+
+test('successful GitHub push cannot mask a failed promotion and rollback', t => {
+  const f=dualPublish(t);
+  const result=f.run('publish.sh',[],{TEST_PROMOTE_FAIL:'1'});
+  assert.equal(result.status,1,result.stderr+result.stdout);
+  assert.equal(f.head(f.origin),f.revision);
+  assert.match(result.stdout,/GitHub 已同步/);
+  assert.match(result.stderr,/服务器发布未成功完成/);
+  assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');
+  f.unchanged();
 });

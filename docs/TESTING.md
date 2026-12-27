@@ -14,7 +14,7 @@ node --test tests/*.test.cjs
 
 修改并发持久化、异步任务或共享状态时追加 `go test -race -mod=vendor ./...`。无模块网络环境的检查方法见[Go 依赖构建](BUILD_DEPENDENCIES.md)。检查结果以当前命令输出为准。
 
-`tests/deployment.integration.cjs` 额外需要 Git、Bash、Python 3、tar 与 rsync；它只使用本地临时仓库，服务和权限命令由替身拦截，检查源码只拉取一次、发布引用一致、失败回滚、旧媒体配置幂等及同秒发布/导入的版本和备份隔离，不连接真实服务器，独立运行命令为 `node --test tests/deployment.integration.cjs`。
+`tests/deployment.integration.cjs` 额外需要 Git、Bash、Python 3、GNU `timeout`、`flock`、tar 与 rsync；它只使用本地临时仓库，服务和权限命令由替身拦截，检查双端提交一致性、GitHub 断连与超时、本地直推与候选构建、源码只拉取一次、发布引用一致、失败回滚、旧媒体配置幂等及同秒发布/导入的版本和备份隔离，不连接真实服务器，独立运行命令为 `node --test tests/deployment.integration.cjs`。
 
 ## 浏览器检查的前提
 

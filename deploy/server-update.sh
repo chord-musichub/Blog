@@ -88,6 +88,12 @@ GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$SSH_COMMAND" \
     exit "$status"
 }
 
+# 本地直推时，若另一次推送已推进 main，不能把别人的提交当作本次候选版。
+if [[ -n "${BLOG_EXPECTED_REVISION:-}" && "$(git -C "$SOURCE_DIR" rev-parse HEAD)" != "$BLOG_EXPECTED_REVISION" ]]; then
+    echo "服务器签出的版本与本次推送不一致，已停止发布。" >&2
+    exit 1
+fi
+
 DEPLOY_SCRIPT="$SOURCE_DIR/deploy/release-deploy.sh"
 [[ -f "$DEPLOY_SCRIPT" ]] || {
     echo "仓库中缺少 deploy/release-deploy.sh，已取消。" >&2
