@@ -150,7 +150,7 @@ func TestMediaLibraryOffersNonDestructiveCropForExistingRasterImages(t *testing.
 	if response.Code != http.StatusOK {
 		t.Fatalf("media status = %d, body = %s", response.Code, body)
 	}
-	for _, want := range []string{"mediaCropSource0-0", "裁剪 16:9", "cover-cropper.js?v=21.0.1", `name="action" value="categorize"`, `value="articles"`, "修改分类", "不改变图片路径"} {
+	for _, want := range []string{"mediaCropSource0-0", "裁剪 16:9", "cover-cropper.js?v=22.12.3", `name="action" value="categorize"`, `value="articles"`, "修改分类", "不改变图片路径"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("media crop affordance missing %q: %s", want, body)
 		}
@@ -187,7 +187,7 @@ func TestProjectAndMemoryEditorsUseCurrentCropperForLegacyImages(t *testing.T) {
 		response := httptest.NewRecorder()
 		app.render(response, name, data)
 		body := response.Body.String()
-		if response.Code != http.StatusOK || !strings.Contains(body, "cover-cropper.js?v=21.0.1") || !strings.Contains(body, "data-crop-source") {
+		if response.Code != http.StatusOK || !strings.Contains(body, "cover-cropper.js?v=22.12.3") || !strings.Contains(body, "data-crop-source") {
 			t.Fatalf("%s did not provide the current cropper: status=%d body=%s", name, response.Code, body)
 		}
 	}

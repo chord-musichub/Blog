@@ -3,6 +3,8 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"image"
+	"image/png"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -171,5 +173,32 @@ func TestImportLegacyMediaAcceptsBrowserFormDataForMemoryImage(t *testing.T) {
 	(&App{}).importLegacyMedia(res, req, mediaLibraryContext{owner: "songline", dir: mediaDir})
 	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `"ok":true`) {
 		t.Fatalf("multipart memory import failed: status=%d body=%s", res.Code, res.Body.String())
+	}
+}
+
+func TestSiteCropPNGDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		variant       string
+		width, height int
+		allowed       bool
+	}{
+		{"1x1", 512, 512, true},
+		{"40x21", 1200, 630, true},
+		{"40x21", 512, 512, false},
+		{"1x1", 512, 513, false},
+		{"16x9", 1200, 630, false},
+	} {
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, tc.width, tc.height))); err != nil {
+			t.Fatal(err)
+		}
+		file := bytes.NewReader(buf.Bytes())
+		ext, err := cropExtension(file, normalizeCropVariant(tc.variant))
+		if (err == nil) != tc.allowed || (tc.allowed && (ext != ".png" || file.Len() != buf.Len())) {
+			t.Errorf("crop %s %dx%d: %q %v", tc.variant, tc.width, tc.height, ext, err)
+		}
+	}
+	if _, err := cropExtension(bytes.NewReader([]byte("not a real image")), "1x1"); err == nil {
+		t.Fatal("invalid icon accepted")
 	}
 }

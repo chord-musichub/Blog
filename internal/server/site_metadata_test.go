@@ -22,7 +22,7 @@ func TestSiteFormRetainsLegacySettingsAndNewMetadata(t *testing.T) {
 	if err := app.saveSiteSettings(original); err != nil {
 		t.Fatal(err)
 	}
-	form := url.Values{"site_title": {" Demo "}, "home_title": {" Page "}, "description": {"A & B"}, "share_image": {"uploads/p.jpg"}, "share_image_alt": {" Demo photo "}, "public_origin": {"https://example.test/"}, "logo": {"retired"}, "social_present": {"1"}, "show_github": {"on"}}
+	form := url.Values{"site_title": {" Demo "}, "home_title": {" Page "}, "description": {"A & B"}, "favicon": {"uploads/icon.png"}, "share_image": {"uploads/p.jpg"}, "share_image_alt": {" Demo photo "}, "public_origin": {"https://example.test/"}, "logo": {"retired"}, "social_present": {"1"}, "show_github": {"on"}}
 	for _, fields := range []url.Values{form, {"site_title": {"Demo"}}} {
 		response := httptest.NewRecorder()
 		app.handleSiteSettings(response, articleRequest(app, "POST", "/admin/site", fields, owner))
@@ -33,7 +33,7 @@ func TestSiteFormRetainsLegacySettingsAndNewMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.Site.Title != "Demo" || got.Site.HomeTitle != "Page" || got.Site.Description != "A & B" || got.Site.ShareImage != "/uploads/p.jpg" || got.Site.ShareImageAlt != "Demo photo" || got.Site.PublicOrigin != "https://example.test" {
+		if got.Site.Title != "Demo" || got.Site.HomeTitle != "Page" || got.Site.Description != "A & B" || got.Site.Favicon != "/uploads/icon.png" || got.Site.LogoIcon != original.Site.LogoIcon || got.Site.ShareImage != "/uploads/p.jpg" || got.Site.ShareImageAlt != "Demo photo" || got.Site.PublicOrigin != "https://example.test" {
 			t.Fatalf("metadata: %+v", got.Site)
 		}
 		if got.Home != original.Home || got.Background != original.Background || got.Boot != original.Boot || got.Site.Logo != "legacy" || got.Comments != original.Comments || got.Pages != original.Pages || got.Social.ShowEmail || !got.Social.ShowGitHub {
@@ -46,6 +46,12 @@ func TestSiteFormRetainsLegacySettingsAndNewMetadata(t *testing.T) {
 	html := response.Body.String()
 	if !strings.Contains(html, `data-origin="https://deployment.test"`) || !strings.Contains(html, `name="share_image"`) {
 		t.Fatal("missing deployment URL or share settings")
+	}
+	discovery, _, _ := strings.Cut(html, "<details")
+	for _, field := range []string{"favicon", "share_image"} {
+		if strings.Count(html, `name="`+field+`"`) != 1 || !strings.Contains(discovery, `name="`+field+`"`) {
+			t.Fatalf("expected a single visible %s field", field)
+		}
 	}
 	for _, key := range []string{"logo", "boot_welcome_text", "hero_image", "founded_at", "recommended_count", "background_image", "friends_hero_title", "friends_hero_image", "bilibili_icon", "public_origin"} {
 		if strings.Contains(html, `name="`+key+`"`) {
@@ -64,7 +70,7 @@ func TestSiteFormRejectsInvalidMetadataWithoutSaving(t *testing.T) {
 	}
 	before, _ := os.ReadFile(app.siteSettingsPath())
 	for _, form := range []url.Values{
-		{"site_title": {" "}}, {"share_image": {"javascript:bad"}}, {"share_image": {"//other.test/img"}},
+		{"site_title": {" "}}, {"favicon": {"javascript:bad"}}, {"share_image": {"javascript:bad"}}, {"share_image": {"//other.test/img"}},
 		{"logo_icon": {"https://name:secret@example.test/logo"}}, {"public_origin": {"https://example.test/subpath"}},
 		{"public_origin": {"example.test"}}, {"public_origin": {"https://example.test?tracking=1"}},
 	} {
@@ -104,7 +110,7 @@ func TestSiteMetadataHugo(t *testing.T) {
 	if err := os.MkdirAll("frontend/site/layouts/partials", 0755); err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range []string{"partials/page-metadata.html", "index.rss.xml"} {
+	for _, file := range []string{"partials/page-metadata.html", "partials/media-preview-url.html", "index.rss.xml"} {
 		if err := copyHugoWorkspaceFile(filepath.Join(source, file), filepath.Join("frontend/site/layouts", file)); err != nil {
 			t.Fatal(err)
 		}
@@ -121,7 +127,7 @@ func TestSiteMetadataHugo(t *testing.T) {
 		if origin == "https://deploy.test" {
 			app.cfg.PublicSiteURL = origin
 		}
-		form := url.Values{"site_title": {"Site"}, "home_title": {"Home"}, "description": {"A & B </script>"}, "share_image": {"/uploads/card.jpg"}, "share_image_alt": {"Photo"}, "public_origin": {"https://owner.test"}}
+		form := url.Values{"site_title": {"Site"}, "home_title": {"Home"}, "description": {"A & B </script>"}, "favicon": {"/uploads/icon.png"}, "share_image": {"/uploads/card.jpg"}, "share_image_alt": {"Photo"}, "public_origin": {"https://owner.test"}}
 		res := httptest.NewRecorder()
 		app.handleSiteSettings(res, articleRequest(app, "POST", "/admin/site", form, owner))
 		if res.Code != 303 || strings.Contains(res.Header().Get("Location"), "失败") {
@@ -131,7 +137,16 @@ func TestSiteMetadataHugo(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"<title>Home</title>", `name="description" content="A &amp; B &lt;/script&gt;"`, `rel="canonical" href="` + origin + "/", `property="og:image" content="` + origin + "/uploads/card.jpg", `name="twitter:image:alt" content="Photo"`} {
+		for _, want := range []string{
+			"<title>Home</title>",
+			`name="description" content="A &amp; B &lt;/script&gt;"`,
+			`rel="canonical" href="` + origin + "/",
+			`rel="icon" href="/uploads/icon.png"`,
+			`name="twitter:image" content="` + origin + `/uploads/card.jpg"`,
+			`name="robots" content="max-image-preview:large"`,
+			`property="og:image" content="` + origin + "/uploads/card.jpg",
+			`name="twitter:image:alt" content="Photo"`,
+		} {
 			if !strings.Contains(string(html), want) {
 				t.Fatalf("missing %q in %s", want, html)
 			}
@@ -139,7 +154,7 @@ func TestSiteMetadataHugo(t *testing.T) {
 		_, data, ok := strings.Cut(string(html), `type="application/ld+json" data-page-meta>`)
 		object, _, _ := strings.Cut(data, "</script>")
 		var schema map[string]any
-		if !ok || json.Unmarshal([]byte(object), &schema) != nil || schema["name"] != "Site" || schema["url"] != origin+"/" || schema["description"] != "A & B </script>" {
+		if !ok || json.Unmarshal([]byte(object), &schema) != nil || schema["image"] != origin+"/uploads/card.jpg" || schema["name"] != "Site" || schema["url"] != origin+"/" || schema["description"] != "A & B </script>" {
 			t.Fatalf("invalid WebSite JSON: %s", data)
 		}
 		rss, err := os.ReadFile(filepath.Join(app.cfg.PublicDir, "index.xml"))
@@ -148,6 +163,31 @@ func TestSiteMetadataHugo(t *testing.T) {
 		}
 		if err != nil || xml.Unmarshal(rss, &feed) != nil || feed.Description != "A & B </script>" {
 			t.Fatalf("RSS: %s %v", rss, err)
+		}
+	}
+	// Clearing either setting must not change the purpose of the other image.
+	for _, tc := range []struct {
+		form        url.Values
+		icon, image string
+	}{
+		{url.Values{"favicon": {""}}, "/uploads/admin/logo/main_logo.png?preview=160", "/uploads/card.jpg"},
+		{url.Values{"favicon": {"/uploads/new.png"}, "share_image": {""}}, "/uploads/new.png", ""},
+		{url.Values{"article_default_cover": {"/uploads/fallback.jpg"}}, "/uploads/new.png", "/uploads/fallback.jpg"},
+	} {
+		res := httptest.NewRecorder()
+		app.handleSiteSettings(res, articleRequest(app, "POST", "/admin/site", tc.form, owner))
+		html, err := os.ReadFile(filepath.Join(app.cfg.PublicDir, "index.html"))
+		if err != nil || res.Code != 303 || !strings.Contains(string(html), `rel="icon" href="`+tc.icon+`"`) {
+			t.Fatalf("icon mismatch for %v: %v", tc.form, err)
+		}
+		if tc.image == "" {
+			for _, mark := range []string{"og:image", "twitter:image", `"image":`, "max-image-preview"} {
+				if strings.Contains(string(html), mark) {
+					t.Fatalf("unexpected image fallback: %s", mark)
+				}
+			}
+		} else if !strings.Contains(string(html), `property="og:image" content="https://deploy.test`+tc.image+`"`) {
+			t.Fatalf("missing display image %q", tc.image)
 		}
 	}
 }

@@ -14,12 +14,18 @@
     if (!cover || !launch || !transfer) return;
 
     const settings = input.closest('[data-site-settings],[data-appearance]');
+    const crop = launch.querySelector('.site-image-croppable [data-crop-source]');
+    function updateCrop() {
+      if (crop) crop.disabled = input.disabled || !cover.value.trim();
+    }
+    updateCrop();
     let controller = null;
     // A typed URL or a reset takes precedence over any pending upload.
     if (settings) cover.addEventListener('input', () => {
       controller?.abort();
       controller = null;
       showStatus('');
+      updateCrop();
     });
     const percent = document.createElement('output');
     percent.className = 'meta';
@@ -66,6 +72,7 @@
 
       controller = new AbortController();
       input.disabled = true;
+      updateCrop();
       cancel.hidden = cancel.disabled = percent.hidden = false;
       percent.textContent = '0%';
       showStatus('正在上传图片…');
@@ -96,6 +103,7 @@
       } finally {
         input.value = '';
         input.disabled = false;
+        updateCrop();
         controller = null;
         cancel.hidden = percent.hidden = true;
       }

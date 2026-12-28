@@ -17,8 +17,9 @@
           <label><span data-i18n-ui>站点名称</span><input required name="site_title" value="{{.Settings.Site.Title}}" maxlength="80"></label>
           <label><span data-i18n-ui>首页标题</span><input name="home_title" value="{{.Settings.Site.HomeTitle}}" maxlength="120" placeholder="留空使用站点名称" data-i18n-attrs="placeholder"></label>
           <label><span data-i18n-ui>站点简介</span><textarea name="description" rows="3" maxlength="320" placeholder="记录学习、创作与生活的个人博客。" data-i18n-attrs="placeholder">{{.Settings.Site.Description}}</textarea></label>
-          {{template "site-image-field" (dict "Name" "share_image" "Label" "默认分享图" "Value" .Settings.Site.ShareImage "Category" "articles" "Hint" "留空使用自定义封面或图标")}}
-          <label><span data-i18n-ui>图片说明</span><input name="share_image_alt" value="{{.Settings.Site.ShareImageAlt}}" maxlength="160" placeholder="简短描述分享图的内容" data-i18n-attrs="placeholder"></label>
+          {{template "site-image-field" (dict "Name" "favicon" "Crop" "1x1" "Label" "搜索小图标" "Value" .Settings.Site.Favicon "Category" "site" "Hint" "留空使用导航栏图标")}}
+          {{template "site-image-field" (dict "Name" "share_image" "Crop" "40x21" "Label" "搜索展示图" "Value" .Settings.Site.ShareImage "Category" "articles" "Hint" "留空使用自定义文章封面")}}
+          <label><span data-i18n-ui>图片说明</span><input name="share_image_alt" value="{{.Settings.Site.ShareImageAlt}}" maxlength="160" placeholder="简短描述展示图的内容" data-i18n-attrs="placeholder"></label>
           {{if not .PublicOrigin}}
           <label><span data-i18n-ui>公开站域名</span><input name="public_origin" type="url" value="{{.Settings.Site.PublicOrigin}}" placeholder="https://blog.example.com" spellcheck="false"><small data-i18n-ui>填写后可生成规范链接和完整的分享图片地址。</small></label>
           {{end}}
@@ -29,9 +30,15 @@
             {{with .IndexNow}}
               <small>IndexNow · <span data-i18n-ui>{{.Label}}</span>{{if .Detail}} {{.Detail}}{{end}}</small>
             {{end}}
-            <div class="site-search-source"><img data-preview-icon alt="" width="18" height="18" referrerpolicy="no-referrer" hidden><span data-preview-host></span></div>
-            <strong data-preview-title></strong>
-            <p data-preview-description></p>
+            <div class="site-search-result">
+              <div>
+                <div class="site-search-source"><img data-preview-icon alt="" width="18" height="18" referrerpolicy="no-referrer" hidden><span data-preview-host></span></div>
+                <small data-icon-error data-i18n-ui hidden>小图标无法加载，请检查地址</small>
+                <strong data-preview-title></strong>
+                <p data-preview-description></p>
+              </div>
+              <img data-preview-thumbnail alt="" decoding="async" referrerpolicy="no-referrer" hidden>
+            </div>
           </div>
           <div>
             <h3 data-i18n-ui>分享预览</h3>
@@ -43,15 +50,14 @@
               <figcaption><strong data-preview-title></strong><p data-preview-description></p></figcaption>
             </figure>
           </div>
-          <small data-i18n-ui>建议使用 1200 × 630 的横图。文章优先使用自己的摘要和封面。实际展示由搜索引擎和分享平台决定。</small>
+          <small data-i18n-ui>小图标也用于浏览器标签页，展示图也用于分享。裁剪会保留原图，实际展示由平台决定。</small>
         </aside>
       </section>
       <div class="card site-sections">
         <details {{if .Error}}open{{end}}>
-          <summary data-i18n-ui>站点图标与默认封面</summary>
+          <summary data-i18n-ui>导航栏图标与默认封面</summary>
           <div class="grid2">
             {{template "site-image-field" (dict "Name" "logo_icon" "Label" "导航栏图标" "Value" .Settings.Site.LogoIcon "Category" "site" "Hint" "/uploads/admin/logo/main_logo.png")}}
-            {{template "site-image-field" (dict "Name" "favicon" "Label" "浏览器标签页图标" "Value" .Settings.Site.Favicon "Category" "site" "Hint" "留空使用导航栏图标")}}
             {{template "site-image-field" (dict "Name" "article_default_cover" "Label" "文章默认封面" "Value" .Settings.Pages.ArticleDefaultCover "Category" "articles" "Hint" "/uploads/admin/article/article_default.png")}}
             {{template "site-image-field" (dict "Name" "friend_default_cover" "Label" "朋友详情默认图" "Value" .Settings.Pages.FriendDefaultCover "Category" "friends" "Hint" "/uploads/admin/friends/cover.png")}}
           </div>
@@ -94,8 +100,10 @@
     </form>
   </section>
 </main>
+{{template "media-crop-dialog" .}}
+<script src="/static/cover-cropper.js?v=22.12.3"></script>
 <script src="/static/media-upload.js?v=1"></script>
-<script src="/static/cover-uploader.js?v=22.12.2"></script>
-<script src="/static/site-settings.js?v=1"></script>
+<script src="/static/cover-uploader.js?v=22.12.3"></script>
+<script src="/static/site-settings.js?v=2"></script>
 </body>
 </html>

@@ -14,10 +14,6 @@
   {{ $assetVersion := partial "asset-version.html" . }}
   {{ $cfg := .Site.Data.site }}
   {{ $siteTitle := default .Site.Title $cfg.site.title }}
-  {{ $favicon := default $cfg.site.logo_icon $cfg.site.favicon }}
-  {{ if and $favicon (eq $favicon $cfg.site.logo_icon) }}
-    {{ $favicon = partial "media-preview-url.html" (dict "url" $favicon "size" 160) }}
-  {{ end }}
   <meta charset="utf-8">
   {{ partial "theme-preference.html" . }}
   <script>try{document.documentElement.lang=localStorage.getItem("songline-language")==="en"?"en":"zh-CN"}catch(e){}</script>
@@ -83,8 +79,6 @@
     })();
   </script>
   {{ end }}
-  {{ with $favicon }}<link rel="icon" href="{{ . }}">{{ end }}
-  {{ with $favicon }}<link rel="apple-touch-icon" href="{{ . }}">{{ end }}
   <link rel="alternate" type="application/rss+xml" title="{{ $siteTitle }} RSS" href="{{ "index.xml" | relURL }}">
   {{ partial "resource-hints.html" . }}
   {{ partial "assets/page-styles.html" . }}

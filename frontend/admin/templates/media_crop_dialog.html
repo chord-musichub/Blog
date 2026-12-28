@@ -5,6 +5,7 @@
     <button class="btn small ghost" value="cancel" aria-label="关闭裁剪器" data-i18n-attrs="aria-label" data-i18n-ui>关闭</button>
   </form>
   <div class="cover-crop-stage"><canvas id="coverCropCanvas" width="1600" height="900" aria-label="图片裁剪预览" data-i18n-attrs="aria-label"></canvas></div>
+  <small id="coverCropError" role="alert" hidden></small>
   <div class="cover-crop-dialog__controls">
     <label><span class="i18n-copy" data-i18n-ui>缩放 </span><input id="coverCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
     <span id="coverCropSize">1600 × 900</span>

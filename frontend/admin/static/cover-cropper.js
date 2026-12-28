@@ -15,8 +15,9 @@
   var title = document.getElementById('coverCropTitle');
   if(!buttons.length || !dialog || !canvas || !zoomInput || !saveButton) return;
 
-  var ratios = {'1x1':[1200,1200], '3x2':[1500,1000], '4x3':[1600,1200], '16x9':[1600,900]};
-  var ctx = canvas.getContext('2d');
+  var ratios = {'1x1':[1200,1200], '3x2':[1500,1000], '4x3':[1600,1200], '16x9':[1600,900], '40x21':[1200,630]};
+  var ctx, pendingSave, iconCrop = false;
+  var errorLabel = document.getElementById('coverCropError');
   var image = null, sourcePath = '', sourceInput = null, targetInput = null, activeButton = null;
   var variant = '16x9', baseScale = 1, currentZoom = 1, x = 0, y = 0, dragging = null;
 
@@ -26,6 +27,10 @@
     return selector ? document.querySelector(selector) : document.getElementById('coverCropStatus');
   }
   function setStatus(message, isError){
+    if(errorLabel){
+      errorLabel.hidden = !isError;
+      if(isError) uiText(errorLabel, message);
+    }
     var status = activeStatus();
     if(!status) return;
     uiText(status, message);
@@ -34,10 +39,14 @@
   function mediaActionURL(mediaURL, action){
     return mediaURL + (mediaURL.indexOf('?') === -1 ? '?' : '&') + 'action=' + encodeURIComponent(action);
   }
-  function currentSize(){ return ratios[variant] || ratios['16x9']; }
+  function currentSize(){ return iconCrop ? [512,512] : ratios[variant]; }
   function configureCanvas(){
     var size = currentSize();
     canvas.width = size[0]; canvas.height = size[1];
+    ctx = canvas.getContext('2d');
+    canvas.classList.toggle('is-icon', iconCrop);
+    // Keep the pointer area and drawn image aligned when height is constrained.
+    canvas.style.maxWidth = (55 * size[0] / size[1]) + 'vh';
     canvas.style.aspectRatio = size[0] + ' / ' + size[1];
     if(sizeLabel) sizeLabel.textContent = size[0] + ' × ' + size[1];
   }
@@ -47,7 +56,9 @@
     var width = image.naturalWidth * baseScale * zoom;
     var height = image.naturalHeight * baseScale * zoom;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#17243a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if(!iconCrop){
+      ctx.fillStyle = '#17243a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(image, x, y, width, height);
   }
   function clampPosition(){
@@ -83,16 +94,28 @@
     clampPosition(); draw();
   }
   function openCropper(button){
+    image = null;
     activeButton = button;
+    iconCrop = button.hasAttribute('data-crop-icon');
     sourceInput = document.querySelector(button.getAttribute('data-crop-source'));
     targetInput = document.querySelector(button.getAttribute('data-crop-target'));
     variant = ratios[button.getAttribute('data-crop-ratio')] ? button.getAttribute('data-crop-ratio') : '16x9';
     if(!sourceInput || !targetInput){ setStatus('裁剪入口配置错误，请刷新后重试。', true); return; }
     sourcePath = (sourceInput.value || '').trim();
     if(!sourcePath){ setStatus('请先上传或从媒体库选择一张图片。', true); return; }
-    if(/^\/media\/(projects|memories)\//.test(sourcePath)){
+    if(!button.closest('[data-site-settings]') && /^\/media\/(projects|memories)\//.test(sourcePath)){
       importLegacySource(button, sourcePath);
       return;
+    }
+    if(button.closest('[data-site-settings]')){
+      try {
+        var url = new URL(sourcePath, location.origin);
+        if(url.origin !== location.origin || !/^\/uploads\/.+\.(jpe?g|png|webp)$/i.test(url.pathname)) throw new Error();
+        sourcePath = decodeURIComponent(url.pathname);
+      } catch {
+        setStatus('只能裁剪自己媒体库中的 JPG、PNG 或 WebP 图片。', true);
+        return;
+      }
     }
     if(!/^\/uploads\//.test(sourcePath)){ setStatus('只能裁剪自己媒体库中的 JPG、PNG 或 WebP 图片。', true); return; }
     loadImage();
@@ -113,19 +136,24 @@
   }
   function loadImage(){
     configureCanvas();
-    if(title) uiText(title, '裁剪' + (activeButton.getAttribute('data-crop-label') || '图片') + '（' + variant.replace('x', ':') + '）');
-    saveButton.textContent = '保存 ' + variant.replace('x', ':') + ' 图片';
+    var label = activeButton.getAttribute('data-crop-label') || '图片';
+    if(title) uiText(title, '裁剪' + label + '（' + variant.replace('x', ':') + '）');
+    saveButton.disabled = false;
+    uiText(saveButton, '保存裁剪图片');
+    var initialValue = sourceInput.value;
     setStatus('正在读取原图…');
     var requestedImage = new Image(); requestedImage.decoding = 'async';
     image = requestedImage;
     requestedImage.onload = function(){
       if(image !== requestedImage) return;
+      if(sourceInput.value !== initialValue || activeButton.disabled){ image = null; return; }
       resetCrop();
+      dialog.returnValue = '';
       if(typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
       setStatus('拖动或缩放后保存，原图会保留。');
     };
     requestedImage.onerror = function(){
-      if(image !== requestedImage) return;
+      if(image !== requestedImage || sourceInput.value !== initialValue) return;
       image = null; setStatus('图片无法读取。请确认它位于自己的媒体库，且是 JPG、PNG 或 WebP。', true);
     };
     requestedImage.src = sourcePath;
@@ -145,35 +173,48 @@
   function stopDrag(event){ if(!dragging || (event && event.pointerId !== dragging.id)) return; dragging = null; canvas.classList.remove('is-dragging'); }
   canvas.addEventListener('pointerup', stopDrag); canvas.addEventListener('pointercancel', stopDrag);
   canvas.addEventListener('lostpointercapture', stopDrag);
-  dialog.addEventListener('close', function(){ stopDrag(); });
+  dialog.addEventListener('close', function(){
+    if(dialog.open) return;
+    stopDrag();
+    if(pendingSave) pendingSave.abort();
+    pendingSave = null;
+    if(dialog.returnValue !== 'saved') setStatus('');
+    image = null;
+    canvas.width = canvas.height = 1;
+  });
 
   saveButton.addEventListener('click', function(){
     if(!image || !sourcePath || !targetInput || !activeButton) return;
+    var job = new AbortController();
+    pendingSave = job;
     saveButton.disabled = true; setStatus('正在导出裁剪图片…');
     canvas.toBlob(function(blob){
-      if(!blob){ saveButton.disabled = false; setStatus('浏览器无法导出 WebP，请换用现代浏览器后重试。', true); return; }
+      if(job !== pendingSave || !dialog.open) return;
+      var png = blob && blob.type === 'image/png' && (iconCrop || variant === '40x21');
+      if(!blob || (!png && blob.type !== 'image/webp')){ saveButton.disabled = false; setStatus('浏览器无法导出 WebP，请换用现代浏览器后重试。', true); return; }
       var form = new FormData();
-      form.append('source', sourcePath); form.append('variant', variant); form.append('crop', new File([blob], 'crop-'+variant+'.webp', {type:'image/webp'}));
+      form.append('source', sourcePath); form.append('variant', variant); form.append('crop', blob, 'crop-'+variant+(png ? '.png' : '.webp'));
       var holder = activeButton.closest('[data-media-url]');
       var mediaURL = activeButton.getAttribute('data-media-url') || (holder && holder.getAttribute('data-media-url'));
-      fetch(mediaActionURL(mediaURL || '/admin/media', 'media-crop'), {method:'POST', credentials:'same-origin', body:form})
+      fetch(mediaActionURL(mediaURL || '/admin/media', 'media-crop'), {method:'POST', credentials:'same-origin', body:form, signal:job.signal})
         .then(function(response){ return response.json().catch(function(){ return {ok:false,error:'裁剪服务返回了无效响应'}; }); })
         .then(function(result){
+          if(job !== pendingSave || !dialog.open) return;
           if(!result || !result.ok || !result.path) throw new Error((result && result.error) || '保存裁剪图片失败');
           targetInput.value = result.path;
           targetInput.dispatchEvent(new Event('input', {bubbles:true})); targetInput.dispatchEvent(new Event('change', {bubbles:true}));
           var modeSelector = activeButton.getAttribute('data-crop-mode');
           var mode = modeSelector && document.querySelector(modeSelector); if(mode) mode.value = 'cover';
           document.querySelectorAll('.cover-option').forEach(function(option){ option.classList.toggle('active', option.getAttribute('data-cover') === result.path); });
-          if(typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+          if(typeof dialog.close === 'function') dialog.close('saved'); else dialog.removeAttribute('open');
           setStatus('已生成裁剪图片，保存当前内容后即可生效。');
           if(activeButton.hasAttribute('data-crop-refresh')){
             window.setTimeout(function(){ window.location.reload(); }, 700);
           }
         })
-        .catch(function(error){ setStatus(error && error.message ? error.message : '保存裁剪图片失败', true); })
-        .finally(function(){ saveButton.disabled = false; });
-    }, 'image/webp', .9);
+        .catch(function(error){ if(job === pendingSave && dialog.open) setStatus(error && error.message ? error.message : '保存裁剪图片失败', true); })
+        .finally(function(){ if(job === pendingSave){ pendingSave = null; saveButton.disabled = false; } });
+    }, iconCrop ? 'image/png' : 'image/webp', .9);
   });
 })();
 

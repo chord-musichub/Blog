@@ -1,9 +1,9 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
+	"image/png"
 	"io"
 	"log"
 	"net/http"
@@ -374,21 +374,22 @@ func (app *App) saveCoverCrop(w http.ResponseWriter, r *http.Request, media medi
 	}
 	defer file.Close()
 
-	// Canvas 输出必须是 WebP，检查文件签名后再落盘，避免接口变成任意文件上传入口。
-	header := make([]byte, 12)
-	if _, err := io.ReadFull(file, header); err != nil || string(header[:4]) != "RIFF" || string(header[8:12]) != "WEBP" {
+	// Icons preserve transparency in PNG. Browsers without a WebP encoder
+	// can also produce PNG for the 1200 x 630 search preview.
+	variant := normalizeCropVariant(r.FormValue("variant"))
+	ext, err := cropExtension(file, variant)
+	if err != nil {
 		writeError(http.StatusBadRequest, "裁剪结果格式无效，请重新生成")
 		return
 	}
 	sourceDir := filepath.Dir(sourceName)
 	base := strings.TrimSuffix(filepath.Base(sourceName), filepath.Ext(sourceName))
-	variant := normalizeCropVariant(r.FormValue("variant"))
 	targetDir := filepath.Join(media.dir, sourceDir)
 	if err := os.MkdirAll(targetDir, 0755); err != nil {
 		writeError(http.StatusInternalServerError, "无法创建素材目录")
 		return
 	}
-	name := uniqueUploadName(targetDir, safeUploadName(base+"-"+variant+".webp"))
+	name := uniqueUploadName(targetDir, safeUploadName(base+"-"+variant+ext))
 	name = filepath.Join(sourceDir, name)
 	outputPath := filepath.Join(media.dir, name)
 	out, err := os.OpenFile(outputPath, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
@@ -396,7 +397,7 @@ func (app *App) saveCoverCrop(w http.ResponseWriter, r *http.Request, media medi
 		writeError(http.StatusInternalServerError, "无法保存裁剪封面")
 		return
 	}
-	n, copyErr := io.Copy(out, io.LimitReader(io.MultiReader(bytes.NewReader(header), file), maxCropBytes+1))
+	n, copyErr := io.Copy(out, io.LimitReader(file, maxCropBytes+1))
 	closeErr := out.Close()
 	if copyErr != nil || closeErr != nil || n > maxCropBytes {
 		_ = os.Remove(outputPath)
@@ -412,9 +413,33 @@ func (app *App) saveCoverCrop(w http.ResponseWriter, r *http.Request, media medi
 	_, _ = w.Write([]byte(`{"ok":true,"path":"` + userMediaPublicPath(media.owner, name) + `"}`))
 }
 
+func cropExtension(file io.ReadSeeker, variant string) (string, error) {
+	var header [12]byte
+	if _, err := io.ReadFull(file, header[:]); err != nil {
+		return "", err
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return "", err
+	}
+	if string(header[:4]) == "RIFF" && string(header[8:]) == "WEBP" {
+		return ".webp", nil
+	}
+	cfg, err := png.DecodeConfig(file)
+	if err != nil {
+		return "", err
+	}
+	icon := variant == "1x1" && cfg.Width == 512 && cfg.Height == 512
+	share := variant == "40x21" && cfg.Width == 1200 && cfg.Height == 630
+	if !icon && !share {
+		return "", errors.New("invalid PNG crop size")
+	}
+	_, err = file.Seek(0, io.SeekStart)
+	return ".png", err
+}
+
 func normalizeCropVariant(raw string) string {
 	switch strings.TrimSpace(raw) {
-	case "1x1", "3x2", "4x3", "16x9":
+	case "1x1", "3x2", "4x3", "16x9", "40x21":
 		return strings.TrimSpace(raw)
 	default:
 		return "16x9"

@@ -7,9 +7,9 @@
 {{- $placeholder := "/uploads/admin/article/article_default.png" -}}
 {{- $fallback := $cfg.pages.article_default_cover -}}
 {{- if eq $fallback $placeholder }}{{ $fallback = "" }}{{ end -}}
-{{- $icon := $site.logo_icon | default $site.favicon -}}
-{{- $image := $site.share_image | default $fallback | default $icon -}}
-{{- $alt := $site.share_image_alt | default $name -}}
+{{- $image := $site.share_image | default $fallback -}}
+{{- $alt := $name -}}
+{{- if $site.share_image }}{{ $alt = $site.share_image_alt | default $name }}{{ end -}}
 {{- $type := "website" -}}
 {{- if .IsHome -}}
   {{- $title = $site.home_title | default $name -}}
@@ -28,10 +28,17 @@
 {{- end -}}
 {{- $description = trim (replaceRE `\s+` " " $description) " " -}}
 {{- $absolute := gt (len (findRE "^https?://" .Site.BaseURL)) 0 -}}
-{{- $useIcon := eq $image $icon -}}
 {{- if $image }}{{ $image = $image | absURL }}{{ end -}}
 {{- $hasImage := and $image (findRE "^https?://" $image) -}}
+{{- $favicon := $site.favicon | default $site.logo_icon -}}
+{{- if and $favicon (eq $favicon $site.logo_icon) -}}
+  {{- $favicon = partial "media-preview-url.html" (dict "url" $favicon "size" 160) -}}
+{{- end -}}
 <title>{{ $title }}</title>
+{{ with $favicon -}}
+<link rel="icon" href="{{ . }}">
+<link rel="apple-touch-icon" href="{{ . }}">
+{{ end -}}
 <meta name="description" content="{{ $description }}" data-page-meta>
 {{ if $absolute -}}
 <link rel="canonical" href="{{ .Permalink }}" data-page-meta>
@@ -41,10 +48,11 @@
 <meta property="og:site_name" content="{{ $name }}" data-page-meta>
 <meta property="og:title" content="{{ $title }}" data-page-meta>
 <meta property="og:description" content="{{ $description }}" data-page-meta>
-<meta name="twitter:card" content="{{ if and $hasImage (not $useIcon) }}summary_large_image{{ else }}summary{{ end }}" data-page-meta>
+<meta name="twitter:card" content="{{ if $hasImage }}summary_large_image{{ else }}summary{{ end }}" data-page-meta>
 <meta name="twitter:title" content="{{ $title }}" data-page-meta>
 <meta name="twitter:description" content="{{ $description }}" data-page-meta>
 {{ if $hasImage -}}
+<meta name="robots" content="max-image-preview:large" data-page-meta>
 <meta property="og:image" content="{{ $image }}" data-page-meta>
 <meta property="og:image:alt" content="{{ $alt }}" data-page-meta>
 <meta name="twitter:image" content="{{ $image }}" data-page-meta>

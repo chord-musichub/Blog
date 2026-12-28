@@ -266,11 +266,14 @@ td .actions{gap:8px}
 .preview .md-indent{display:inline-block;width:calc(var(--md-indent,2)*1em)}
 .cover-crop-dialog{width:min(920px,calc(100vw - 32px));max-height:90svh;overflow:auto;padding:0;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-panel);color:var(--admin-text)}
 .cover-crop-dialog::backdrop{background:#060b17a8;backdrop-filter:blur(4px)}
-.cover-crop-dialog__bar{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--admin-border)}
+.cover-crop-dialog__bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--admin-border)}
+.cover-crop-dialog__bar button{flex:none}
 .cover-crop-dialog__bar h2{font-size:18px}
 .cover-crop-dialog__bar p{font-size:12px;color:var(--admin-muted)}
 .cover-crop-stage{padding:20px 24px}
-.cover-crop-stage canvas{display:block;width:100%;max-height:55vh;aspect-ratio:16/9;object-fit:contain;cursor:grab;touch-action:none;background:#17243a;border-radius:6px}
+.cover-crop-stage canvas{display:block;margin-inline:auto;width:100%;max-height:55vh;aspect-ratio:16/9;object-fit:contain;cursor:grab;touch-action:none;background:#17243a;border-radius:6px}
+.cover-crop-stage canvas.is-icon{background:repeating-conic-gradient(#d3dbdf 0 25%,#f5f7f9 0 50%) 0 0/20px 20px}
+#coverCropError{display:block;padding:0 24px;color:var(--danger)}
 .cover-crop-stage canvas.is-dragging{cursor:grabbing}
 .cover-crop-dialog__controls{display:flex;align-items:center;gap:16px;padding:16px 24px}
 .cover-crop-dialog__controls label{display:flex;flex-direction:row;align-items:center}
@@ -323,7 +326,12 @@ td .actions{gap:8px}
   .creator-entry--saved>form{padding:18px}.creator-entry-thumb{width:60px;height:44px}.media-upload-form>input{width:100%}
   .creator-saved-row>.creator-entry--saved>summary{padding-right:70px}
   .creator-saved-row>[data-content-delete]{top:8px;right:10px}
-  .cover-crop-dialog__bar,.cover-crop-dialog__controls{flex-wrap:wrap;padding:16px}.cover-crop-stage{padding:16px}.cover-crop-dialog__controls input{width:45vw}
+  .cover-crop-dialog__bar{align-items:flex-start;padding:16px}
+  .cover-crop-stage{padding:16px}
+  .cover-crop-dialog__controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 16px 16px}
+  .cover-crop-dialog__controls label{min-width:0;white-space:nowrap}
+  .cover-crop-dialog__controls input{min-width:0;width:100%}
+  #coverCropSave{grid-column:1/-1;justify-content:center}
   .mini-form{flex-wrap:wrap}th,td{padding:12px;white-space:nowrap}
 }
 /* Keep all top-bar actions reachable on narrow phones; the logo remains and
@@ -377,14 +385,17 @@ td .actions{gap:8px}
 .site-previews{padding:4px 0 0 28px;border-left:1px solid var(--admin-border);gap:24px;overflow-wrap:anywhere}
 .site-previews h3{margin:0 0 12px;font-size:14px;font-weight:600}
 .site-search-source{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.site-search-source img{object-fit:contain}
+.site-search-source img{object-fit:contain;flex:none}
+.site-search-result{display:flex;align-items:center;gap:14px}
+.site-search-result>div{flex:1;min-width:0}
+.site-search-result>img{flex:none;width:clamp(64px,24%,92px);aspect-ratio:1;object-fit:cover;border-radius:8px}
+.site-previews [data-icon-error]{color:var(--danger)}
 .site-previews :is(strong,p){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0}
 .site-previews strong{color:var(--admin-accent);font-size:19px;line-height:1.5;font-weight:500}
 .site-previews p{margin-top:4px}
 .site-previews figure{margin:0;overflow:hidden;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-panel-strong)}
 .site-share-art{display:grid;place-items:center;aspect-ratio:1200/630;background:var(--admin-soft);color:var(--admin-muted);font-size:13px;position:relative}
 .site-share-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.site-share-art img.is-brand{object-fit:contain;padding:6%}
 .site-previews figcaption{padding:12px 16px}
 .site-previews figcaption strong{font-size:15px;font-weight:600;color:var(--admin-text)}
 .site-settings .site-sections{padding-block:0}
@@ -402,5 +413,7 @@ td .actions{gap:8px}
 @media(max-width:680px){
   .site-settings .site-discovery,.site-previews,.site-contact{grid-template-columns:minmax(0,1fr)}
   .site-settings .settings-detail-header{padding:10px 0}
+  .site-image-croppable>input{flex-basis:100%}
+  .site-image-croppable :is(.cover-upload-button,button){flex:1;justify-content:center}
   .site-contact{gap:10px}
 }
