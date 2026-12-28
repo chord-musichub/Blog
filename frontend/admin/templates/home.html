@@ -34,7 +34,7 @@
           <a class="dashboard-article-row__main" href="{{adminURL (printf "/articles/%s/edit" .ID)}}">
             {{if .Cover}}<img class="manuscript-cover" src="{{.Cover}}" alt="" loading="lazy" onerror="this.remove()">{{end}}
             <strong>{{.Title}}</strong>
-            <span class="manuscript-meta"><span class="badge {{statusClass .Status}}"><span class="i18n-copy" data-i18n-ui>{{statusText .Status}}</span></span><time>{{fmtTime .UpdatedAt}}</time></span>
+            <span class="manuscript-meta"><span class="badge {{statusClass .Status}}"><span class="i18n-copy" data-i18n-ui>{{statusText .Status}}</span></span>{{template "article-dates" .}}</span>
             {{if .RejectNote}}<em class="reject-note"><span class="i18n-copy" data-i18n-ui>退回：</span>{{.RejectNote}}</em>{{end}}
           </a>
           <div class="dashboard-article-row__actions actions">

@@ -84,9 +84,13 @@ func (app *App) writeHugoArticle(a Article) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	date := a.CreatedAt.Format(time.RFC3339)
-	if a.PublishedAt != nil {
-		date = a.PublishedAt.Format(time.RFC3339)
+	a = a.withDates()
+	var dates strings.Builder
+	if !a.CreatedAt.IsZero() {
+		fmt.Fprintf(&dates, "date: %q\nlastmod: %q\n", a.CreatedAt.Format(time.RFC3339Nano), a.UpdatedAt.Format(time.RFC3339Nano))
+	}
+	if a.PublishedAt != nil && !a.PublishedAt.IsZero() {
+		fmt.Fprintf(&dates, "publishDate: %q\n", a.PublishedAt.Format(time.RFC3339Nano))
 	}
 	authorDisplay := a.Author
 	accountType := accountFriend
@@ -127,7 +131,7 @@ func (app *App) writeHugoArticle(a Article) error {
 	sourceB64 := base64.StdEncoding.EncodeToString([]byte(sourceMD))
 	renderBody := normalizeArticleBodyForHugo(a.Body)
 	summary := app.effectiveArticleSummary(a)
-	md := fmt.Sprintf("---\ntitle: %q\ndate: %q\nauthor: %q\nauthor_username: %q\nauthor_display: %q\naccount_type: %q\nis_notice: %t\nfriends: %s\ntags: %s\nsummary: %q\n%sauthor_bio: %q\nauthor_homepage: %q\nauthor_avatar: %q\nauthor_cover: %q\nsource_md_url: %q\nsource_md_b64: %q\ndraft: false\n---\n\n%s\n", a.Title, date, authorDisplay, a.Author, authorDisplay, accountType, isNotice, friends, tags, summary, coverLine, authorBio, authorHomepage, authorAvatar, authorCover, sourceURL, sourceB64, renderBody)
+	md := fmt.Sprintf("---\ntitle: %q\n%sauthor: %q\nauthor_username: %q\nauthor_display: %q\naccount_type: %q\nis_notice: %t\nfriends: %s\ntags: %s\nsummary: %q\n%sauthor_bio: %q\nauthor_homepage: %q\nauthor_avatar: %q\nauthor_cover: %q\nsource_md_url: %q\nsource_md_b64: %q\ndraft: false\n---\n\n%s\n", a.Title, dates.String(), authorDisplay, a.Author, authorDisplay, accountType, isNotice, friends, tags, summary, coverLine, authorBio, authorHomepage, authorAvatar, authorCover, sourceURL, sourceB64, renderBody)
 	md = strings.Replace(md, "---\n", fmt.Sprintf("---\ngenerated_by: %q\narticle_id: %q\n", articleGenerator, a.ID), 1)
 	return os.WriteFile(filepath.Join(dir, "index.md"), []byte(md), 0644)
 }

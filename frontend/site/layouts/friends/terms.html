@@ -42,8 +42,8 @@
   <div class="card">
     <div class="section-head"><span class="section-icon">⌁</span><h2 data-i18n-ui>朋友动态</h2></div>
     <ul class="activity-list">
-      {{ range first 4 (where .Site.RegularPages "Section" "posts") }}
-        <li><a class="activity-link" href="{{ .RelPermalink }}"><span>{{ .Params.author_display | default .Params.author }}<span class="i18n-copy" data-i18n-ui> 发布了新文章《</span>{{ .Title }}》</span><small>{{ .Date.Format "01-02 15:04" }}</small></a></li>
+      {{ range first 4 (sort (where .Site.RegularPages "Section" "posts") "PublishDate" "desc") }}
+        <li><a class="activity-link" href="{{ .RelPermalink }}"><span>{{ .Params.author_display | default .Params.author }}<span class="i18n-copy" data-i18n-ui> 发布了新文章《</span>{{ .Title }}》</span><small>{{ .PublishDate.Format "01-02 15:04" }}</small></a></li>
       {{ else }}<li><span data-i18n-ui>暂无动态</span><small></small></li>{{ end }}
     </ul>
   </div>

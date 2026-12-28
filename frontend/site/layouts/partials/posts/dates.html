@@ -1,0 +1,10 @@
+{{- $format := "2006.01.02" -}}
+{{- if .full }}{{ $format = "2006.01.02 15:04" }}{{ end -}}
+{{- $created := .page.Date -}}
+{{- $updated := .page.Lastmod -}}
+{{- if $created.IsZero }}{{ $created = $updated }}{{ end -}}
+{{- if $updated.IsZero }}{{ $updated = $created }}{{ end -}}
+{{- if not $created.IsZero -}}
+<time class="article-date" data-article-created datetime="{{ $created.Format "2006-01-02T15:04:05Z07:00" }}" title="{{ $created.Format "2006-01-02 15:04:05 -07:00" }}"><span data-i18n-ui>创建</span> {{ $created.Format $format }}</time>
+<time class="article-date" data-article-updated datetime="{{ $updated.Format "2006-01-02T15:04:05Z07:00" }}" title="{{ $updated.Format "2006-01-02 15:04:05 -07:00" }}"><span data-i18n-ui>更新</span> {{ $updated.Format $format }}</time>
+{{- end -}}

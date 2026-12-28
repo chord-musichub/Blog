@@ -34,6 +34,8 @@ window.SonglineI18nCatalog = {
   "英文": "English",
   "中文/中英混打": "Chinese / mixed",
   "时间": "Time",
+  "创建": "Created",
+  "更新": "Updated",
   "进度": "Progress",
   "错误": "Errors",
   "本地最佳": "Local best",

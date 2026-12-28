@@ -12,7 +12,7 @@
   <div class="article-heading__main">
     {{ if .Params.is_notice }}<span class="article-heading__eyebrow" data-i18n-ui>站点公告</span>{{ end }}
   <div class="meta-row article-heading__byline">
-    <span class="meta-icon-item">{{ partial "ui-icon.html" "calendar" }} {{ .Date.Format "2006-01-02" }}</span>
+    {{ partial "posts/dates.html" (dict "page" . "full" true) }}
     {{ $authorName := .Params.author_display | default .Params.author }}
     {{ $authorHref := "" }}
       {{ $authorUsername := .Params.author_username | default .Params.author }}

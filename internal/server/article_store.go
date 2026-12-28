@@ -18,7 +18,12 @@ func (s *Store) AllArticles() []Article {
 		}
 		out = append(out, a)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt.After(out[j].UpdatedAt) })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].CreatedAt.After(out[j].CreatedAt)
+	})
 	return out
 }
 
@@ -46,13 +51,24 @@ func (s *Store) SaveArticle(a Article) error {
 	now := time.Now()
 	if a.ID == "" {
 		a.ID = newID()
-		a.CreatedAt = now
 	}
 	if a.Status == "" {
 		a.Status = stDraft
 	}
-	a.UpdatedAt = now
 	previous, existed := s.articles[a.ID]
+	if existed {
+		prior := previous.withDates()
+		a.CreatedAt = prior.CreatedAt
+		a.UpdatedAt = prior.UpdatedAt
+		if !prior.sameContent(a) {
+			a.UpdatedAt = now
+		}
+	} else if a.UpdatedAt.IsZero() {
+		a.UpdatedAt = now
+	}
+	if a.CreatedAt.IsZero() {
+		a.CreatedAt = a.UpdatedAt
+	}
 	s.articles[a.ID] = a
 	if err := s.saveLocked("articles.json", s.articles); err != nil {
 		if existed {

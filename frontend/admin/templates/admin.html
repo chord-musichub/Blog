@@ -15,7 +15,7 @@
       <div class="admin-author-articles">
       {{range .Articles}}
       <article class="article-row compact-article-row">
-        <div><h3><a href="{{adminURL (printf "/articles/%s/edit" .ID)}}">{{.Title}}</a></h3><p class="meta"><span class="badge {{statusClass .Status}}"><span class="i18n-copy" data-i18n-ui>{{statusText .Status}}</span></span> · {{fmtTime .UpdatedAt}}</p>{{if .Summary}}<p class="meta">{{.Summary}}</p>{{end}}{{if .RejectNote}}<p class="warn"><span class="i18n-copy" data-i18n-ui>退回：</span>{{.RejectNote}}</p>{{end}}</div>
+        <div><h3><a href="{{adminURL (printf "/articles/%s/edit" .ID)}}">{{.Title}}</a></h3><p class="meta"><span class="badge {{statusClass .Status}}"><span class="i18n-copy" data-i18n-ui>{{statusText .Status}}</span></span> {{template "article-dates" .}}</p>{{if .Summary}}<p class="meta">{{.Summary}}</p>{{end}}{{if .RejectNote}}<p class="warn"><span class="i18n-copy" data-i18n-ui>退回：</span>{{.RejectNote}}</p>{{end}}</div>
         <div class="actions vertical">
           <a class="btn small secondary" href="{{adminURL (printf "/articles/%s/edit" .ID)}}">{{if isAdminUser $.User}}<span class="i18n-copy" data-i18n-ui>审阅</span>{{else}}<span class="i18n-copy" data-i18n-ui>编辑</span>{{end}}</a>
           {{if isAdminUser $.User}}

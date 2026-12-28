@@ -99,6 +99,8 @@ body:has(.creator-rail)>.wrap,body:has(.creator-rail)>main.wrap{max-width:none;m
 .dashboard-article-row__main{display:flow-root;min-width:0;color:var(--admin-text)}
 .dashboard-article-row__main>strong{display:block;font-size:15px;font-weight:550;overflow-wrap:anywhere}
 .manuscript-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:12px}
+.article-date{display:inline-block;white-space:nowrap;font-variant-numeric:tabular-nums}
+.compact-article-row .article-date{margin-inline-start:10px}
 .manuscript-meta time{font-size:12px;color:var(--admin-muted)}
 .badge{font-size:12px;display:inline-flex;border-radius:4px;padding:2px 7px;line-height:1.6;background:var(--hover);color:var(--admin-muted)}
 .badge.published,.badge.approved{color:#309872;background:color-mix(in srgb,#32a77d 12%,transparent)}

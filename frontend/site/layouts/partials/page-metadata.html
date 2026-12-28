@@ -45,6 +45,10 @@
 <meta property="og:url" content="{{ .Permalink }}" data-page-meta>
 {{ end -}}
 <meta property="og:type" content="{{ $type }}" data-page-meta>
+{{ if eq $type "article" -}}
+{{ if not .PublishDate.IsZero }}<meta property="article:published_time" content="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}" data-page-meta>{{ end }}
+{{ if not .Lastmod.IsZero }}<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}" data-page-meta>{{ end }}
+{{ end -}}
 <meta property="og:site_name" content="{{ $name }}" data-page-meta>
 <meta property="og:title" content="{{ $title }}" data-page-meta>
 <meta property="og:description" content="{{ $description }}" data-page-meta>

@@ -14,6 +14,10 @@ func NewStore(dataDir string) (*Store, error) {
 	if err := s.load("articles.json", &s.articles); err != nil {
 		return nil, err
 	}
+	// Keep startup read-only. The next normal article save persists the resolved dates.
+	for id, a := range s.articles {
+		s.articles[id] = a.withDates()
+	}
 	if err := s.load("password_resets.json", &s.resets); err != nil {
 		return nil, err
 	}

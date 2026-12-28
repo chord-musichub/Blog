@@ -2,7 +2,7 @@
 {{- $siteTitle := default .Site.Title $cfg.site.title -}}
 {{- $siteDescription := default .Site.Params.description $cfg.site.description -}}
 {{- $posts := where .Site.RegularPages "Section" "posts" -}}
-{{- $posts = $posts.ByDate.Reverse -}}
+{{- $posts = $posts.ByPublishDate.Reverse -}}
 {{- $publishedPaths := slice -}}
 {{- range $article := .Site.Data.articles -}}
   {{- if eq $article.status "published" -}}
@@ -26,7 +26,7 @@
       <title>{{ .Title }}</title>
       <link>{{ .Permalink }}</link>
       <guid isPermaLink="true">{{ .Permalink }}</guid>
-      <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
+      <pubDate>{{ .PublishDate.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
       <description>{{ $summary }}</description>
     </item>
       {{- $feedState.Add "count" 1 -}}

@@ -16,7 +16,7 @@
     </div>
     <p>{{ with $p.Params.summary }}{{ . }}{{ else }}{{ $p.Summary }}{{ end }}</p>
     <div class="meta-row">
-      <span class="meta-icon-item">{{ partial "ui-icon.html" "calendar" }} {{ $p.Date.Format "2006-01-02" }}</span>
+      {{ partial "posts/dates.html" (dict "page" $p) }}
       {{ $authorName := $p.Params.author_display | default $p.Params.author }}
       {{ $authorHref := "" }}
       {{ $authorUsername := $p.Params.author_username | default $p.Params.author }}
