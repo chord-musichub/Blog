@@ -11,7 +11,8 @@ class Node{
  appendChild(node){if(node.fragment){for(const child of node.children)this.appendChild(child);}else{node.parent=this;this.children.push(node);}return node;}
  replaceChildren(node){this.replacements++;this.children.forEach(child=>child.parent=null);this.children=[];if(node)this.appendChild(node);}
  contains(node){return node===this||this.children.some(child=>child.contains(node));}
- closest(){return this.dataset.homeTrackIndex!==undefined?this:this.parent?.closest()||null;}
+ setAttribute(key,value){this[key]=value;}
+ closest(){return this.dataset.homeTrackIndex!==undefined||this.dataset.homeTrackRemove!==undefined?this:this.parent?.closest()||null;}
 }
 test('switching tracks and resolving metadata reuse all playlist rows and their focus',()=>{
  const list=new Node(),calls=[];
@@ -23,9 +24,9 @@ test('switching tracks and resolving metadata reuse all playlist rows and their 
  f.renderList();const rows=[...list.children];assert.equal(list.replacements,1);
  for(const index of [0,1,299,17,0]){f.current=index;f.renderList();f.tracks[index].title='标签 '+index;f.renderList();}
  assert(list.children.every((node,index)=>node===rows[index]));assert.equal(list.replacements,1,'No full list rebuild per track/tag response');
- assert.equal(rows.filter(row=>row.values.has('is-current')).length,1);assert(rows[0].values.has('is-current'));
- assert.equal(rows[0].children[0].textContent,'标签 0');
- f.onPlaylistClick({target:rows[17].children[1]});assert.deepEqual(calls,[[17,true]],'Nested labels use one delegated owner');
+ assert.equal(rows.filter(row=>row.children[0].values.has('is-current')).length,1);assert(rows[0].children[0].values.has('is-current'));
+ assert.equal(rows[0].children[0].children[0].textContent,'标签 0');
+ f.onPlaylistClick({target:rows[17].children[0].children[1]});assert.deepEqual(calls,[[17,true]],'Nested labels use one delegated owner');
  const stale=rows[0];f.tracks=[];f.current=-1;f.renderList();assert.equal(list.children.length,0);assert.equal(list.replacements,2);
  f.onPlaylistClick({target:stale});assert.equal(calls.length,1,'Removed rows cannot choose a track');
  assert(!source.includes("button.addEventListener('click', function(){ loadTrack"),'No per-row listener closures');

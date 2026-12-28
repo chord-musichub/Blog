@@ -423,7 +423,7 @@
     }
     var main = mainContainer();
     if(!main){ window.location.assign(url.href); return; }
-    if(options.pushState === true) saveCurrentHistoryState();
+    if(options.pushState === true && !options.fromCreator) saveCurrentHistoryState();
     activeURL = url.href;
 
     var fromPath = activePath;
@@ -469,7 +469,7 @@
     try{
       window.dispatchEvent(new CustomEvent('songline:page-transition-start', { detail:{ from:fromPath, to:url.pathname, direction:direction } }));
       main.classList.add('songline-page-exit-' + direction);
-      await showOverlay(direction);
+      if(!options.fromCreator) await showOverlay(direction);
       // Cached pages need no flashing spinner; show it only for a genuine wait.
       loaderTimer = setTimeout(startLoader, 180);
 
@@ -516,8 +516,10 @@
       restorePosition();
       clearTimeout(loaderTimer);
       closeLoader();
-      setEnterState(main, direction);
-      sweepOverlayOut(direction);
+      if(!options.fromCreator){
+        setEnterState(main, direction);
+        sweepOverlayOut(direction);
+      }
       // 请求慢于既定节奏时，仍完整播放黑幕离场与内容进入，不能提前清理成黑屏。
       await wait(TIMELINE.revealDuration, direction);
       settleMain(main);
@@ -598,6 +600,7 @@
   }
 
   function handleClick(event){
+    if(window.SonglineDocumentTransition?.backend) return;
     if(event.defaultPrevented || !isPlainLeftClick(event)) return;
     var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
     if(link && link.hasAttribute('data-back-icon') && (!link.target || link.target === '_self') && !link.hasAttribute('download')){
@@ -619,6 +622,7 @@
   }
 
   function handlePopState(event){
+    if(window.SonglineDocumentTransition?.backend) return;
     var url = new URL(window.location.href);
     var state = event.state || {};
     var options = { pushState:false, scrollY:typeof state.scrollY === 'number' ? state.scrollY : 0 };
@@ -641,6 +645,7 @@
   }
 
   window.SonglinePageTransition = {
+    saveHistory:saveCurrentHistoryState,
     navigate:navigate,
     navigateLink:function(href){
       var url = new URL(href, window.location.href);
@@ -648,6 +653,7 @@
         window.location.assign(url.href);
         return;
       }
+      if(window.SonglineDocumentTransition?.visit(url)) return Promise.resolve();
       if(!locked && url.href === window.location.href) return Promise.resolve();
       return navigate(url, { pushState:true });
     },

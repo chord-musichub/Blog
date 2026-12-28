@@ -69,6 +69,7 @@ func newApp(cfg Config, store *Store) *App {
 	}
 
 	tpl := template.Must(template.New("").Funcs(funcs).ParseGlob("frontend/admin/templates/*.html"))
+	template.Must(tpl.ParseFiles("frontend/site/layouts/partials/home/music.html", "frontend/site/layouts/partials/home/music-toggle.html"))
 	return &App{
 		cfg:        cfg,
 		store:      store,

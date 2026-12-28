@@ -17,7 +17,18 @@ func TestSharedAssetsAreAvailableBeforeHugoBuild(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(previous) })
 	mux := http.NewServeMux()
 	registerSharedAssets(mux)
-	for route, file := range map[string]string{"/static/i18n.js": "frontend/shared/js/i18n.js", "/static/i18n-catalog.js": "frontend/shared/js/i18n-catalog.js", "/static/i18n.css": "frontend/shared/css/i18n.css", "/static/markdown-renderer.js": "frontend/shared/js/markdown-renderer.js", "/static/resource-readiness.js": "frontend/shared/js/resource-readiness.js", "/static/document-transition.js": "frontend/shared/js/document-transition.js"} {
+	for route, file := range map[string]string{
+		"/static/i18n.js":                "frontend/shared/js/i18n.js",
+		"/static/i18n-catalog.js":        "frontend/shared/js/i18n-catalog.js",
+		"/static/i18n.css":               "frontend/shared/css/i18n.css",
+		"/static/markdown-renderer.js":   "frontend/shared/js/markdown-renderer.js",
+		"/static/resource-readiness.js":  "frontend/shared/js/resource-readiness.js",
+		"/static/document-transition.js": "frontend/shared/js/document-transition.js",
+		"/static/music-navigation.js":    "frontend/shared/js/music-navigation.js",
+		"/static/music-player.css":       "frontend/site/static/css/music-player.css",
+		"/static/music-player.js":        "frontend/site/static/js/pages/home/music-player.js",
+		"/static/audio-metadata.js":      "frontend/site/static/js/tools/audio-metadata.js",
+	} {
 		want, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

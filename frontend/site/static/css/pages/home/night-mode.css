@@ -82,18 +82,18 @@ body.dark[data-page-kind="home"] .songline-home-message-ticker:hover,
 body.dark[data-page-kind="home"] .songline-home-message-ticker:focus-visible{ color:#f5f8ff!important; }
 
 /* 右下音乐带沿用 HUD 的冷白文字和蓝灰细线。 */
-body.dark[data-page-kind="home"] .songline-home-music{ border-top-color:var(--night-line)!important; color:#dce7fa!important; }
-body.dark[data-page-kind="home"] .songline-home-music-track strong{ color:#dce7fa!important; }
-body.dark[data-page-kind="home"] .songline-home-music-track small,
-body.dark[data-page-kind="home"] .songline-home-music-actions button,
+body.dark[data-page-kind="home"] :where(main) .songline-home-music{ border-top-color:var(--night-line)!important; color:#dce7fa!important; }
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-track strong{ color:#dce7fa!important; }
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-track small,
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-actions button,
 body.dark[data-page-kind="home"] .songline-terminal-links a,
 body.dark[data-page-kind="home"] .songline-terminal-links button{ color:rgba(210,225,245,.58)!important; }
-body.dark[data-page-kind="home"] .songline-home-music-actions button:hover,
-body.dark[data-page-kind="home"] .songline-home-music-actions button:focus-visible,
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-actions button:hover,
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-actions button:focus-visible,
 body.dark[data-page-kind="home"] .songline-terminal-links a:hover,
 body.dark[data-page-kind="home"] .songline-terminal-links a:focus-visible,
 body.dark[data-page-kind="home"] .songline-terminal-links button:hover,
 body.dark[data-page-kind="home"] .songline-terminal-links button:focus-visible{ color:rgba(240,247,255,.95)!important; }
 body.dark[data-page-kind="home"] .songline-terminal-links{ border-top-color:var(--night-line)!important; }
-body.dark[data-page-kind="home"] .songline-home-music-spectrum::before{ background:linear-gradient(90deg, transparent, rgba(183,209,255,.55) 10%, rgba(183,209,255,.55) 90%, transparent)!important; }
-body.dark[data-page-kind="home"] .songline-home-music-playlist{ border-color:var(--night-line-strong)!important; }
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-spectrum::before{ background:linear-gradient(90deg, transparent, rgba(183,209,255,.55) 10%, rgba(183,209,255,.55) 90%, transparent)!important; }
+body.dark[data-page-kind="home"] :where(main) .songline-home-music-playlist{ border-color:var(--night-line-strong)!important; }

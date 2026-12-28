@@ -78,7 +78,7 @@
         localStorage.setItem("songline-theme", next);
         localStorage.setItem("gexian-admin-theme", next);
       } catch(e) {}
-    });
+    },{signal:globalThis.SonglineDocumentTransition?.signal});
   }
 
   if(document.readyState === "loading"){
@@ -107,13 +107,13 @@
       row.setAttribute('role', 'link');
       row.addEventListener('click', function(event){
         if(closestInteractive(event.target)) return;
-        window.location.href = link.href;
+        link.click();
       });
       row.addEventListener('keydown', function(event){
         if(event.key !== 'Enter' && event.key !== ' ') return;
         if(closestInteractive(event.target)) return;
         event.preventDefault();
-        window.location.href = link.href;
+        link.click();
       });
     });
   }

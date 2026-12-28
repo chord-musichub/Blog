@@ -23,7 +23,7 @@
   html body:not(.dark){--border:rgba(102,83,92,.24)!important}
   html body:not(.dark) :is(.card,.area-card,.page-hero,.content-archive,.archive-record__drawer-shell,.article-shell,.article-intro,.article-reader,.tools-search-station,.tool-card,.typing-panel,.typing-card){border-color:transparent!important}
   html body:not(.dark) .content-archive{box-shadow:0 22px 55px rgba(54,37,42,.12)!important}
-  html body:not(.dark) :is(.songline-terminal-stats,.songline-terminal-stat-grid,.songline-home-music,.songline-terminal-links){border-color:rgba(246,224,216,.13)!important}
+  html body:not(.dark) :where(main) :is(.songline-terminal-stats,.songline-terminal-stat-grid,.songline-home-music,.songline-terminal-links){border-color:rgba(246,224,216,.13)!important}
   html body .modern-site-header .header-icons{gap:4px!important}
   html body .modern-site-header .icon-btn{width:42px!important;height:42px!important}
   html:root body main.container{width:100%!important;max-width:none!important;margin:0!important;padding:80px 14px 24px!important;box-sizing:border-box}
@@ -43,7 +43,9 @@
   html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat{min-height:70px!important;padding:8px!important}
   html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat-label{font-size:12px!important}
   html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat-value{font-size:25px!important}
-  html body[data-page-kind="home"] .songline-home-music-actions button{min-width:40px;min-height:44px}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-actions>:is(button,span){width:min(40px,13%)}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-actions button{min-height:44px}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-volume{width:100%}
   html body[data-page-kind="home"] .songline-terminal-links{align-items:center;flex-wrap:wrap;gap:12px;min-height:44px;padding:12px 0 0!important}
   html body[data-page-kind="home"] .songline-desktop-pet{top:auto!important;bottom:0;right:0!important;width:76px!important;height:92px!important;touch-action:none}
   html:root body[data-page-kind="home"] .songline-terminal-status .songline-desktop-pet__image{left:0!important;width:72px!important;height:78px!important}
@@ -53,12 +55,12 @@
   html body[data-page-kind="home"] .songline-terminal-live{position:absolute!important;right:84px!important;bottom:10px!important;left:0!important;display:flex!important;width:auto!important;margin:0!important;padding:0!important}
   html body[data-page-kind="home"] .songline-terminal-copy-tip{top:auto!important;right:auto!important;bottom:calc(100% + 8px)!important;left:0!important;transform:translateY(4px)!important}
   html body[data-page-kind="home"] .songline-terminal-copy-tip.is-visible{transform:translateY(0)!important}
-  html body[data-page-kind="home"] .songline-home-music{display:block!important;padding-top:12px!important;min-height:0!important}
-  html body[data-page-kind="home"] .songline-home-music-track strong{font-size:15px}
-  html body[data-page-kind="home"] .songline-home-music-spectrum{height:30px;margin:8px 0}
-  html body[data-page-kind="home"] .songline-home-music-actions{display:flex!important;justify-content:space-between;margin:0!important;gap:2px}
-  html body[data-page-kind="home"] .songline-home-music-actions .ui-icon{--ui-icon-size:18px}
-  html body[data-page-kind="home"] .songline-home-music-status{position:static!important;margin:6px 0!important}
+  html body[data-page-kind="home"] :where(main) .songline-home-music{display:block!important;padding-top:12px!important;min-height:0!important}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-track strong{font-size:15px}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-spectrum{height:30px;margin:8px 0}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-actions{display:flex!important;justify-content:space-between;margin:0!important;gap:2px}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-actions .ui-icon{--ui-icon-size:18px}
+  html body[data-page-kind="home"] :where(main) .songline-home-music-status{position:static!important;margin:6px 0!important}
   /* Mobile panels participate in document flow: a swipe never gets trapped in a tiny list. */
   html body[data-page-kind="home"] .songline-home-message-board{display:none;position:relative;inset:auto;min-height:0;padding:14px;grid-template-rows:auto auto auto}
   html body[data-page-kind="home"] [data-home-panel-state="message"] .songline-home-system-panel,

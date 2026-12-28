@@ -64,14 +64,18 @@
     const preview = document.getElementById('preview');
     if(form && editor){
       let dirty = false, submitting = false;
+      const navigation = window.SonglineDocumentTransition;
+      const options = {signal:navigation?.signal};
+      form.hasUnsavedChanges = () => dirty;
+      form.resetSubmission = () => { submitting = false; };
       const count = document.querySelector('[data-word-count]');
       function changed(){ dirty=true; uiText(document.querySelector('[data-editor-dirty]'),'有未保存的修改'); }
       form.addEventListener('input',changed);
       form.addEventListener('change',changed);
       form.addEventListener('submit',event => { if(!event.defaultPrevented) submitting=true; });
       document.getElementById('article-delete-form')?.addEventListener('submit',event => { if(!event.defaultPrevented) submitting=true; });
-      window.addEventListener('beforeunload',event => { if(dirty && !submitting){event.preventDefault();event.returnValue='';} });
-      window.addEventListener('pageshow',()=>{submitting=false;});
+      window.addEventListener('beforeunload',event => { if(dirty && !submitting){event.preventDefault();event.returnValue='';} },options);
+      window.addEventListener('pageshow',form.resetSubmission,options);
       function countWords(){uiText(count, editor.value.replace(/\s/g,'').length + ' 字');}
       editor.addEventListener('input',countWords); countWords();
       function mode(value){
@@ -99,6 +103,18 @@
       }));
       document.querySelector('[data-cover-path-editor]')?.addEventListener('input',event=>{
         const input=document.getElementById('coverInput');input.value=event.target.value;input.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+    }
+
+    if(document.getElementById('profileMediaTarget')){
+      document.querySelectorAll('.cover-option[data-cover]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          const input = document.getElementById(document.getElementById('profileMediaTarget').value);
+          input.value = btn.getAttribute('data-cover') || '';
+          input.dispatchEvent(new Event('input', {bubbles:true}));
+          document.querySelectorAll('.cover-option').forEach(function(x){ x.classList.remove('active'); });
+          btn.classList.add('active');
+        });
       });
     }
 

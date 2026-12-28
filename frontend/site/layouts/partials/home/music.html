@@ -11,23 +11,29 @@
   </div>
   <div class="songline-home-music-actions" aria-label="音乐操作" data-i18n-attrs="aria-label">
     <button class="songline-home-music-play-toggle" type="button" data-home-music-toggle aria-label="播放" title="播放" aria-pressed="false" data-i18n-attrs="aria-label title"><span data-home-music-play-glyph aria-hidden="true">▶</span></button>
-    <button type="button" data-home-music-previous aria-label="上一曲" title="上一曲" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "arrow-left" }}</button>
-    <button type="button" data-home-music-next aria-label="下一曲" title="下一曲" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "arrow-right" }}</button>
+    <button type="button" data-home-music-previous aria-label="上一曲" title="上一曲" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="arrow-left" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span></button>
+    <button type="button" data-home-music-next aria-label="下一曲" title="下一曲" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="arrow-right" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span></button>
     <span class="songline-home-music-volume-control">
-      <button class="songline-home-music-volume" type="button" data-home-music-volume aria-label="静音" title="静音" aria-pressed="false" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "volume" }}</button>
+      <button class="songline-home-music-volume" type="button" data-home-music-volume aria-label="静音" title="静音" aria-pressed="false" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="volume" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M4.5 10h3.8l4-3.3v10.6l-4-3.3H4.5Z"/><path d="M15.2 9.1a4.2 4.2 0 0 1 0 5.8"/><path d="M17.8 6.5a7.8 7.8 0 0 1 0 11"/></svg></span></button>
       <input type="range" data-home-music-volume-input aria-label="音量" min="0" max="100" value="88" data-i18n-attrs="aria-label">
     </span>
-    <button type="button" data-home-music-source-toggle aria-label="添加音乐，音乐文件夹可直接拖入" title="添加音乐 · 文件夹可直接拖入" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "upload" }}</button>
-    <button type="button" data-home-music-list-toggle aria-label="打开播放列表" title="播放列表" aria-expanded="false" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "menu" }}</button>
+    <button type="button" data-home-music-source-toggle aria-label="添加音乐，音乐文件夹可直接拖入" title="添加音乐 · 文件夹可直接拖入" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="upload" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 18.5h14"/></svg></span></button>
+    <button type="button" data-home-music-folder-toggle aria-label="导入音乐文件夹" title="导入音乐文件夹" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="folder" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M3.8 7.2A2.4 2.4 0 0 1 6.2 5h4l2 2h5.6a2.4 2.4 0 0 1 2.4 2.4v7.4a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4Z"/></svg></span></button>
+    <button type="button" data-home-music-list-toggle aria-label="打开播放列表" title="播放列表" aria-expanded="false" data-i18n-attrs="aria-label title"><span class="ui-icon" data-ui-icon="menu" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span></button>
+  </div>
+  <div class="music-progress" data-home-music-progress hidden>
+    <time data-home-music-elapsed>0:00</time>
+    <input type="range" data-home-music-seek min="0" max="0" value="0" step="0.1" aria-label="播放进度" data-i18n-attrs="aria-label">
+    <time data-home-music-duration>0:00</time>
   </div>
   <div class="songline-home-music-playlist" data-home-music-playlist hidden>
-    <div class="songline-home-music-playlist-head"><span data-i18n-ui>播放列表</span><button type="button" data-home-music-clear hidden data-i18n-ui>清空列表</button><button type="button" data-home-music-list-close aria-label="关闭播放列表" data-i18n-attrs="aria-label">{{ partial "ui-icon.html" "close" }}</button></div>
+    <div class="songline-home-music-playlist-head"><span data-i18n-ui>播放列表</span><button type="button" data-home-music-clear hidden data-i18n-ui>清空列表</button><button type="button" data-home-music-list-close aria-label="关闭播放列表" data-i18n-attrs="aria-label"><span class="ui-icon" data-ui-icon="close" aria-hidden="true"><svg class="ui-line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span></button></div>
     <div class="songline-home-music-playlist-list" data-home-music-playlist-list></div>
   </div>
   <p class="songline-home-music-status" data-home-music-status aria-live="polite" data-i18n-ui></p>
   <small data-home-music-saving hidden data-i18n-ui>正在保存到此浏览器…</small>
   <small data-home-music-storage hidden data-i18n-ui>浏览器存储不可用或空间不足，刷新后可能需要重新选曲。</small>
   <input type="file" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus" data-home-music-file multiple hidden>
-  <input type="file" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus" data-home-music-folder webkitdirectory directory multiple hidden>
+  <input type="file" data-home-music-folder webkitdirectory directory multiple hidden>
   <audio data-home-music-audio preload="none"></audio>
 </section>

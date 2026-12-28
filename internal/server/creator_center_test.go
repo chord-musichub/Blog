@@ -57,6 +57,9 @@ func TestCreatorCenterRoleShellAndPages(t *testing.T) {
 			if headerEnd < 0 || strings.Count(html[:headerEnd], `class="admin-client-home icon-button"`) != 1 || !strings.Contains(html[:headerEnd], `href="https://blog.test/" data-document-transition aria-label="返回网站主页"`) {
 				t.Fatalf("%s / %s missing unique public-home action in top bar", role, page)
 			}
+			if strings.Count(html[:headerEnd], `id="headerMusicToggle"`) != 1 || !strings.Contains(html[:headerEnd], `data-home-music-seek`) || !strings.Contains(html, `/static/music-player.css`) {
+				t.Fatalf("%s / %s missing shared music player in top bar", role, page)
+			}
 			if role != roleOwner && strings.Contains(html, `data-cc-page="memories"`) {
 				t.Fatalf("%s sees owner-only navigation", role)
 			}

@@ -107,21 +107,12 @@
     var resumeAfterStudio = false;
     var inStudio = false;
     var pausing = false;
-    var playGlyph = host.querySelector('[data-home-music-play-glyph]');
-    var title = host.querySelector('[data-home-music-title]');
-    var artist = host.querySelector('[data-home-music-artist]');
-    var status = host.querySelector('[data-home-music-status]');
-    var toggle = host.querySelector('[data-home-music-toggle]');
+    var views = [];
     var fileInput = host.querySelector('[data-home-music-file]');
     var folderInput = host.querySelector('[data-home-music-folder]');
     var listPanel = host.querySelector('[data-home-music-playlist]');
     var list = host.querySelector('[data-home-music-playlist-list]');
-    var listToggle = host.querySelector('[data-home-music-list-toggle]');
-    var sourceToggle = host.querySelector('[data-home-music-source-toggle]');
-    var volumeButton = host.querySelector('[data-home-music-volume]');
-    var volumeInput = host.querySelector('[data-home-music-volume-input]');
-    var volumeControl = host.querySelector('.songline-home-music-volume-control');
-    var spectrumBars = host.querySelector('[data-home-music-bars]');
+    var spectrumBars = panel.closest('[data-admin-client-nav],.auth-preferences') ? null : host.querySelector('[data-home-music-bars]');
     var homePanel = host.closest('[data-home-panel]');
     var spectrumObserver = null, spectrumInView = true;
     // 手机端由 audio 直接出声。频谱只能读取副本，不能接管播放通道。
@@ -153,9 +144,14 @@
     var playbackId = 0;
     var playlistId = '', pendingSeek = 0, lastSaved = 0;
     var clearButton = host.querySelector('[data-home-music-clear]');
-    var resumeHint = host.querySelector('[data-home-music-resume]');
-    var savingHint = host.querySelector('[data-home-music-saving]');
-    var storageHint = host.querySelector('[data-home-music-storage]');
+
+    function setHint(key, visible){
+      views.forEach(function(view){ view[key].hidden = !visible; });
+    }
+
+    function newPlaylistId(){
+      return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
 
     function rememberPosition(){
       if(disposed || !playlistId || current < 0) return;
@@ -174,7 +170,7 @@
         }));
         return true;
       }catch(e){
-        storageHint.hidden = false;
+        setHint('storage', true);
         return false;
       }
     }
@@ -183,36 +179,39 @@
       var id = playlistId;
       var files = [];
       // Do not store inaccessible audio copies when bookmarks are blocked.
-      savingHint.hidden = true;
+      setHint('saving', false);
       if(!writeBookmark()) return;
       try{
-        if(!window.indexedDB){ storageHint.hidden = false; return; }
-        savingHint.hidden = false;
+        if(!window.indexedDB){ setHint('storage', true); return; }
+        setHint('saving', true);
         // IndexedDB can retain the OS path of a picker File, even through
         // slice() or new Blob([file]). Stream a snapshot one file at a time.
         for(var track of tracks){
           var file = track.file;
+          // Removing a track must not re-read the rest of a local folder.
+          if(track.cached){ files.push(file); continue; }
           var copy = file.stream ? await new Response(file.stream()).blob() : await file.arrayBuffer();
           if(disposed || playlistId !== id) return;
-          files.push(new File([copy], file.name, {type:file.type, lastModified:file.lastModified}));
+          track.file = new File([copy], file.name, {type:file.type, lastModified:file.lastModified});
+          track.cached = true;
+          files.push(track.file);
         }
         await playlistStore('readwrite', function(store){
           return store.put({id:id, files:files}, PLAYLIST_KEY);
         });
       }catch(e){
-        if(!disposed && id === playlistId) storageHint.hidden = false;
+        if(!disposed && id === playlistId) setHint('storage', true);
       }finally{
-        if(!disposed && id === playlistId) savingHint.hidden = true;
+        if(!disposed && id === playlistId) setHint('saving', false);
       }
     }
 
     function showResume(seconds){
       var available = seconds > 0;
-      resumeHint.hidden = !available;
-      if(available){
-        var mins = Math.floor(seconds / 60);
-        resumeHint.querySelector('time').textContent = mins + ':' + String(Math.floor(seconds % 60)).padStart(2,'0');
-      }
+      views.forEach(function(view){
+        view.resume.hidden = !available;
+        if(available) view.resume.querySelector('time').textContent = formatTime(seconds);
+      });
       musicButton.classList.toggle('can-resume', available);
       var label = available ? '继续播放' : '本地音乐';
       musicButton.title = label;
@@ -238,9 +237,10 @@
     }
 
     function setStatus(message, failed){
-      if(!status) return;
-      status.classList.toggle('is-error', !!failed);
-      uiText(status, message);
+      views.forEach(function(view){
+        view.status.classList.toggle('is-error', !!failed);
+        uiText(view.status, message);
+      });
     }
     function setText(node,value){
       if(window.SonglineI18n) window.SonglineI18n.setContent(node,value || '');
@@ -252,27 +252,59 @@
       activeUrl = '';
     }
 
+    function updateTrack(){
+      var track = tracks[current];
+      views.forEach(function(view){
+        if(track) setText(view.title, track.title || displayName(track.file));
+        else uiText(view.title, '选择一首歌');
+        setText(view.artist, track ? track.artist : '');
+      });
+    }
+
     function updateControls(){
-      var hasTrack = current >= 0 && current < tracks.length;
-      musicButton.classList.toggle('is-playing', !audio.paused && hasTrack);
-      host.classList.toggle('has-track', hasTrack);
-      host.classList.toggle('is-playing', !audio.paused && hasTrack);
-      if(toggle){
-        toggle.setAttribute('aria-label', !audio.paused && hasTrack ? '暂停' : hasTrack ? '播放' : '选择音乐');
-        toggle.setAttribute('aria-pressed', !audio.paused && hasTrack ? 'true' : 'false');
-        toggle.title = !audio.paused && hasTrack ? '暂停' : hasTrack ? '播放' : '选择音乐';
-      }
-      if(playGlyph) playGlyph.textContent = !audio.paused && hasTrack ? 'Ⅱ' : '▶';
+      var hasTrack = !!tracks[current];
+      var playing = !audio.paused && hasTrack;
+      var muted = isMuted || preferredVolume <= 0;
+      musicButton.classList.toggle('is-playing', playing);
       clearButton.hidden = !hasTrack;
-      if(listToggle) listToggle.setAttribute('aria-expanded', listPanel && !listPanel.hidden ? 'true' : 'false');
-      if(volumeButton){
-        var muted = isMuted || preferredVolume <= 0;
-        volumeButton.setAttribute('aria-pressed', muted ? 'true' : 'false');
-        volumeButton.setAttribute('aria-label', muted ? '取消静音' : '静音');
-        volumeButton.title = muted ? '取消静音' : '静音';
-      }
-      if(volumeInput) volumeInput.value = String(Math.round(preferredVolume * 100));
-      host.classList.toggle('is-muted', isMuted || preferredVolume <= 0);
+      views.forEach(function(view){
+        view.root.classList.toggle('has-track', hasTrack);
+        view.root.classList.toggle('is-playing', playing);
+        view.root.classList.toggle('is-muted', muted);
+        view.toggle.title = playing ? '暂停' : hasTrack ? '播放' : '选择音乐';
+        view.toggle.setAttribute('aria-label', view.toggle.title);
+        view.toggle.setAttribute('aria-pressed', String(playing));
+        view.glyph.textContent = playing ? 'Ⅱ' : '▶';
+        view.listToggle.setAttribute('aria-expanded', String(!listPanel.hidden && view.root.contains(listPanel)));
+        view.volume.setAttribute('aria-pressed', String(muted));
+        view.volume.title = muted ? '取消静音' : '静音';
+        view.volume.setAttribute('aria-label', view.volume.title);
+        view.volumeInput.value = String(Math.round(preferredVolume * 100));
+      });
+    }
+
+    function formatTime(seconds){
+      return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2,'0');
+    }
+
+    function updateProgress(){
+      var duration = Number.isFinite(audio.duration) && current >= 0 ? audio.duration : 0;
+      var seconds = pendingSeek || audio.currentTime || 0;
+      views.forEach(function(view){
+        if(panel.inert && panel.contains(view.root)) return;
+        if(view.progress.hidden !== (duration <= 0)) view.progress.hidden = duration <= 0;
+        if(!duration) return;
+        if(view.seek.max !== String(duration)){
+          view.seek.max = String(duration);
+          view.duration.textContent = formatTime(duration);
+        }
+        view.seek.value = String(seconds);
+        var time = formatTime(seconds);
+        if(view.elapsed.textContent !== time){
+          view.elapsed.textContent = time;
+          view.seek.setAttribute('aria-valuetext', time);
+        }
+      });
     }
 
     function cancelVolumeFade(){
@@ -332,8 +364,17 @@
           button.dataset.homeTrackIndex = String(index);
           name.textContent = track.title || displayName(track.file);
           if(track.artist) setText(author,track.artist);else uiText(author,'本地音频');
-          button.appendChild(name);button.appendChild(author);fragment.appendChild(button);
-          return {button:button,name:name,author:author};
+          var row = document.createElement('div'), remove = document.createElement('button');
+          row.className = 'music-track-row';
+          remove.type = 'button';
+          remove.dataset.homeTrackRemove = String(index);
+          remove.dataset.i18nAttrs = 'aria-label title';
+          remove.title = '移除曲目';
+          remove.setAttribute('aria-label', remove.title);
+          remove.textContent = '×';
+          button.appendChild(name);button.appendChild(author);
+          row.appendChild(button);row.appendChild(remove);fragment.appendChild(row);
+          return {root:row,button:button,name:name,author:author,remove:remove};
         });
         list.replaceChildren(fragment);
         listTracks = tracks;listCurrent = -1;
@@ -352,10 +393,13 @@
     }
 
     function onPlaylistClick(event){
-      var button = event.target.closest && event.target.closest('[data-home-track-index]');
+      var button = event.target.closest && event.target.closest('[data-home-track-index],[data-home-track-remove]');
       if(disposed || !button || !list.contains(button)) return;
-      var index = Number(button.dataset.homeTrackIndex);
-      if(Number.isInteger(index) && index >= 0 && index < tracks.length) loadTrack(index, true);
+      var removing = button.dataset.homeTrackRemove !== undefined;
+      var index = Number(removing ? button.dataset.homeTrackRemove : button.dataset.homeTrackIndex);
+      if(!Number.isInteger(index) || index < 0 || index >= tracks.length) return;
+      if(removing) removeTrack(index);
+      else loadTrack(index, true);
     }
 
     function setBarScale(index, value){
@@ -524,7 +568,7 @@
       setVolume(isMuted ? 0 : fadeIn ? .02 : preferredVolume);
       try{
         // 在点击事件内请求原生播放，不等待频谱初始化或 resume()。
-        if(!nativePlayback && ensureAnalyser() && audioContext.state === 'suspended'){
+        if(!nativePlayback && homeBars && ensureAnalyser() && audioContext.state === 'suspended'){
           audioContext.resume().catch(function(){});
         }
         await audio.play();
@@ -561,21 +605,24 @@
       updateControls();
     }
 
-    async function loadMetadata(track, index){
+    async function loadMetadata(track){
       var token = ++metadataToken;
       var result = null;
       try{
         var parser = window.SonglineAudioMetadata;
         if(!parser && window.SonglinePageModules) parser = await window.SonglinePageModules.loadAudioMetadata();
-        if(disposed || token !== metadataToken || index !== current) return;
+        else if(!parser){
+          await import('/static/audio-metadata.js');
+          parser = window.SonglineAudioMetadata;
+        }
+        if(disposed || token !== metadataToken || tracks[current] !== track) return;
         if(parser && typeof parser.read === 'function') result = await parser.read(track.file, {cover:false});
       }catch(e){}
-      if(disposed || token !== metadataToken || index !== current) return;
+      if(disposed || token !== metadataToken || tracks[current] !== track) return;
       result = result || {};
       track.title = result.title || track.title || displayName(track.file);
       track.artist = result.artist || track.artist || '本地音频';
-      setText(title, track.title);
-      setText(artist, track.artist);
+      updateTrack();
       renderList();
     }
 
@@ -594,18 +641,18 @@
       activeUrl = URL.createObjectURL(tracks[current].file);
       pendingSeek = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
       showResume(pendingSeek);
-      audio.preload = pendingSeek ? 'metadata' : 'none';
+      audio.preload = 'metadata';
       audio.src = activeUrl;
       setVolume(preferredVolume);
       audio.load();
       if(!pendingSeek) rememberPosition();
       var track = tracks[current];
-      setText(title, track.title || displayName(track.file));
-      if(track.artist) setText(artist,track.artist);else uiText(artist,'读取音频信息…');
+      updateTrack();
+      updateProgress();
       setStatus((track.source || '本地音乐') + ' · ' + (current + 1) + ' / ' + tracks.length);
       renderList();
       updateControls();
-      loadMetadata(track, current);
+      loadMetadata(track);
       if(autoplay) playCurrent();
     }
 
@@ -621,9 +668,9 @@
         return (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, 'zh-Hans-CN', {numeric:true});
       });
       stopPlaybackImmediately();
-      storageHint.hidden = true;
-      tracks = queue.map(function(file){ return {file:file, source:source, title:displayName(file), artist:'本地音频'}; });
-      playlistId = saved ? saved.id : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      setHint('storage', false);
+      tracks = queue.map(function(file){ return {file:file, cached:!!saved, source:source, title:displayName(file), artist:'本地音频'}; });
+      playlistId = saved ? saved.id : newPlaylistId();
       if(saved){
         if(Number.isFinite(saved.volume)) preferredVolume = Math.max(0, Math.min(1, saved.volume));
         audio.muted = isMuted = saved.muted === true;
@@ -633,10 +680,38 @@
       if(!saved) persistPlaylist();
     }
 
+    function removeTrack(index){
+      var wasPlaying = !audio.paused && !pausing;
+      var restoreFocus = document.activeElement === listRows[index].remove;
+      if(tracks.length === 1){
+        clearPlaylist();
+        if(restoreFocus) views[views.length - 1].listToggle.focus();
+        return;
+      }
+      // Cancel any previous save. Preserve all unaffected rows and their focus.
+      playlistId = newPlaylistId();
+      tracks.splice(index, 1);
+      listRows.splice(index, 1)[0].root.remove();
+      for(var i = index; i < listRows.length; i++){
+        listRows[i].button.dataset.homeTrackIndex = listRows[i].remove.dataset.homeTrackRemove = String(i);
+      }
+      if(index === current){
+        listCurrent = -1;
+        loadTrack(index % tracks.length, wasPlaying);
+      }else{
+        if(index < current) current--;
+        listCurrent = current;
+        saveLastIndex(current);
+        setStatus(tracks[current].source + ' · ' + (current + 1) + ' / ' + tracks.length);
+      }
+      if(restoreFocus) listRows[Math.min(index, listRows.length - 1)].remove.focus({preventScroll:true});
+      persistPlaylist();
+    }
+
     function clearPlaylist(){
       if(!tracks.length) return;
       playlistId = '';
-      savingHint.hidden = true;
+      setHint('saving', false);
       current = -1;
       pendingSeek = 0;
       tracks = [];
@@ -648,10 +723,10 @@
       showResume(0);
       renderList();
       togglePlaylist(false);
-      uiText(title, '选择一首歌');
-      setText(artist, '');
+      updateTrack();
+      updateProgress();
       setStatus('');
-      storageHint.hidden = true;
+      setHint('storage', false);
       try{
         localStorage.removeItem(POSITION_KEY);
         localStorage.removeItem(LAST_INDEX_KEY);
@@ -669,7 +744,7 @@
     }
 
     function closePlaylistOnOutside(event){
-      if(!listPanel || listPanel.hidden || listPanel.contains(event.target) || listToggle.contains(event.target)) return;
+      if(!listPanel || listPanel.hidden || listPanel.contains(event.target) || event.target.closest('[data-home-music-list-toggle]')) return;
       togglePlaylist(false);
     }
 
@@ -722,7 +797,7 @@
       }catch(e){}
     }
 
-    function closeVolumeControl(){
+    function closeVolumeControl(volumeInput){
       // 鼠标离开后释放 range 焦点，让 HUD 滑杆自然收起；键盘焦点不受影响。
       if(volumeInput && document.activeElement === volumeInput && !volumeInput.matches(':focus-visible')) volumeInput.blur();
     }
@@ -740,54 +815,78 @@
         var files = await collectDirectoryFiles(handle);
         if(disposed || tracks.length) return;
         setTracks(files, '已恢复文件夹', readLastIndex());
-        setStatus('已恢复默认音乐文件夹 · 点击播放键开始');
+        if(tracks.length) setStatus('已恢复默认音乐文件夹 · 点击播放键开始');
       }catch(e){ setStatus('默认音乐文件夹暂不可访问'); }
     }
 
     async function restorePlaylist(){
       var saved = readBookmark();
       if(saved.id){
-        toggle.disabled = true;
+        views[0].toggle.disabled = true;
         musicButton.disabled = true;
       }
       try{
         if(!saved.id) return await restoreDirectory();
         var queue = await playlistStore('readonly', function(store){ return store.get(PLAYLIST_KEY); });
         if(disposed || tracks.length) return;
-        if(!queue || saved.id !== queue.id){ storageHint.hidden = false; return; }
+        if(!queue || saved.id !== queue.id){ setHint('storage', true); return; }
         setTracks(queue.files, '本地音乐', saved.index, saved);
       }catch(e){
-        if(!tracks.length && saved.id) storageHint.hidden = false;
+        if(!tracks.length && saved.id) setHint('storage', true);
       }finally{
-        toggle.disabled = false;
+        views.forEach(function(view){ view.toggle.disabled = false; });
         musicButton.disabled = false;
       }
     }
 
+    function bindControls(root){
+      function find(name){ return root.querySelector('[data-home-music-' + name + ']'); }
+      var view = {
+        root:root, title:find('title'), artist:find('artist'), status:find('status'),
+        toggle:find('toggle'), glyph:find('play-glyph'), listToggle:find('list-toggle'),
+        resume:find('resume'), saving:find('saving'), storage:find('storage'),
+        volume:find('volume'), volumeInput:find('volume-input'),
+        progress:find('progress'), seek:find('seek'), elapsed:find('elapsed'), duration:find('duration')
+      };
+      views.push(view);
+      view.toggle.addEventListener('click', function(){ audio.paused ? playCurrent() : pauseCurrent(); });
+      find('previous').addEventListener('click', function(){ if(tracks.length) loadTrack(current - 1, true); });
+      find('next').addEventListener('click', function(){ if(tracks.length) loadTrack(current + 1, true); });
+      find('source-toggle').addEventListener('click', function(){ togglePlaylist(false); fileInput.click(); });
+      var folder = find('folder-toggle');
+      folder.hidden = !('webkitdirectory' in folderInput);
+      folder.addEventListener('click', function(){ togglePlaylist(false); folderInput.click(); });
+      view.listToggle.addEventListener('click', function(){ togglePlaylist(); });
+      view.volume.addEventListener('click', toggleMute);
+      view.volumeInput.addEventListener('input', function(){ setPreferredVolume(Number(view.volumeInput.value) / 100); });
+      view.volumeInput.parentNode.addEventListener('pointerleave', function(){ closeVolumeControl(view.volumeInput); });
+      view.seek.addEventListener('input', function(){
+        if(!Number.isFinite(audio.duration) || !audio.readyState) return;
+        pendingSeek = 0;
+        audio.currentTime = Number(view.seek.value);
+        if(!view.resume.hidden) showResume(audio.currentTime);
+        updateProgress();
+      });
+      view.seek.addEventListener('change', rememberPosition);
+      bindDrop(root);
+    }
+
+    bindControls(host);
     clearButton.addEventListener('click', clearPlaylist);
-    toggle.addEventListener('click', function(){ audio.paused ? playCurrent() : pauseCurrent(); });
-    host.querySelector('[data-home-music-previous]').addEventListener('click', function(){ if(tracks.length) loadTrack(current - 1, true); });
-    host.querySelector('[data-home-music-next]').addEventListener('click', function(){ if(tracks.length) loadTrack(current + 1, true); });
-    sourceToggle.addEventListener('click', function(){
-      togglePlaylist(false);
-      if(fileInput) fileInput.click();
-    });
-    listToggle.addEventListener('click', function(){ togglePlaylist(); });
-    if(list) list.addEventListener('click', onPlaylistClick);
+    list.addEventListener('click', onPlaylistClick);
     host.querySelector('[data-home-music-list-close]').addEventListener('click', function(){ togglePlaylist(false); });
     fileInput.addEventListener('change', function(){ setTracks(fileInput.files, '已选择单曲', 0); fileInput.value = ''; });
-    folderInput.addEventListener('change', function(){ setTracks(folderInput.files, '已选择文件夹', 0); setStatus('已加载文件夹（此浏览器不会保留目录授权）'); folderInput.value = ''; });
-    volumeButton.addEventListener('click', toggleMute);
-    volumeInput.addEventListener('input', function(){ setPreferredVolume(Number(volumeInput.value) / 100); });
-    if(volumeControl) volumeControl.addEventListener('pointerleave', closeVolumeControl);
-    audio.addEventListener('loadedmetadata', restorePosition);
+    folderInput.addEventListener('change', function(){ setTracks(folderInput.files, '已选择文件夹', 0); folderInput.value = ''; });
+    audio.addEventListener('loadedmetadata', function(){ restorePosition(); updateProgress(); });
+    audio.addEventListener('durationchange', updateProgress);
     audio.addEventListener('playing', function(){
       restorePosition();
-      if(!resumeHint.hidden) showResume(0);
+      if(!views[0].resume.hidden) showResume(0);
     });
     audio.addEventListener('seeked', rememberPosition);
     audio.addEventListener('pause', rememberPosition);
     audio.addEventListener('timeupdate', function(){
+      updateProgress();
       if(!audio.paused && Date.now() - lastSaved >= 4000) rememberPosition();
     });
     window.addEventListener('pagehide', rememberPosition);
@@ -815,24 +914,30 @@
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.addEventListener('pointerdown', closePlaylistOnOutside);
-    host.addEventListener('dragenter', function(event){ if(hasFilePayload(event)){ event.preventDefault(); host.classList.add('is-drop-target'); } });
-    host.addEventListener('dragover', function(event){ if(hasFilePayload(event)) event.preventDefault(); });
-    host.addEventListener('dragleave', function(event){ if(!host.contains(event.relatedTarget)) host.classList.remove('is-drop-target'); });
-    host.addEventListener('drop', function(event){
-      if(!hasFilePayload(event)) return;
-      event.preventDefault();
-      host.classList.remove('is-drop-target');
-      setStatus('正在读取拖入的音乐…');
-      collectDroppedFiles(event.dataTransfer).then(function(files){
-        setTracks(files, '拖入音乐', 0);
-        if(files.length) setStatus('已加载拖入的音乐');
-      }).catch(function(){ setStatus('无法读取拖入的文件夹'); });
-    });
+
+    function bindDrop(root){
+      root.addEventListener('dragenter', function(event){ if(hasFilePayload(event)){ event.preventDefault(); root.classList.add('is-drop-target'); } });
+      root.addEventListener('dragover', function(event){ if(hasFilePayload(event)) event.preventDefault(); });
+      root.addEventListener('dragleave', function(event){ if(!root.contains(event.relatedTarget)) root.classList.remove('is-drop-target'); });
+      root.addEventListener('drop', function(event){
+        if(!hasFilePayload(event)) return;
+        event.preventDefault();
+        root.classList.remove('is-drop-target');
+        setStatus('正在读取拖入的音乐…');
+        collectDroppedFiles(event.dataTransfer).then(function(files){
+          setTracks(files, '拖入音乐', 0);
+        }).catch(function(){ setStatus('无法读取拖入的文件夹'); });
+      });
+    }
 
     function closePanel(){
       if(!listPanel.hidden) togglePlaylist(false);
       if(panel.inert) return;
       panel.inert = true;
+      if(views.length > 1){
+        host.insertBefore(listPanel, views[0].status);
+        views.pop().root.remove();
+      }
       musicButton.setAttribute('aria-expanded', 'false');
       document.removeEventListener('pointerdown', outsidePanel);
       document.removeEventListener('focusin', outsidePanel);
@@ -847,7 +952,7 @@
       if(event.key !== 'Escape') return;
       if(!listPanel.hidden){
         togglePlaylist(false);
-        listToggle.focus();
+        views[views.length - 1].listToggle.focus();
       }else{
         closePanel();
         musicButton.focus();
@@ -856,9 +961,24 @@
 
     function togglePanel(){
       if(!panel.inert){ closePanel(); return; }
-      if(inStudio || !panel.contains(host)) return;
+      if(inStudio) return;
+      if(!panel.contains(host)){
+        // The homepage also shows inline controls. Share the queue, pickers,
+        // audio and spectrum; only create a second control surface while open.
+        var controls = host.cloneNode(false);
+        Array.from(host.children).forEach(function(child){
+          if(!child.matches('[data-home-music-spectrum],[data-home-music-playlist],input,audio')){
+            controls.appendChild(child.cloneNode(true));
+          }
+        });
+        panel.replaceChildren(controls);
+        bindControls(controls);
+        controls.insertBefore(listPanel, views[1].status);
+        updateControls();
+      }
       panel.inert = false;
-      if(!resumeHint.hidden && audio.paused) playCurrent();
+      updateProgress();
+      if(!views[0].resume.hidden && audio.paused) playCurrent();
       musicButton.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', outsidePanel);
       document.addEventListener('focusin', outsidePanel);
@@ -866,6 +986,14 @@
     }
 
     function mountPlayer(){
+      var nextPanel = document.getElementById('headerMusic');
+      if(nextPanel && panel !== nextPanel){
+        closePanel();
+        panel = nextPanel;
+        musicButton = document.getElementById('headerMusicToggle');
+        updateControls();
+        showResume(views[0].resume.hidden ? 0 : pendingSeek || audio.currentTime);
+      }
       var slot = document.querySelector('main [data-home-music]');
       if(slot){
         if(slot !== host) slot.replaceWith(host);
@@ -880,6 +1008,7 @@
         homePanel = null;
         if(!panel.contains(host)) panel.replaceChildren(host);
       }
+      updateProgress();
       var wasStudio = inStudio;
       inStudio = document.body.dataset.pageScene === 'audio';
       if(inStudio && !wasStudio){
@@ -899,6 +1028,8 @@
     window.addEventListener('songline:page-swap', mountPlayer);
     window.__songlineHomeMusicPlayer = {
       togglePanel:togglePanel,
+      get playing(){ return !audio.paused && !pausing; },
+      mount:mountPlayer,
       destroy:function(){
         if(disposed) return;
         rememberPosition();
@@ -915,7 +1046,6 @@
         cancelVolumeFade();
         document.removeEventListener('pointerdown', closePlaylistOnOutside);
         document.removeEventListener('visibilitychange', onVisibilityChange);
-        if(volumeControl) volumeControl.removeEventListener('pointerleave', closeVolumeControl);
         if(list){ list.removeEventListener('click', onPlaylistClick);list.replaceChildren(); }
         listTracks = null;listRows = [];listCurrent = -1;
         try{ audio.pause(); }catch(e){}

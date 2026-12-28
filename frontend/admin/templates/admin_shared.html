@@ -2,7 +2,7 @@
 <head>
   <meta charset="utf-8">
   <script>try{document.documentElement.lang=localStorage.getItem("songline-language")==="en"?"en":"zh-CN"}catch(e){}</script>
-  <script defer src="/static/i18n-catalog.js?v=9"></script>
+  <script defer src="/static/i18n-catalog.js?v=10"></script>
   <script defer src="/static/i18n.js?v=1"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-text>{{.Title}} · 创作中心</title>
@@ -20,13 +20,19 @@
   <link rel="stylesheet" href="/static/creator-center.css?v=22.12.4">
   {{with .ExtraStyle}}<link rel="stylesheet" href="{{.}}">{{end}}
   <link rel="stylesheet" href="/static/i18n.css?v=2">
-  <script defer src="/static/admin-theme.js?v=21.1.1"></script>
-  {{if .Navigation}}<script defer src="/static/admin-nav.js?v=22.10.0"></script>{{end}}
-  <script defer src="/static/creator-center.js?v=22.10.0"></script>
+  <script defer src="/static/admin-theme.js?v=21.1.2"></script>
+  <link rel="stylesheet" href="/static/music-player.css">
+  <script defer src="/static/admin-nav.js?v=22.10.2"></script>
+  <script defer src="/static/creator-center.js?v=22.10.1"></script>
 <script defer src="/static/resource-readiness.js?v=23.1.0"></script>
-  <script src="/static/document-transition.js?v=23.4.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
+  <script src="/static/document-transition.js?v=23.5.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
   {{with .ExtraScript}}<script defer src="{{.}}"></script>{{end}}
 </head>
+{{end}}
+
+{{define "admin-music"}}
+  {{template "music-toggle.html" .}}
+  <div class="header-music" id="headerMusic" inert><template>{{template "music.html" .}}</template></div>
 {{end}}
 
 {{define "admin-client-nav"}}
@@ -34,6 +40,7 @@
   <button class="rail-toggle icon-button" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="creatorRail" data-i18n-attrs="aria-label">{{template "admin-icon" "menu"}}</button>
   <a class="admin-client-brand" href="{{adminURL "/"}}"><img class="creator-brand-mark" src="{{default "/uploads/admin/logo/main_logo.png" .Settings.Site.LogoIcon}}" alt="" data-image-fallback="/uploads/admin/logo/main_logo.png"><span>{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>管理中心</span>{{else}}<span class="i18n-copy" data-i18n-ui>创作中心</span>{{end}}</span></a>
   <div class="admin-client-actions">
+    {{template "admin-music" .}}
     <a class="admin-client-home icon-button" href="{{publicURL}}" data-document-transition aria-label="返回网站主页" title="返回网站主页" data-i18n-attrs="aria-label title">{{template "admin-icon" "home"}}</a>
     <button class="admin-theme-icon-button" data-admin-theme-toggle type="button" aria-label="切换主题" title="切换主题" data-i18n-attrs="aria-label title">◐</button>
     <button class="language-toggle" data-language-toggle type="button" aria-label="切换为英文">中</button>

@@ -20,6 +20,7 @@
     }
     updateCrop();
     let controller = null;
+    window.SonglineDocumentTransition?.signal?.addEventListener('abort',()=>controller?.abort(),{once:true});
     // A typed URL or a reset takes precedence over any pending upload.
     if (settings) cover.addEventListener('input', () => {
       controller?.abort();

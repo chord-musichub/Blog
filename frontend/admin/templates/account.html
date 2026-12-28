@@ -75,21 +75,9 @@
 </main>
 {{if not (isAdminUser .User)}}{{template "media-crop-dialog" .}}{{end}}
 {{if not (isAdminUser .User)}}
-<script>
-(function(){
-  document.querySelectorAll('.cover-option[data-cover]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      const input = document.getElementById(document.getElementById('profileMediaTarget').value);
-      input.value = btn.getAttribute('data-cover') || '';
-      input.dispatchEvent(new Event('input', {bubbles:true}));
-      document.querySelectorAll('.cover-option').forEach(function(x){ x.classList.remove('active'); });
-      btn.classList.add('active');
-    });
-  });
-})();
-</script>
-<script src="/static/cover-cropper.js?v=22.12.3"></script>
-<script src="/static/media-upload.js?v=1"></script><script src="/static/cover-uploader.js?v=21.1.0"></script>
+
+<script src="/static/cover-cropper.js?v=22.12.4"></script>
+<script src="/static/media-upload.js?v=2"></script><script src="/static/cover-uploader.js?v=22.12.4"></script>
 {{end}}
 </body>
 </html>

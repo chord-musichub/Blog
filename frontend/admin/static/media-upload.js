@@ -101,7 +101,7 @@
       const target = new URL(result.location, location.href);
       if (target.origin !== location.origin || !result.location) throw responseError(null);
       current = null;
-      location.assign(target.href);
+      if(form.isConnected !== false && !window.SonglineDocumentTransition?.visit?.(target)) location.assign(target.href);
     } catch (error) {
       job.fields = null;
       job.committing = false;
@@ -174,5 +174,7 @@
     progress(0);
     status('已取消上传');
   });
-  window.addEventListener('pagehide', () => reset(true));
+  const signal = window.SonglineDocumentTransition?.signal;
+  signal?.addEventListener('abort', () => reset(true), {once:true});
+  window.addEventListener('pagehide', () => reset(true), {signal});
 })();

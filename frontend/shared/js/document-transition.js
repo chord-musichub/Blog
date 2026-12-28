@@ -5,8 +5,8 @@
 (function(){
   'use strict';
   const root = document.documentElement;
-  const backend = document.currentScript.hasAttribute('data-backend');
-  const backendBase = document.currentScript.dataset.backendBase || '/write/';
+  let backend = document.currentScript.hasAttribute('data-backend');
+  let backendBase = document.currentScript.dataset.backendBase || '/write/';
   const key = 'songline-document-handoff';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let busy = false;
@@ -86,6 +86,12 @@
   else reveal();
   window.addEventListener('pageshow',event=>{ if(event.persisted) clear(); });
 
+  function isBackend(url){
+    const writePage = (window.SonglinePageConfig || []).find(page=>page.key === 'write');
+    const route = (backend ? backendBase : (writePage?.route || '/write/')).replace(/\/+$/, '');
+    return url.origin === location.origin && (url.pathname === route || url.pathname.startsWith(route + '/'));
+  }
+
   function handles(link){
     if(!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return false;
     if(link.closest('[data-no-page-transition],[data-no-page-loading]')) return false;
@@ -93,20 +99,77 @@
     try { url = new URL(link.href,location.href); } catch(e){ return false; }
     if(!/^https?:$/.test(url.protocol)) return false;
     if(url.pathname === location.pathname && url.search === location.search && url.origin === location.origin) return false;
-    const writePage = (window.SonglinePageConfig || []).find(page=>page.key === 'write');
-    const writeRoute = (backend ? backendBase : (writePage ? writePage.route : '/write/')).replace(/\/+$/, '');
     const sameOrigin = url.origin === location.origin;
-    const targetBackend = sameOrigin && (url.pathname === writeRoute || url.pathname.startsWith(writeRoute + '/'));
-    // Only crossing the public/backend boundary needs a curtain. Settings,
-    // editing, media, login/password requests and logout keep native navigation.
+    const targetBackend = isBackend(url);
+    // Only crossing the public/backend boundary needs a curtain.
     if(backend) return !targetBackend && (sameOrigin || link.hasAttribute('data-document-transition'));
     return targetBackend || link.hasAttribute('data-document-transition');
   }
-  // Public AJAX navigation can ask this before attempting to fetch a login document.
-  window.SonglineDocumentTransition = {handles:handles};
+  // Keep native navigation for visits without music. A playing tab loads
+  // the same-document handoff only when it actually reaches the creator center.
+  let lifetime = backend && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let session = null;
+  let loading = false;
+  function active(){
+    return !!session || !!window.__songlineHomeMusicPlayer?.playing;
+  }
+  function visit(url, options={}){
+    if(!active() || url.origin !== location.origin || window.top !== window.self) return false;
+    if(!isBackend(url) && !(backend && session?.hasPublicShell)) return false;
+    if(loading) return true;
+    if(session) session.visit(url,options);
+    else {
+      loading = true;
+      import('/static/music-navigation.js').then(module=>{
+        session = module.createNavigation(window.SonglineDocumentTransition);
+        session.visit(url,options);
+      }).catch(error=>{
+        console.warn('[music-navigation]',error);
+        if(options.body){
+          document.getElementById('article-form')?.resetSubmission?.();
+          window.alert('未能加载页面，请检查网络后重试。');
+        }
+        else location.assign(url.href);
+      }).finally(()=>{loading = false;});
+    }
+    return true;
+  }
+  window.SonglineDocumentTransition = {
+    handles, isBackend, visit, style,
+    get backend(){return backend;},
+    get signal(){return lifetime?.signal;},
+    switchPage(base){
+      lifetime?.abort();
+      backend = !!base;
+      lifetime = backend ? new AbortController() : null;
+      if(base) backendBase = base;
+    }
+  };
+  window.addEventListener('popstate',event=>{
+    if(!session || !session.traverse(new URL(location.href),event.state)) return;
+    event.stopImmediatePropagation();
+  },true);
+  document.addEventListener('submit',event=>{
+    const form = event.target;
+    if(!backend || !active() || event.defaultPrevented || form.method !== 'post' || form.target) return;
+    const url = new URL(event.submitter?.getAttribute('formaction') || form.action, location.href);
+    if(!isBackend(url)) return;
+    const fields = new FormData(form, event.submitter);
+    const body = form.enctype === 'multipart/form-data' ? fields : new URLSearchParams(fields);
+    if(visit(url,{body,form})) event.preventDefault();
+  });
   document.addEventListener('click',event=>{
     if(event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest && event.target.closest('a[href]');
+    if(!link || link.hasAttribute('download') || (link.target && link.target !== '_self') ||
+       link.closest('[data-no-page-transition],[data-no-page-loading]')) return;
+    let url;
+    try{ url = new URL(link.href,location.href); }catch(e){ return; }
+    const changed = url.pathname !== location.pathname || url.search !== location.search;
+    if((changed || (backend && !url.hash && !link.getAttribute('href').startsWith('#'))) && visit(url)){
+      event.preventDefault();
+      return;
+    }
     if(!handles(link)) return;
     if(reduced) return;
     event.preventDefault();

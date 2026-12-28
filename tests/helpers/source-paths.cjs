@@ -1,8 +1,10 @@
 const path = require('node:path');
 const repo = path.resolve(__dirname, '../..');
-const shared = new Set(['i18n.js', 'i18n-catalog.js', 'markdown-renderer.js', 'resource-readiness.js', 'document-transition.js', 'i18n.css']);
+const shared = new Set(['i18n.js', 'i18n-catalog.js', 'markdown-renderer.js', 'resource-readiness.js', 'document-transition.js', 'music-navigation.js', 'i18n.css']);
 function adminStaticRoot(pathname, source = repo) {
   const name = pathname.slice('/static/'.length);
+  const music = {'music-player.css':'css','music-player.js':'js/pages/home','audio-metadata.js':'js/tools'};
+  if (Object.hasOwn(music, name)) return path.join(source, source === repo ? 'frontend/site/static' : 'static', music[name]);
   return shared.has(name)
     ? path.join(source, 'frontend/shared', name.endsWith('.css') ? 'css' : 'js')
     : path.join(source, 'frontend/admin/static');

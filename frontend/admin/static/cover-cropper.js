@@ -209,7 +209,9 @@
           if(typeof dialog.close === 'function') dialog.close('saved'); else dialog.removeAttribute('open');
           setStatus('已生成裁剪图片，保存当前内容后即可生效。');
           if(activeButton.hasAttribute('data-crop-refresh')){
-            window.setTimeout(function(){ window.location.reload(); }, 700);
+            window.setTimeout(function(){
+              if(dialog.isConnected && !window.SonglineDocumentTransition?.visit(new URL(location.href), {replace:true})) window.location.reload();
+            }, 700);
           }
         })
         .catch(function(error){ if(job === pendingSave && dialog.open) setStatus(error && error.message ? error.message : '保存裁剪图片失败', true); })

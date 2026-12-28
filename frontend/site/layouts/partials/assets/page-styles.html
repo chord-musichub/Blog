@@ -15,7 +15,7 @@
   <link id="songline-friends-shared-style" rel="stylesheet" href="/css/pages/friends/shared.css?v={{ $assetVersion }}">
   {{ end }}
   {{ $shell := dict "target" "css/site-shell.css" "files" (slice
-    "site-navigation-overrides.css" "theme-transition.css" "page-transition-scene.css"
+    "site-navigation-overrides.css" "music-player.css" "theme-transition.css" "page-transition-scene.css"
     "mobile-foundation.css" "site-effects.css" "navigation.css") }}
   <link rel="stylesheet" href="{{ partialCached "assets/bundle.html" $shell $shell.target }}">
 {{ if or (and .IsPage (eq .Section "posts")) (hasPrefix .RelPermalink "/tools/markdown-previewer/") }}
