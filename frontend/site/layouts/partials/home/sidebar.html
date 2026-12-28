@@ -65,36 +65,7 @@
           <button class="songline-terminal-stat" style="--stat-delay:290ms" type="button" data-home-panel-goto aria-label="打开留言板" title="打开留言板" data-i18n-attrs="aria-label title"><span class="songline-terminal-stat-label" data-i18n-ui>留言</span><span class="songline-terminal-stat-value" data-home-message-stat-count aria-live="polite">—</span></button>
         </nav>
 
-        <section class="songline-home-music" aria-label="本地音乐" data-home-music data-i18n-attrs="aria-label">
-          <div class="songline-home-music-main">
-            <div class="songline-home-music-track">
-              <strong data-home-music-title data-i18n-ui>选择一首歌</strong>
-              <small data-home-music-artist></small>
-            </div>
-          </div>
-          <div class="songline-home-music-spectrum" data-home-music-spectrum aria-hidden="true">
-            <div data-home-music-bars></div>
-          </div>
-          <div class="songline-home-music-actions" aria-label="音乐操作" data-i18n-attrs="aria-label">
-            <button class="songline-home-music-play-toggle" type="button" data-home-music-toggle aria-label="播放" title="播放" aria-pressed="false" data-i18n-attrs="aria-label title"><span data-home-music-play-glyph aria-hidden="true">▶</span></button>
-            <button type="button" data-home-music-previous aria-label="上一曲" title="上一曲" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "arrow-left" }}</button>
-            <button type="button" data-home-music-next aria-label="下一曲" title="下一曲" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "arrow-right" }}</button>
-            <span class="songline-home-music-volume-control">
-              <button class="songline-home-music-volume" type="button" data-home-music-volume aria-label="静音" title="静音" aria-pressed="false" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "volume" }}</button>
-              <input type="range" data-home-music-volume-input aria-label="音量" min="0" max="100" value="88" data-i18n-attrs="aria-label">
-            </span>
-            <button type="button" data-home-music-source-toggle aria-label="添加音乐，音乐文件夹可直接拖入" title="添加音乐 · 文件夹可直接拖入" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "upload" }}</button>
-            <button type="button" data-home-music-list-toggle aria-label="打开播放列表" title="播放列表" aria-expanded="false" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "menu" }}</button>
-          </div>
-          <div class="songline-home-music-playlist" data-home-music-playlist hidden>
-            <div class="songline-home-music-playlist-head"><span data-i18n-ui>播放列表</span><button type="button" data-home-music-list-close aria-label="关闭播放列表" data-i18n-attrs="aria-label">{{ partial "ui-icon.html" "close" }}</button></div>
-            <div class="songline-home-music-playlist-list" data-home-music-playlist-list></div>
-          </div>
-          <p class="songline-home-music-status" data-home-music-status aria-live="polite" data-i18n-ui></p>
-          <input type="file" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus" data-home-music-file hidden>
-          <input type="file" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus" data-home-music-folder webkitdirectory directory multiple hidden>
-          <audio data-home-music-audio preload="none"></audio>
-        </section>
+        {{ partial "home/music.html" . }}
       </section>
     </div>
 

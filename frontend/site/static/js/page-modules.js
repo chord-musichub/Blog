@@ -337,10 +337,13 @@
       key:'home-music',
       src:'/js/pages/home/music-player.js?v=' + VERSION,
       test:function(root){
-        return !!query(root, '[data-home-music]');
+        if(query(root, '[data-home-music]')) return true;
+        return !!(savedMusic && !window.__songlineHomeMusicPlayer && document.body.dataset.pageScene !== 'audio');
       },
       init:function(root){
-        if(window.SonglineInitHomeMusic) window.SonglineInitHomeMusic(root || document);
+        if(window.SonglineInitHomeMusic){
+          window.SonglineInitHomeMusic(document.body.dataset.pageKind === 'home' ? root : document.getElementById('headerMusic'));
+        }
       }
     },
     {
@@ -586,6 +589,25 @@
       scanTimer = window.setTimeout(run, 0);
     }
   }
+
+  // Prepare a saved song before the first gesture so mobile play() can run
+  // synchronously on tap. New visitors still load the header player on demand.
+  var musicButton = document.getElementById('headerMusicToggle');
+  var savedMusic = false;
+  try{ savedMusic = !!musicButton && !!localStorage.getItem('songline-home-music-position'); }catch(e){}
+  if(musicButton) musicButton.addEventListener('click', function(){
+    var player = window.__songlineHomeMusicPlayer;
+    if(player){ player.togglePanel(); return; }
+    var panel = document.getElementById('headerMusic');
+    var generation = pageGeneration;
+    musicButton.disabled = true;
+    loadScript(moduleByKey['home-music'], panel).then(function(){
+      if(generation === pageGeneration && window.__songlineHomeMusicPlayer){
+        window.__songlineHomeMusicPlayer.togglePanel();
+      }
+    }).catch(function(error){ console.warn('[home-music]', error); })
+      .finally(function(){ musicButton.disabled = false; });
+  });
 
   window.SonglinePageModules = {
     scan: scan,

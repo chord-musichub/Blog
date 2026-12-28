@@ -16,6 +16,13 @@
       </nav>
     </aside>
     <div class="header-icons">
+      <button class="icon-btn header-music-toggle" id="headerMusicToggle" type="button" data-header-music-toggle aria-expanded="false" aria-controls="headerMusic" aria-label="本地音乐" title="本地音乐" data-i18n-attrs="aria-label title">
+        <svg class="header-music-resume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 16 12l-6 3.5Z" fill="currentColor" stroke="none"/></svg>
+        <svg class="header-music-note" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+      </button>
+      <div class="header-music" id="headerMusic" inert>
+        {{ if not .IsHome }}<template data-header-music-template>{{ partial "home/music.html" . }}</template>{{ end }}
+      </div>
       <button class="icon-btn" data-privacy-open type="button" aria-label="隐私偏好" aria-controls="privacyPreferences" title="隐私偏好" data-i18n-attrs="aria-label title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m8 12 3 3 5-6"/></svg></button>
       <a class="icon-btn header-submit-link" href="/write/" data-document-transition aria-label="投稿" title="投稿" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" "upload" }}</a>
       <button class="icon-btn" data-theme-toggle type="button" aria-label="切换深色模式" data-i18n-attrs="aria-label title">{{ partial "ui-icon.html" (cond (hasPrefix .RelPermalink "/friends/") "moon" "sun") }}</button>

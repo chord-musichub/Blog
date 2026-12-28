@@ -171,6 +171,11 @@ async function spectrumSamples(page){
    await page.evaluate(()=>{homeAudit.observer.disconnect();homeAudit.rows=[];});
    await page.evaluate(()=>SonglinePageTransition.navigateLink('/posts/'));
    await page.waitForFunction(()=>location.pathname==='/posts/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
+   if(mode==='after'){
+    assert.equal(await page.evaluate(()=>homeAudit.urls.size),1,'Keep only the current song across navigation');
+    assert.equal(await spectrumSamples(page),0,'The header never runs the homepage spectrum');
+    await page.evaluate(()=>window.__songlineHomeMusicPlayer.destroy());
+   }
    assert.equal(await page.evaluate(()=>homeAudit.urls.size),0);
    assert.equal(await page.evaluate(()=>homeAudit.contexts.filter(ctx=>ctx.state!=='closed').length),0);
    assert.deepEqual(errors,[]);results.push(stats);console.log('PASS',JSON.stringify(stats));await context.close();
