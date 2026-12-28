@@ -205,6 +205,10 @@ func TestCreatorCenterVisualPreview(t *testing.T) {
 			return
 		}
 		data["IsDashboard"] = page == "home.html"
+		data["SettingsSection"] = map[string]string{
+			"account.html": "account", "site_settings.html": "site",
+			"theme_settings.html": "theme", "manuscript_settings.html": "manuscript",
+		}[page]
 		var body bytes.Buffer
 		// Reload templates while refining the UI; production still uses cached templates.
 		app := newApp(Config{AdminBasePath: "/write", PublicBaseURL: "/"}, &Store{})

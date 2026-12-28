@@ -28,6 +28,7 @@ async function check(browser,width,dark){
   try {
     await page.goto('http://127.0.0.1:8091/write/admin/theme');
     await page.locator('.reading-paper').waitFor({timeout:3500});
+    assert.equal(await page.locator('.settings-sidebar a.active').getAttribute('href'),'/write/admin/theme');
     const size=()=>page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
     const initial=await size();
     assert.equal(initial[0],width);
@@ -51,6 +52,29 @@ async function check(browser,width,dark){
     assert.equal(requests.length,2);
     await page.locator('[data-cover-target="#home_light"]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('mock file')});
     await page.waitForFunction(()=>document.querySelector('details img').src.endsWith('test.png?preview=640'),null,{timeout:3500});
+    // Hold the response until the user has replaced the pending upload.
+    const upload = page.locator('[data-cover-target="#home_light"]');
+    const field = page.locator('[name=home_light]');
+    for (const choice of ['', '/uploads/admin/backgrounds/test.png']) {
+      const media = '**/write/admin/media?*';
+      const started = page.waitForRequest(media,{timeout:3500});
+      let release;
+      const pending = new Promise(resolve => { release = resolve; });
+      await page.route(media, async route => {
+        await pending;
+        await route.fulfill({json:{ok:true,path:'/uploads/admin/backgrounds/late.png'}});
+      }, {times:1});
+      await upload.setInputFiles({name:'late.png',mimeType:'image/png',buffer:Buffer.from('mock')});
+      await started;
+      try {
+        if (choice) await field.fill(choice);
+        else await page.locator('[data-clear-image]').first().click();
+      } finally { release(); }
+      await page.waitForFunction(()=>!document.querySelector('[data-cover-target="#home_light"]').disabled,null,{timeout:3500});
+      assert.equal(await field.inputValue(),choice);
+      assert.equal(await page.locator('#home_light-status').textContent(),'');
+    }
+    await page.waitForFunction(()=>!document.querySelector('[data-clear-image]').hidden,null,{timeout:3500});
     await page.locator('[data-clear-image]').first().click();
     assert.equal(await page.inputValue('[name=home_light]'),'');
     assert.equal((await size())[0],width);

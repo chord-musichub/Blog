@@ -88,7 +88,7 @@
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 300); });
     clear.addEventListener('click', () => {
       input.value = '';
-      container.querySelector('[role="status"]').textContent = '';
+      input.dispatchEvent(new Event('input', {bubbles:true}));
       render();
       input.focus();
     });

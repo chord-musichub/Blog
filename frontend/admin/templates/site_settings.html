@@ -26,6 +26,9 @@
         <aside class="site-previews" hidden>
           <div>
             <h3 data-i18n-ui>搜索结果预览</h3>
+            {{with .IndexNow}}
+              <small>IndexNow · <span data-i18n-ui>{{.Label}}</span>{{if .Detail}} {{.Detail}}{{end}}</small>
+            {{end}}
             <div class="site-search-source"><img data-preview-icon alt="" width="18" height="18" referrerpolicy="no-referrer" hidden><span data-preview-host></span></div>
             <strong data-preview-title></strong>
             <p data-preview-description></p>
@@ -92,7 +95,7 @@
   </section>
 </main>
 <script src="/static/media-upload.js?v=1"></script>
-<script src="/static/cover-uploader.js?v=22.12.0"></script>
+<script src="/static/cover-uploader.js?v=22.12.2"></script>
 <script src="/static/site-settings.js?v=1"></script>
 </body>
 </html>

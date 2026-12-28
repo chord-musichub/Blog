@@ -156,6 +156,22 @@ curl -I https://blog.songline-blog.com/
 curl -I https://blog.songline-blog.com/write/login
 ```
 
+## IndexNow 自动推送
+
+按本文部署后，指向 `releases/<版本>` 的 `current` 正式实例默认启用自动推送，已有的环境文件无须补密钥。候选版本、8081 端口和普通本地运行默认不推送。其他正式部署（含 Docker）可设置 `INDEXNOW_ENABLED=true`，关闭用 `INDEXNOW_ENABLED=false`，修改环境后重启对应服务。请配置可公开访问的域名，沿用 Hugo 的 `--baseURL`、`PUBLIC_SITE_URL`、站点设置的优先级。
+
+- 首次成功构建记录站点地图内的公开 HTML 页面，只通知首页。以后根据实际内容变化提交新增、变更和移除的网址。更换域名会重建记录。
+- 程序自动在公开站根目录放置 `<key>.txt` 验证文件。快照和待推送记录保存在 `DATA_DIR/settings/indexnow.json`，备份时随数据目录保留，不要将这个 JSON 放进公开目录。
+- 首次入队后等待 3 秒合并提交，单批最多 10000 个网址。遇到网络错误、HTTP 408、429 或服务器错误，依次按 1、5、30 分钟退避重试，服务端要求更久时遵守 Retry-After。失败项会保留到下次成功构建。检查 `journalctl -u blog-admin.service -n 100 --no-pager | grep IndexNow` 和后台「站点信息」中的接收时间。HTTP 200 或 202 只表示已接收，不保证收录或立即更新。
+- 已有 Nginx 如果使用 `try_files $uri $uri/ /index.html;`，请在公开站的 `location /` 中替换成下面两行。这样删除的文章仍可展示首页内容，HTTP 状态为 404。保留其他代理及证书配置，执行 `sudo nginx -t && sudo systemctl reload nginx` 后检查首页和校验文件返回 200，已删除的文章返回 404。单独发布博客程序不会更新系统 Nginx 配置。
+
+```nginx
+try_files $uri $uri/ =404;
+error_page 404 /index.html;
+```
+
+参考 [IndexNow 协议](https://www.indexnow.org/documentation)和[自动提交指南](https://www.indexnow.org/faq)。
+
 ## 从本地直接推送到服务器
 
 适合本地能通过 SSH 访问服务器、服务器无法连接 GitHub 的情况。沿用上面的 Nginx、systemd、Go、Hugo 和 `shared/` 配置，服务器需有 Git 和 `flock`。此脚本按已有的 root SSH 登录方式编写。仅对自己管理的可信主机和审查过的提交使用，发布脚本会以 root 身份执行。

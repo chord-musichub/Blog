@@ -182,8 +182,8 @@ func (app *App) runHugo(ctx context.Context) error {
 			"--destination", publicDir,
 		)
 	}
+	origin := app.cfg.publicOrigin()
 	if strings.EqualFold(filepath.Base(parts[0]), "hugo") && !hasHugoFlag(parts, "--baseURL") && !hasHugoFlag(parts, "-b") {
-		origin := app.cfg.PublicSiteURL
 		if origin == "" {
 			settings, err := app.loadSiteSettings()
 			if err != nil {
@@ -208,6 +208,9 @@ func (app *App) runHugo(ctx context.Context) error {
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%v\n%s", err, string(out))
+	}
+	if strings.EqualFold(filepath.Base(parts[0]), "hugo") {
+		app.notifyIndexNow(origin)
 	}
 	return nil
 }

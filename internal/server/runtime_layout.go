@@ -23,6 +23,7 @@ func runtimeDataPath(root, name string) string {
 		"friends.json":         "community",
 		"messages.json":        "community",
 		"site.json":            "settings",
+		"indexnow.json":        "settings",
 		"theme.json":           "settings",
 		"views.json":           "metrics",
 		"2048_scores.json":     "games",

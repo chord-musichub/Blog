@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"log"
+	"os"
 	"time"
 )
 
@@ -23,6 +24,13 @@ func Run() {
 	}
 
 	app := newApp(cfg, store)
+	if indexNowEnabled(app.hugoRootDir(), cfg.Addr, os.Getenv("INDEXNOW_ENABLED")) {
+		app.indexNow = &indexNow{
+			file:     runtimeDataPath(cfg.DataDir, "indexnow.json"),
+			endpoint: "https://api.indexnow.org/indexnow",
+			after:    time.AfterFunc,
+		}
+	}
 	app.sweepPendingMedia()
 	go func() {
 		ticker := time.NewTicker(time.Hour)

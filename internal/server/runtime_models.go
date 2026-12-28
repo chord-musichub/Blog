@@ -62,6 +62,7 @@ type App struct {
 	limiter      *Limiter
 	startedAt    time.Time
 	buildMu      sync.Mutex
+	indexNow     *indexNow
 	articleMu    sync.Mutex
 	creatorMu    sync.Mutex
 	mediaMu      sync.RWMutex

@@ -153,7 +153,8 @@ func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 	render := func(message string) {
 		app.render(w, "site_settings.html", map[string]any{
 			"User": u, "Settings": settings, "SettingsSection": "site", "PublicOrigin": origin,
-			"Flash": r.URL.Query().Get("msg"), "Error": message,
+			"IndexNow": app.indexNow.status(),
+			"Flash":    r.URL.Query().Get("msg"), "Error": message,
 		})
 	}
 	if r.Method == http.MethodGet {

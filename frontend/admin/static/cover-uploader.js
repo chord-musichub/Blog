@@ -13,7 +13,14 @@
     const transfer = window.SonglineMediaTransfer;
     if (!cover || !launch || !transfer) return;
 
+    const settings = input.closest('[data-site-settings],[data-appearance]');
     let controller = null;
+    // A typed URL or a reset takes precedence over any pending upload.
+    if (settings) cover.addEventListener('input', () => {
+      controller?.abort();
+      controller = null;
+      showStatus('');
+    });
     const percent = document.createElement('output');
     percent.className = 'meta';
     percent.setAttribute('aria-live', 'off');
@@ -73,14 +80,17 @@
             }
           }
         });
+        if (!controller) return;
         if (!result.path) throw new Error('上传封面失败');
+        controller = null;
         cover.value = result.path;
         cover.dispatchEvent(new Event('input', {bubbles:true}));
         document.querySelectorAll('.cover-option').forEach(option => {
           option.classList.toggle('active', option.getAttribute('data-cover') === result.path);
         });
-        showStatus(input.closest('[data-site-settings],[data-appearance]') ? '图片已上传，保存后生效。' : '已上传，可继续裁剪。');
+        showStatus(settings ? '图片已上传，保存后生效。' : '已上传，可继续裁剪。');
       } catch (error) {
+        if (!controller && error.name === 'AbortError') return;
         if (error.name === 'AbortError') showStatus('已取消上传');
         else showStatus(error.message || '上传封面失败', true);
       } finally {

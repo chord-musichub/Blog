@@ -67,7 +67,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Markdown 源文件是运行时数据；不能落入下方的 /index.html 兜底规则。
+    # Markdown 源文件是运行时数据；由后台直接返回实际状态码。
     location ^~ /md-source/ {
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
@@ -95,7 +95,9 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        # 未找到的地址保留首页视觉兜底，同时让搜索引擎识别已删除的页面。
+        try_files $uri $uri/ =404;
+        error_page 404 /index.html;
     }
 }
 
