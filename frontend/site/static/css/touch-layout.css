@@ -23,7 +23,7 @@
   html body:not(.dark){--border:rgba(102,83,92,.24)!important}
   html body:not(.dark) :is(.card,.area-card,.page-hero,.content-archive,.archive-record__drawer-shell,.article-shell,.article-intro,.article-reader,.tools-search-station,.tool-card,.typing-panel,.typing-card){border-color:transparent!important}
   html body:not(.dark) .content-archive{box-shadow:0 22px 55px rgba(54,37,42,.12)!important}
-  html body:not(.dark) :where(main) :is(.songline-terminal-stats,.songline-terminal-stat-grid,.songline-home-music,.songline-terminal-links){border-color:rgba(246,224,216,.13)!important}
+  html body:not(.dark) :where(main) :is(.songline-home-music,.songline-terminal-links){border-color:rgba(246,224,216,.13)!important}
   html body .modern-site-header .header-icons{gap:4px!important}
   html body .modern-site-header .icon-btn{width:42px!important;height:42px!important}
   html:root body main.container{width:100%!important;max-width:none!important;margin:0!important;padding:80px 14px 24px!important;box-sizing:border-box}
@@ -38,11 +38,7 @@
   html body[data-page-kind="home"] .songline-terminal-feature-stage{height:auto!important;min-height:0!important;aspect-ratio:16/9}
   html body[data-page-kind="home"] .songline-terminal-feature-copy{padding:12px!important}
   html body[data-page-kind="home"] .songline-terminal-feature-copy strong{font-size:20px!important;line-height:1.3}
-  html body[data-page-kind="home"] .songline-terminal-stats{padding:0!important}
-  html body[data-page-kind="home"] .songline-terminal-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat{min-height:70px!important;padding:8px!important}
-  html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat-label{font-size:12px!important}
-  html body[data-page-kind="home"] .songline-terminal-stat-grid .songline-terminal-stat-value{font-size:25px!important}
+  html body[data-page-kind="home"] .songline-terminal-actions{padding:0!important}
   html body[data-page-kind="home"] :where(main) .songline-home-music-actions>:is(button,span){width:min(40px,13%)}
   html body[data-page-kind="home"] :where(main) .songline-home-music-actions button{min-height:44px}
   html body[data-page-kind="home"] :where(main) .songline-home-music-volume{width:100%}

@@ -9,8 +9,8 @@ const source = process.env.BLOG_EMPTY_ARCHIVES_BUILD || 'local-only/header-home-
       const f = await fixture(browser, source, { width });
       try {
         await ready(f.page, f.origin, '/');
-        const tile = f.page.locator('a[aria-label="查看项目归档"]');
-        assert.equal(await tile.locator('.songline-terminal-stat-value').innerText(), '0');
+        const tile = f.page.getByRole('link', {name:'看项目',exact:true});
+        assert.equal(await tile.getAttribute('href'), '/posts/?mode=projects');
         await tile.click();
         await f.page.waitForFunction(() => document.querySelector('[data-archive-mode="projects"]')?.getAttribute('aria-selected') === 'true');
         assert.equal(await f.page.locator('[data-archive-panel="projects"] .archive-record').count(), 0);

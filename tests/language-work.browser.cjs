@@ -88,12 +88,12 @@ async function regressionRun(browser,source,width,theme,reduced){
    root.remove();await settle();return {dynamicText:true,attributes:true,nestedScopes:true,userContent:true,removedNodes:true,setters:true};
   });
   await page.evaluate(()=>SonglinePageTransition.navigateLink('/posts/'));
-  assert.equal(await page.locator('[data-site-map-current]').innerText(),'Archive');
+  assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
   await page.evaluate(()=>SonglinePageTransition.navigateLink('/posts/linux-note/'));
   await page.waitForTimeout(reduced?100:800);
   assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
   await page.goBack();await page.waitForFunction(()=>location.pathname==='/posts/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
-  assert.equal(await page.locator('[data-site-map-current]').innerText(),'Archive');
+  assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
   await page.goForward();await page.waitForFunction(()=>location.pathname==='/posts/linux-note/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
   await page.reload();assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
   await page.evaluate(()=>localStorage.setItem('songline-language','zh'));await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));

@@ -1,12 +1,5 @@
 {{- $cfg := .Site.Data.site -}}
 {{- $posts := sort (where (where .Site.RegularPages "Section" "posts") ".Params.is_notice" "ne" true) "Date" "desc" -}}
-{{- $projects := slice -}}
-{{- if isset .Site.Data "projects" }}{{ $projects = .Site.Data.projects }}{{ else }}{{ with resources.Get "data/projects.json" }}{{ $projects = . | transform.Unmarshal }}{{ end }}{{ end -}}
-{{- $localTools := slice -}}
-{{- with resources.Get "data/tools/local.json" }}{{ $localTools = . | transform.Unmarshal }}{{ end -}}
-{{- $externalTools := slice -}}
-{{- with resources.Get "data/tools/external.json" }}{{ $externalTools = . | transform.Unmarshal }}{{ end -}}
-{{- $toolCount := add (len $localTools) (len $externalTools) -}}
 {{- $featuredPosts := first 5 $posts -}}
 <aside class="sidebar songline-home-system" aria-label="站点信息终端" data-home-parallax="system" data-home-panel data-home-panel-state="system" data-i18n-attrs="aria-label">
   <div class="songline-terminal-frame">
@@ -57,16 +50,18 @@
       {{ partial "home/notices.html" . }}
       </div>
 
-      <section class="songline-terminal-stats" aria-label="站点统计" data-i18n-attrs="aria-label">
-        <nav class="songline-terminal-stat-grid" aria-label="站点数据入口" data-i18n-attrs="aria-label">
-          <a class="songline-terminal-stat" style="--stat-delay:80ms" href="/posts/" aria-label="查看文章归档" title="查看文章归档" data-i18n-attrs="aria-label title"><span class="songline-terminal-stat-label" data-i18n-ui>文章</span><span class="songline-terminal-stat-value">{{ len $posts }}</span></a>
-          <a class="songline-terminal-stat" style="--stat-delay:150ms" href="/tools/" aria-label="打开工具页" title="打开工具页" data-i18n-attrs="aria-label title"><span class="songline-terminal-stat-label" data-i18n-ui>工具</span><span class="songline-terminal-stat-value">{{ $toolCount }}</span></a>
-          <a class="songline-terminal-stat" style="--stat-delay:220ms" href="/posts/?mode=projects" aria-label="查看项目归档" title="查看项目归档" data-i18n-attrs="aria-label title"><span class="songline-terminal-stat-label" data-i18n-ui>项目</span><span class="songline-terminal-stat-value">{{ len $projects }}</span></a>
-          <button class="songline-terminal-stat" style="--stat-delay:290ms" type="button" data-home-panel-goto aria-label="打开留言板" title="打开留言板" data-i18n-attrs="aria-label title"><span class="songline-terminal-stat-label" data-i18n-ui>留言</span><span class="songline-terminal-stat-value" data-home-message-stat-count aria-live="polite">—</span></button>
+      <div class="songline-terminal-actions">
+        <nav class="songline-home-shortcuts" aria-label="快捷入口" data-i18n-attrs="aria-label">
+          <a href="/posts/">{{ partial "ui-icon.html" "article" }}<span data-i18n-ui>读文章</span></a>
+          <a href="/posts/?mode=projects">{{ partial "ui-icon.html" "folder" }}<span data-i18n-ui>看项目</span></a>
+          <a href="/tools/">{{ partial "ui-icon.html" "grid" }}<span data-i18n-ui>工具与娱乐</span></a>
+          <a href="/friends/">{{ partial "ui-icon.html" "users" }}<span data-i18n-ui>朋友圈</span></a>
+          <a href="/friends/memories/">{{ partial "ui-icon.html" "calendar" }}<span data-i18n-ui>回忆线</span></a>
+          <button type="button" data-home-panel-goto>{{ partial "ui-icon.html" "pen" }}<span data-i18n-ui>留个言</span></button>
         </nav>
 
         {{ partial "home/music.html" . }}
-      </section>
+      </div>
     </div>
 
     <footer class="songline-terminal-links" aria-label="站点链接" data-i18n-attrs="aria-label">

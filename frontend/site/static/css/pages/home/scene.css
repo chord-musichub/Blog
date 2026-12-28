@@ -502,7 +502,7 @@ body[data-page-kind="home"] .songline-home-system{
   min-height:0;
 }
 .songline-terminal-feature,
-.songline-terminal-stats{ min-width:0; }
+.songline-terminal-actions{ min-width:0; }
 .songline-terminal-feature{
   position:relative;
   padding-right:clamp(16px, 2vw, 28px);
@@ -517,7 +517,7 @@ body[data-page-kind="home"] .songline-home-system{
   width:1px;
   background:linear-gradient(180deg, transparent, rgba(232,243,255,.38) 10%, rgba(232,243,255,.18) 88%, transparent);
 }
-.songline-terminal-stats{
+.songline-terminal-actions{
   padding-left:clamp(16px, 2vw, 28px);
   transform:translateZ(5px);
 }
@@ -693,52 +693,78 @@ body[data-page-kind="home"] .songline-home-system{
 .songline-terminal-notices .songline-notice-all{ text-decoration:underline; text-underline-offset:4px; text-decoration-color:color-mix(in srgb,currentColor 45%,transparent); }
 .songline-notice-empty{margin:0;font-size:13px;opacity:.8}
 
-.songline-terminal-stat-grid{
+.songline-home-shortcuts{
   display:grid;
-  grid-template-columns:repeat(2, minmax(0, 1fr));
-  gap:0;
-  margin:0;
-  border-top:1px solid rgba(232,243,255,.2);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  column-gap:16px;
+  flex:1;
+  margin-bottom:12px;
 }
-.songline-terminal-stat-grid button.songline-terminal-stat{
-  width:100%;
+.songline-home-shortcuts > :is(a,button){
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  min-height:40px;
+  padding:0 2px;
   border:0;
   border-radius:0;
   background:transparent;
-  appearance:none;
-  font:inherit;
+  color:#f6f9ff;
   text-align:left;
+  text-decoration:none;
+  font:550 15px/1.35 system-ui,sans-serif;
+  letter-spacing:.04em;
   cursor:pointer;
 }
-.songline-terminal-stat-grid .songline-terminal-stat{
-  display:grid;
-  align-content:start;
-  min-width:0;
-  color:inherit;
-  text-decoration:none;
-  min-height:clamp(105px, 14vh, 142px);
-  padding:clamp(13px, 1.5vw, 21px) 0;
-  transition:background-color .2s ease;
-  animation:songlineTerminalStatIn .5s cubic-bezier(.22,.78,.28,1) both;
-  animation-delay:var(--stat-delay, 0ms);
+.songline-home-shortcuts > :nth-last-child(n+3){ border-bottom:1px solid rgba(227,237,255,.16); }
+.songline-home-shortcuts .ui-icon{ --ui-icon-size:18px; color:#ffe0bd; }
+.songline-home-shortcuts > :is(a,button)::after{
+  content:"";
+  flex:none;
+  width:6px;
+  height:6px;
+  margin-left:auto;
+  margin-right:3px;
+  border:solid currentColor;
+  border-width:1px 1px 0 0;
+  opacity:.75;
+  transform:rotate(45deg);
 }
-.songline-terminal-stat-grid .songline-terminal-stat:nth-child(odd){ border-right:1px solid rgba(232,243,255,.18); }
-.songline-terminal-stat-grid .songline-terminal-stat:nth-child(-n+2){ border-bottom:1px solid rgba(232,243,255,.18); }
-.songline-terminal-stat-grid .songline-terminal-stat:nth-child(even){ padding-left:clamp(14px, 1.6vw, 23px); }
-.songline-terminal-stat-grid .songline-terminal-stat:nth-child(odd){ padding-right:clamp(14px, 1.6vw, 23px); }
-.songline-terminal-stat-grid .songline-terminal-stat:hover,
-.songline-terminal-stat-grid .songline-terminal-stat:focus-visible{ background:rgba(220,236,255,.08); outline:0; }
-.songline-terminal-stat-grid .songline-terminal-stat:focus-visible{ box-shadow:inset 0 0 0 1px rgba(214,232,255,.55); }
-.songline-terminal-stat-grid .songline-terminal-stat-label{
-  color:rgba(216,230,244,.68)!important;
-  font:650 9px/1 ui-monospace, SFMono-Regular, Consolas, monospace!important;
-  letter-spacing:.14em!important;
+.songline-home-shortcuts > :is(a,button):is(:hover,:focus-visible){
+  background:linear-gradient(90deg,rgba(255,255,255,.11),transparent);
+  color:white;
 }
-.songline-terminal-stat-grid .songline-terminal-stat-value{
-  margin:clamp(11px, 1.4vh, 16px) 0 0!important;
-  color:rgba(250,252,255,.98)!important;
-  font:620 clamp(28px, 2.8vw, 46px)/.82 ui-monospace, SFMono-Regular, Consolas, monospace!important;
-  letter-spacing:-.07em;
+.songline-home-shortcuts > :focus-visible{ outline:2px solid currentColor; outline-offset:-2px; }
+@media(prefers-reduced-motion:no-preference){
+  .songline-home-shortcuts > :is(a,button)::after{ transition:transform .2s ease; }
+  .songline-home-shortcuts > :is(a,button):is(:hover,:focus-visible)::after{ transform:translateX(3px) rotate(45deg); }
+}
+@media(min-width:1181px) and (max-width:1300px){
+  .songline-home-shortcuts > :is(a,button){ gap:5px; font-size:14px; letter-spacing:0; }
+}
+@media(min-width:981px) and (max-width:1180px){
+  .songline-home-shortcuts{ column-gap:10px; }
+  .songline-home-shortcuts > :is(a,button){
+    flex-direction:column;
+    justify-content:center;
+    gap:5px;
+    min-height:58px;
+    padding:4px 0;
+    font-size:13px;
+    text-align:center;
+    letter-spacing:0;
+  }
+  .songline-home-shortcuts > :is(a,button)::after{ display:none; }
+}
+@media(max-width:980px){
+  .songline-home-shortcuts{ column-gap:clamp(12px,5vw,20px); margin-bottom:0; }
+  .songline-home-shortcuts > :is(a,button){ min-height:46px; font-size:14px; }
+  .songline-home-shortcuts .ui-icon{ --ui-icon-size:17px; }
+}
+@media(max-width:360px){
+  .songline-home-shortcuts > :is(a,button){ gap:5px; font-size:13px; letter-spacing:0; }
 }
 .songline-terminal-uptime{
   display:flex;
@@ -802,7 +828,6 @@ body[data-page-kind="home"] .songline-home-system{
 }
 .songline-terminal-copy-tip.is-visible{ opacity:1; transform:translateY(0); }
 .songline-terminal-copy-tip.is-error{ color:rgba(255,214,194,.98); border-color:rgba(255,191,166,.48); }
-@keyframes songlineTerminalStatIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
 @media(min-width:1181px){
   .songline-home-layout{
     grid-template-columns:minmax(0, .65fr) minmax(clamp(620px, 49vw, 980px), 1.35fr)!important;
@@ -813,9 +838,8 @@ body[data-page-kind="home"] .songline-home-system{
   .songline-home-layout{ grid-template-columns:minmax(0, 1fr) minmax(385px, 42%)!important; gap:clamp(20px, 2.6vw, 34px)!important; }
   .songline-terminal-frame{ min-height:368px; padding:16px; transform:perspective(1050px) rotateY(-4deg); }
   .songline-terminal-feature{ padding-right:14px; }
-  .songline-terminal-stats{ padding-left:14px; }
+  .songline-terminal-actions{ padding-left:14px; }
   .songline-terminal-feature-stage{ min-height:0; }
-  .songline-terminal-stat-grid .songline-terminal-stat{ min-height:87px; }
 }
 /* 浏览器缩放或非全屏桌面窗口：保留首页的左右终端构图，只压缩间距和面板尺寸。 */
 @media (min-width:761px) and (max-width:1180px) and (hover:hover){
@@ -837,9 +861,8 @@ body[data-page-kind="home"] .songline-home-system{
   }
   .songline-terminal-main{ gap:clamp(12px, 1.8vw, 18px); }
   .songline-terminal-feature{ padding-right:12px; }
-  .songline-terminal-stats{ padding-left:12px; }
+  .songline-terminal-actions{ padding-left:12px; }
   .songline-terminal-feature-stage{ min-height:0; }
-  .songline-terminal-stat-grid .songline-terminal-stat{ min-height:72px; }
 }
 @media (max-width:760px), (max-width:980px) and (hover:none){
   body[data-page-kind="home"] .songline-home-system{ width:100%!important; max-width:640px; margin:24px auto 0!important; }
@@ -847,7 +870,7 @@ body[data-page-kind="home"] .songline-home-system{
   .songline-terminal-main{ grid-template-columns:1fr; gap:22px; }
   .songline-terminal-feature{ padding-right:0; }
   .songline-terminal-feature::after{ display:none; }
-  .songline-terminal-stats{ padding:0; }
+  .songline-terminal-actions{ padding:0; }
   .songline-terminal-feature-stage{ min-height:0; }
   .songline-terminal-feature-switch{ opacity:.78; }
 }
@@ -856,7 +879,6 @@ body[data-page-kind="home"] .songline-home-system{
   .songline-terminal-status{ gap:8px; min-width:0; font-size:8px; letter-spacing:.1em; }
   .songline-terminal-brand{ min-width:0; max-width:calc(100% - 104px); margin-right:8px; overflow:hidden; font-size:clamp(22px, 7vw, 31px); text-overflow:ellipsis; white-space:nowrap; }
   .songline-terminal-status > span:nth-child(2){ display:none; }
-  .songline-terminal-stat-grid .songline-terminal-stat{ min-height:89px; }
   .songline-terminal-links{ gap:14px; }
 }
 @media(prefers-reduced-motion:reduce){
@@ -866,7 +888,6 @@ body[data-page-kind="home"] .songline-home-system{
   .songline-terminal-feature-copy,
   .songline-terminal-feature-switch,
   .songline-terminal-indicators button i,
-  .songline-terminal-stat-grid .songline-terminal-stat,
   .songline-terminal-links a{ transition:none!important; animation:none!important; }
   .songline-terminal-feature-card.is-leaving{ transform:none!important; }
 }
@@ -907,9 +928,9 @@ body[data-page-kind="home"] .songline-home-system{
 @media (max-width:760px), (max-width:980px) and (hover:none){ :where(main) .songline-home-music{ margin-top:18px; } }
 @media(prefers-reduced-motion:reduce){ :where(main) .songline-home-music-actions button{ transition:none!important; animation:none!important; } }
 
-/* 播放器贴齐统计区底部，窄窗口下将曲名与操作分行。 */
+/* 播放器贴齐快捷入口区底部，窄窗口下将曲名与操作分行。 */
 @media(min-width:981px){
-  .songline-terminal-stats{ display:flex; flex-direction:column; }
+  .songline-terminal-actions{ display:flex; flex-direction:column; }
   :where(main) .songline-home-music{
     display:grid;
     grid-template-columns:minmax(0, 1fr) auto;

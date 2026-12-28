@@ -22,12 +22,15 @@ const projects=JSON.parse(fs.readFileSync(source+'/assets/data/projects.json','u
      return values;
     }
     const h=await checkHeader();
-    const stats=page.locator('.songline-terminal-stat-grid .songline-terminal-stat');
-    assert.equal(await stats.count(),4);
-    assert.deepEqual(await stats.locator('.songline-terminal-stat-label').allTextContents(),['文章','工具','项目','留言']);
-    const project=stats.nth(2),goto=stats.nth(3);
-    assert.equal((await project.locator('.songline-terminal-stat-value').innerText()).trim(),String(projects.length));
-    await page.waitForFunction(()=>document.querySelector('[data-home-message-stat-count]').textContent==='2');
+    const shortcuts=page.locator('.songline-home-shortcuts');
+    assert.deepEqual(await shortcuts.evaluate(el=>['offsetLeft','offsetTop'].map(axis=>
+      new Set(Array.from(el.children,item=>item[axis])).size)),[2,3],'Shortcuts use two columns and three rows');
+    assert.deepEqual(await shortcuts.locator('[data-i18n-ui]').allTextContents(),['读文章','看项目','工具与娱乐','朋友圈','回忆线','留个言']);
+    assert.deepEqual(await shortcuts.locator('a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href'))),
+      ['/posts/','/posts/?mode=projects','/tools/','/friends/','/friends/memories/']);
+    assert.equal(await page.locator('[data-site-map-current]').innerText(),'导航');
+    const project=shortcuts.getByRole('link',{name:'看项目'}),goto=shortcuts.getByRole('button',{name:'留个言'});
+    await page.waitForFunction(()=>document.querySelector('[data-home-message-count]').textContent==='2');
     assert.equal(await goto.getAttribute('data-home-panel-goto'),'');assert.equal(await page.locator('[data-home-panel-goto]').count(),1);
     assert.equal(await page.locator('.songline-home-message-goto').count(),0);
     await page.screenshot({path:`${out}/screenshots/${width}-${theme}-home.png`});
@@ -42,7 +45,7 @@ const projects=JSON.parse(fs.readFileSync(source+'/assets/data/projects.json','u
     await page.waitForFunction(()=>document.querySelector('[data-home-message-count]').textContent==='3');assert.equal(posts,1);
     await page.locator('[data-home-panel-return]').click();
     await page.waitForFunction(()=>document.querySelector('[data-home-panel]').dataset.homePanelState==='system'&&document.activeElement.matches('[data-home-panel-goto]'));
-    assert.equal(await goto.locator('[data-home-message-stat-count]').innerText(),'3');
+    assert.equal(await goto.innerText(),'留个言');
     await project.click();
     await page.waitForFunction(()=>location.pathname==='/posts/'&&document.querySelector('[data-archive-mode="projects"]')?.getAttribute('aria-selected')==='true'&&!document.documentElement.classList.contains('songline-page-transitioning'));
     await checkHeader();
@@ -55,9 +58,9 @@ const projects=JSON.parse(fs.readFileSync(source+'/assets/data/projects.json','u
     await page.reload();await page.waitForFunction(()=>!document.documentElement.classList.contains('is-scene-preparing'));await centered();await checkHeader();
     await page.evaluate(()=>SonglinePageTransition.navigateLink('/tools/audio-visualizer/'));assert(!await header.isVisible());
     await page.evaluate(()=>SonglinePageTransition.navigateLink('/'));await checkHeader();
-    await page.waitForFunction(()=>document.querySelector('[data-home-message-stat-count]').textContent==='3');
+    await page.waitForFunction(()=>document.querySelector('[data-home-message-count]').textContent==='3');
     assert.deepEqual(f.errors,[]);results.push({width,theme,header:h,archive:card});
-    console.log(`PASS ${width}px ${theme}: shared glass header, centered archive, project count/tab, message tile/count/post/focus, AJAX/reload/audio return`);
+    console.log(`PASS ${width}px ${theme}: shared glass header, centered archive, six shortcuts, project tab, message count/post/focus, AJAX/reload/audio return`);
    }catch(error){console.error('Failed layout',{width,theme,url:f.page.url(),errors:f.errors});throw error;}finally{await f.close();}
   }
   fs.writeFileSync(out+'/layout-results.json',JSON.stringify(results,null,2));

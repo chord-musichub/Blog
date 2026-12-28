@@ -24,7 +24,6 @@
     var status = panel.querySelector('[data-home-message-compose-status]');
     var list = panel.querySelector('[data-home-message-list]');
     var count = panel.querySelector('[data-home-message-count]');
-    var statCount = panel.querySelector('[data-home-message-stat-count]');
     var loadStatus = panel.querySelector('[data-home-message-load-status]');
     var previewToggle = panel.querySelector('[data-home-message-preview-toggle]');
     var preview = panel.querySelector('[data-home-message-preview]');
@@ -304,7 +303,6 @@
       hasLoaded = true; messagesRevision++;
       messages = Array.isArray(messages) ? messages : [];
       if(count) count.textContent = String(messages.length);
-      if(statCount) statCount.textContent = String(messages.length);
       // Opening refreshes the snapshot. Keep focus, scroll and loaded avatars
       // intact if the server returns the same records.
       if(messages.length === currentMessages.length && messages.every(function(message, index){

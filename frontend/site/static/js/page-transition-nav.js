@@ -16,7 +16,7 @@
       var label = /^\/tags\/site-notice\/?$/.test(url.pathname || url) ? '公告' : (page && page.label) || '地图';
       var current = document.querySelector('[data-site-map-current]');
       var toggle = document.querySelector('[data-site-map-toggle]');
-      if(current){ current.dataset.pageLabel=label; if(window.SonglineI18n) window.SonglineI18n.setText(current,label); else if(current.textContent!==label) current.textContent=label; }
+      if(current) current.dataset.pageLabel = label;
       if(toggle) toggle.setAttribute('aria-label', '当前页面：' + label + '，' + (toggle.getAttribute('aria-expanded') === 'true' ? '关闭' : '打开') + '站点地图');
     }
     function updateNavIndicator(){ setNavActiveByURL(new URL(window.location.href)); }

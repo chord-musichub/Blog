@@ -14,7 +14,7 @@ const admin=process.env.BLOG_LANGUAGE_ADMIN || 'http://127.0.0.1:8091';
     await page.locator('[data-language-toggle]').focus();await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.documentElement.lang==='en');
     assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
-    assert.deepEqual(await page.locator('.songline-terminal-stat-label').allTextContents(),['Articles','Tools','Projects','Messages']);
+    assert.deepEqual(await page.locator('.songline-home-shortcuts [data-i18n-ui]').allTextContents(),['Read articles','View projects','Tools & games','Friends','Memories','Leave a note']);
     const boxes=await page.evaluate(()=>[...document.querySelectorAll('.logo,[data-site-map-toggle],.header-icons')].map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
     assert(boxes[0].right<=boxes[1].left && boxes[1].right+4<=boxes[2].left,'Logo, map and actions must not overlap: '+JSON.stringify(boxes));
     const pref=await page.evaluate(()=>({stored:localStorage.getItem('songline-language'),button:[...document.querySelectorAll('.header-icons>*')].map(e=>({theme:e.hasAttribute('data-theme-toggle'),lang:e.hasAttribute('data-language-toggle')}))}));
@@ -28,7 +28,7 @@ const admin=process.env.BLOG_LANGUAGE_ADMIN || 'http://127.0.0.1:8091';
      assert(await page.evaluate(()=>window.__languageSentinel===SonglineI18n),'AJAX navigation keeps the shared language runtime');
      assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
     }
-    await go('posts','/posts/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Archive');
+    await go('posts','/posts/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
     assert.equal(await page.locator('[data-archive-mode="articles"] span').first().innerText(),'Articles');
     await page.locator('[data-archive-search-trigger]').click();assert.equal(await page.locator('[data-archive-search-input]').getAttribute('placeholder'),'Search articles or projects…');
     await page.locator('[data-archive-search-input]').fill('Linux');assert.match(await page.locator('[data-archive-status]').textContent(),/^Search \/ Articles/);
@@ -40,13 +40,13 @@ const admin=process.env.BLOG_LANGUAGE_ADMIN || 'http://127.0.0.1:8091';
     const toolCount=await page.locator('.tool-card').count();
     await page.locator('[data-tools-search]').fill('no-match-fixture');assert.equal(await page.locator('[data-tools-search-count]').innerText(),`Found 0 / ${toolCount} tools`);
     await page.locator('[data-tools-search]').fill('');
-    await go('friends','/friends/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Friends');
-    await go('memories','/friends/memories/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Memories');
+    await go('friends','/friends/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
+    await go('memories','/friends/memories/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
     const memBox=await page.locator('[data-site-map-toggle]').boundingBox(),actions=await page.locator('.header-icons').boundingBox();assert(memBox.x+memBox.width<=actions.x,'English Memories label fits header');
     await page.goBack();await page.waitForFunction(()=>location.pathname==='/friends/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
-    assert.equal(await page.locator('[data-site-map-current]').innerText(),'Friends');
+    assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
     await page.goForward();await page.waitForFunction(()=>location.pathname==='/friends/memories/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
-    assert.equal(await page.locator('[data-site-map-current]').innerText(),'Memories');
+    assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
     await ready(page,f.origin,'/posts/linux-note/');
     const before=await page.locator('.markdown-body').first().textContent();
     await page.evaluate(()=>{const el=document.createElement('p');el.textContent='首页';document.querySelector('.markdown-body').append(el);});
@@ -105,13 +105,13 @@ const admin=process.env.BLOG_LANGUAGE_ADMIN || 'http://127.0.0.1:8091';
   }
   // Storage denied: language switching works for this document without persistence.
   const f=await fixture(browser,source,{width:390,reduced:true});await f.context.addInitScript(()=>{Storage.prototype.getItem=function(){throw Error('denied');};Storage.prototype.setItem=function(){throw Error('denied');};});
-  try{await ready(f.page,f.origin,'/tools/');if(await f.page.locator('[data-privacy-collapse]').isVisible())await f.page.locator('[data-privacy-collapse]').click();await f.page.locator('[data-language-toggle]').click();assert.equal(await f.page.locator('[data-site-map-current]').innerText(),'Tools');assert.deepEqual(f.errors,[]);results.push({storageDenied:true,passed:true});}finally{await f.close();}
+  try{await ready(f.page,f.origin,'/tools/');if(await f.page.locator('[data-privacy-collapse]').isVisible())await f.page.locator('[data-privacy-collapse]').click();await f.page.locator('[data-language-toggle]').click();assert.equal(await f.page.locator('[data-site-map-current]').innerText(),'Menu');assert.deepEqual(f.errors,[]);results.push({storageDenied:true,passed:true});}finally{await f.close();}
   // Public and creator routes on one origin share the same preference.
   const shared=await fixture(browser,source,{width:390,reduced:true,adminOrigin:admin});
   try{
     const page=shared.page;await ready(page,shared.origin,'/tools/');await page.locator('[data-language-toggle]').click();
     await page.goto(shared.origin+'/write/login');assert.equal(await page.locator('h1').innerText(),'Welcome back');
-    await page.locator('[data-language-toggle]').click();await ready(page,shared.origin,'/posts/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'档案');
+    await page.locator('[data-language-toggle]').click();await ready(page,shared.origin,'/posts/');assert.equal(await page.locator('[data-site-map-current]').innerText(),'导航');
     results.push({sharedOrigin:true,passed:true});assert.deepEqual(shared.errors,[]);
   }finally{await shared.close();}
   fs.writeFileSync(out+'/results.json',JSON.stringify(results,null,2));

@@ -16,12 +16,12 @@ async function swapped(page, pathname) {
       try {
         const { page } = f;
         await ready(page, f.origin, '/');
-        assert.equal(await page.locator('a[aria-label="查看文章归档"] .songline-terminal-stat-value').innerText(), '17');
+        assert.equal(await page.getByRole('link',{name:'读文章',exact:true}).getAttribute('href'), '/posts/');
         const pool = JSON.parse(await page.locator('[data-home-recommendation-pool]').textContent());
         assert.equal(pool.length, 17);
         assert(!pool.some(post => post.url.includes('/notice')));
         assert.equal(await page.locator('[data-home-notice-latest]').getAttribute('href'), '/posts/notice-12/');
-        await page.locator('a[aria-label="查看文章归档"]').click();
+        await page.getByRole('link',{name:'读文章',exact:true}).click();
         await swapped(page, '/posts/');
         const records = page.locator('[data-archive-panel="articles"] [data-archive-record]');
         assert.equal(await records.count(), 17);
@@ -68,8 +68,8 @@ async function swapped(page, pathname) {
       const only = await fixture(browser, onlySource, { width });
       try {
         await ready(only.page, only.origin, '/');
-        assert.equal(await only.page.locator('a[aria-label="查看文章归档"] .songline-terminal-stat-value').innerText(), '0');
-        await only.page.locator('a[aria-label="查看文章归档"]').click();
+        assert.deepEqual(JSON.parse(await only.page.locator('[data-home-recommendation-pool]').textContent()), []);
+        await only.page.getByRole('link',{name:'读文章',exact:true}).click();
         await swapped(only.page, '/posts/');
         assert.equal(await only.page.locator('[data-archive-panel="articles"] [data-archive-record]').count(), 0);
         assert(await only.page.getByText('还没有可归档的文章。').isVisible());

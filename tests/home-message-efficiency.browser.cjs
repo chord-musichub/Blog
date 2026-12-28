@@ -47,7 +47,7 @@ async function check(browser, width) {
       if (/avatars\.test|user-null\.png/.test(req.url())) avatars.push(req.url());
     });
     await ready(page, base, '/');
-    await page.waitForFunction(() => document.querySelector('[data-home-message-stat-count]').textContent === '240' && boardTimers.size === 1);
+    await page.waitForFunction(() => document.querySelector('[data-home-message-count]').textContent === '240' && boardTimers.size === 1);
     const rows = page.locator('[data-home-message-entry]');
     const terminalBlur = () => page.locator('.songline-terminal-frame').evaluate(node => getComputedStyle(node).backdropFilter);
     const originalBlur = await terminalBlur();
