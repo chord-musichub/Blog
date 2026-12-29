@@ -1,13 +1,8 @@
 /* 首页夜间静态视觉层：仅覆盖深色状态，不涉及布局、交互或页面过场。 */
 body.dark[data-page-kind="home"]{
   --night-text-main:#e8f0ff;
-  --night-text-secondary:#8e9ebc;
-  --night-text-muted:rgba(174,193,220,.45);
-  --night-panel:rgba(7,18,40,.62);
   --night-line:rgba(170,195,230,.13);
   --night-line-strong:rgba(190,215,245,.20);
-  --night-active:#e4eeff;
-  --night-shadow:rgba(0,0,0,.30);
   background:#060d1e!important;
 }
 
@@ -24,8 +19,7 @@ body.dark[data-page-kind="home"] .site-bg-layer::after{
 
 /* 顶栏玻璃由公共导航层负责，内部容器保持透明。 */
 body.dark[data-page-kind="home"] .modern-site-header .modern-navbar{ background:transparent!important; }
-body.dark[data-page-kind="home"] .modern-site-header .logo,
-body.dark[data-page-kind="home"] .modern-site-header .logo-text{ color:#edf3ff!important; }
+body.dark[data-page-kind="home"] .modern-site-header .logo{ color:#edf3ff!important; }
 body.dark[data-page-kind="home"] .modern-site-header .header-icons .icon-btn{
   color:#fff!important;
   text-shadow:0 0 20px rgba(181,210,255,.08);
@@ -34,13 +28,6 @@ body.dark[data-page-kind="home"] .modern-site-header .header-icons .icon-btn:hov
 body.dark[data-page-kind="home"] .modern-site-header .header-icons .icon-btn:focus-visible{
   color:#fff!important;
   background:radial-gradient(circle, rgba(213,229,255,.12), transparent 66%)!important;
-}
-
-/* 左侧人物信息只做冷白文字融合，不给人物添加遮罩。 */
-body.dark[data-page-kind="home"] .songline-home-scene-copy h1{
-  position:relative;
-  color:rgba(240,245,255,.94)!important;
-  text-shadow:0 2px 20px rgba(0,0,0,.35)!important;
 }
 
 /* 右侧是一整块月光玻璃 HUD，不拆成附加卡片。 */
@@ -53,10 +40,7 @@ body.dark[data-page-kind="home"] .songline-terminal-frame{
   -webkit-backdrop-filter:blur(14px) saturate(110%);
 }
 body.dark[data-page-kind="home"] .songline-terminal-status{ border-bottom-color:var(--night-line)!important; color:#c9d4e8!important; }
-body.dark[data-page-kind="home"] .songline-terminal-online{ color:#c9d4e8!important; text-shadow:none!important; }
-body.dark[data-page-kind="home"] .songline-terminal-online i{ background:#8dd8b4!important; box-shadow:0 0 8px rgba(141,216,180,.35)!important; }
-body.dark[data-page-kind="home"] .songline-terminal-status img,
-body.dark[data-page-kind="home"] .songline-terminal-avatar{ border-color:rgba(190,215,245,.25)!important; background:rgba(205,222,248,.07)!important; }
+body.dark[data-page-kind="home"] .songline-terminal-status img{ border-color:rgba(190,215,245,.25)!important; background:rgba(205,222,248,.07)!important; }
 
 /* HUD 分区线按主次分层，少量左端标记保留游戏界面感。 */
 body.dark[data-page-kind="home"] .songline-terminal-feature::after{ background:linear-gradient(180deg, transparent, var(--night-line-strong) 10%, var(--night-line) 88%, transparent)!important; }
@@ -71,7 +55,7 @@ body.dark[data-page-kind="home"] .songline-terminal-feature-card:hover{ box-shad
 body.dark[data-page-kind="home"] .songline-terminal-feature-wash{ background:linear-gradient(180deg, rgba(4,10,25,.03) 26%, rgba(4,10,25,.86) 100%)!important; }
 body.dark[data-page-kind="home"] .songline-terminal-feature-copy time{ color:#8293b4!important; }
 body.dark[data-page-kind="home"] .songline-terminal-feature-copy strong{ color:#e7eeff!important; }
-/* 同一块 HUD 内的 2×2 数据，不追加独立卡片边框。 */
+
 body.dark[data-page-kind="home"] .songline-home-shortcuts .ui-icon{ color:#b5d7ff; }
 body.dark[data-page-kind="home"] .songline-home-message-ticker{ color:rgba(205,220,245,.7)!important; }
 body.dark[data-page-kind="home"] .songline-home-message-ticker:hover,

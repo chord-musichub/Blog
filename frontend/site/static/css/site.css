@@ -521,9 +521,6 @@ body.dark .footer a:hover{
   font-weight:850;
   color:var(--accent-2);
 }
-.logo-text{
-  line-height:1;
-}
 body.dark .logo-icon,
 body.dark .logo-mark{
   border-color:#4b6f93;

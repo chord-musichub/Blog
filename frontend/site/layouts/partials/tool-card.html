@@ -1,5 +1,13 @@
 {{ $class := default "" .class }}
-<a class="tool-card tool-link-card{{ with $class }} {{ . }}{{ end }}" href="{{ .href }}" data-tool-title="{{ .title }}" data-tool-description="{{ .desc }}" data-tool-node data-tool-side="{{ default "left" .side }}" data-tool-index="{{ default 0 .index }}"{{ with .id }} data-tool-id="{{ . }}"{{ end }}{{ with .keywords }} data-tool-keywords="{{ delimit . " " }}"{{ end }}{{ with .tags }} data-tool-tags="{{ . | jsonify }}"{{ end }}>
+{{- /* Keep bilingual search independent of the visitor's selected language. */ -}}
+{{- $terms := .keywords | default slice -}}
+{{- range (slice .title .desc) | append (.tags | default slice) -}}
+  {{- with . -}}
+    {{- $terms = $terms | append . -}}
+    {{- with index $.catalog . }}{{ $terms = $terms | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+<a class="tool-card tool-link-card{{ with $class }} {{ . }}{{ end }}" href="{{ .href }}" data-tool-node data-tool-side="{{ default "left" .side }}" data-tool-index="{{ default 0 .index }}"{{ with .id }} data-tool-id="{{ . }}"{{ end }} data-tool-keywords="{{ delimit $terms " " }}">
   <span class="tool-node-connector" aria-hidden="true"></span>
   <div class="tool-card-icon">
     {{ with .icon_url }}
@@ -9,7 +17,7 @@
         <span class="tool-icon-fallback" aria-hidden="true">{{ substr $.title 0 1 | upper }}</span>
         <noscript><img src="{{ $iconURL }}" alt="" width="36" height="36" loading="lazy" referrerpolicy="no-referrer"></noscript>
       {{ else }}
-        <img src="{{ $iconURL }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        <img data-scene-secondary src="{{ $iconURL }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
       {{ end }}
     {{ else }}{{ .icon }}{{ end }}
   </div>

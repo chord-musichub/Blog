@@ -126,7 +126,7 @@ html body .site-header.modern-site-header{
 html body:not(.dark) .site-header.modern-site-header{
   background:rgba(75,66,75,.48)!important;
 }
-html body:not(.dark) .modern-site-header :is(.logo,.logo-text),
+html body:not(.dark) .modern-site-header .logo,
 html:root body:not(.dark):not([data-page-kind="home"]) .modern-site-header .header-icons .icon-btn{
   color:rgba(250,244,240,.94)!important;
   text-shadow:0 1px 10px rgba(31,30,39,.22)!important;

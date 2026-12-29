@@ -10,11 +10,11 @@ function fixture(query=''){
  const count={textContent:''};
  const items=[['MD 预览器','Markdown 文件'],['2048','数字 游戏'],['贪吃蛇','游戏 蛇']].map(([name,keywords])=>({dataset:{toolKeywords:keywords},get textContent(){stats.reads++;return name;},classList:classes(),style:style()}));
  const layers=items.map(item=>({querySelectorAll(){stats.strataQueries++;return [item];}}));
- let empty;
- const list={querySelectorAll:selector=>selector==='.tools-strata'?layers:items,appendChild(node){empty=node;}};
- const document={querySelector:selector=>({'[data-tools-search]':input,'.modern-tools-grid':list,'[data-tools-search-count]':count})[selector]||null,querySelectorAll:()=>[],createElement:()=>({style:style()})};
- const window={location:{search:query},SonglineI18n:{english:value=>value==='手速 练习'?'Speed practice':value,setText:(node,value)=>{if(node)node.textContent=value;}}};
- items[0].dataset.toolTags=JSON.stringify(['手速 练习']);
+ const empty={style:style()};
+ const list={querySelectorAll:selector=>selector==='.tools-strata'?layers:items};
+ const document={querySelector:selector=>({'[data-tools-search]':input,'.modern-tools-grid':list,'[data-tools-search-count]':count,'[data-tools-empty]':empty})[selector]||null,querySelectorAll:()=>[],createElement:()=>({style:style()})};
+ const window={location:{search:query},SonglineI18n:{setText:(node,value)=>{if(node)node.textContent=value;}}};
+ items[0].dataset.toolKeywords+=' 手速 练习 Speed practice';
  const context={window,document,URLSearchParams};
  vm.runInNewContext(read('frontend/site/static/js/search-utils.js'),context);
  const utils=window.SonglineSearchUtils;

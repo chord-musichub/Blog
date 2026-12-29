@@ -20,8 +20,12 @@ test('register still updates existing custom icons; detached roots do not render
  const f=fixture();f.window.SonglineIcons.register('play','<svg><circle cx="8"/></svg>');f.window.SonglineIcons.replace(f.document);
  assert(f.nodes[0].innerHTML.includes('cx="8"'));const before=f.counts();f.nodes[0].isConnected=false;f.window.SonglineIcons.replace(f.nodes[0]);assert.deepEqual(f.counts(),before);
 });
-test('swap bursts keep two settling tasks and departure cancels both',()=>{
- const f=fixture();for(let i=0;i<30;i++)f.events.get('songline:page-swap')({detail:{root:f.document}});
- assert.equal(f.timers.size,2);f.events.get('songline:page-transition-start')();assert.equal(f.timers.size,0);
- f.events.get('songline:page-swap')({detail:{}});f.events.get('pagehide')();assert.equal(f.timers.size,0);
+test('each swap scans only its new root, without delayed document rescans',()=>{
+ const f=fixture();let scans=0;
+ const root={querySelectorAll(){scans++;return [];}};
+ f.nodes[0].name='pause';
+ f.events.get('pageshow')({persisted:false});
+ f.events.get('songline:page-swap')({detail:{root}});
+ assert.equal(scans,1);assert.equal(f.timers.size,0);assert.equal(f.counts().writes,3);
+ f.events.get('pageshow')({persisted:true});assert.equal(f.counts().writes,4);
 });

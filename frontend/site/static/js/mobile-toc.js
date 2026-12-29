@@ -137,7 +137,8 @@
     fab.setAttribute('aria-controls', drawerId);
     fab.setAttribute('aria-expanded', 'false');
     fab.title = '打开目录';
-    fab.innerHTML = '<span class="ui-icon" data-ui-icon="menu" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span>';
+    fab.innerHTML = '<span class="ui-icon" data-ui-icon="menu" aria-hidden="true">' +
+      (window.SonglineIcons ? window.SonglineIcons.svg('menu') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>') + '</span>';
 
     drawer = document.createElement('section');
     drawer.id = drawerId;

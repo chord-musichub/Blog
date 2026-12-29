@@ -3,7 +3,6 @@
     if(window.SonglineI18n) window.SonglineI18n.setText(node, value);
     else if(node) node.textContent = value;
   }
-(function(){
   function normalize(value){
     return String(value == null ? '' : value)
       .toLowerCase()
@@ -132,6 +131,4 @@
 
   window.SonglineSearchUtils={normalize:normalize,termsOf:termsOf,showSearchRefresh:showSearchRefresh,setVisible:setVisible,setEmpty:setEmpty,flashEmpty:flashEmpty,installClearButtons:installClearButtons};
   window.SonglineSearchRefresh=showSearchRefresh;
-})();
-
 })();

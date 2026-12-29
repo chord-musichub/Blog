@@ -98,7 +98,18 @@
       var button = record.querySelector('[data-archive-trigger]');
       if(button) button.setAttribute('aria-expanded', 'true');
       var drawer = record.querySelector('[data-archive-drawer]');
-      if(drawer) drawer.inert = false;
+      if(drawer){
+        drawer.inert = false;
+        // A collapsed CSS grid can still trigger native lazy loads. Activate
+        // only the selected record, including one restored from history.
+        var cover = drawer.querySelector('img[data-archive-cover]');
+        if(cover){
+          cover.loading = 'eager';
+          cover.src = cover.dataset.archiveCover;
+          cover.removeAttribute('data-archive-cover');
+          if(window.SonglineResources) window.SonglineResources.image(cover);
+        }
+      }
       rememberDrawer();
       if(window.SonglineInitViews) window.SonglineInitViews(record);
     }

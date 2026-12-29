@@ -4,7 +4,7 @@
 /* Scene layers belong to tools/detail-shell.css for both index and detail pages. */
 body[data-page-layout="tools"] { color:var(--tools-ink); }
 body[data-page-layout="tools"] .modern-site-header { background:linear-gradient(180deg,rgba(34,15,4,.48),transparent)!important; border-bottom-color:rgba(255,228,176,.10)!important; box-shadow:none!important; }
-body[data-page-layout="tools"] .modern-site-header .logo,body[data-page-layout="tools"] .modern-site-header .logo-text,body[data-page-layout="tools"] .modern-site-header .header-icons .icon-btn,body[data-page-layout="tools"] .modern-site-header .header-icons .ui-icon { color:#fff1d2!important; }
+body[data-page-layout="tools"] .modern-site-header .logo,body[data-page-layout="tools"] .modern-site-header .header-icons .icon-btn,body[data-page-layout="tools"] .modern-site-header .header-icons .ui-icon { color:#fff1d2!important; }
 body[data-page-layout="tools"] main.container { width:min(1320px,calc(100vw - 34px)); max-width:none; margin:0 auto; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; }
 
 .tools-excavation { position:relative; padding:clamp(188px,17vw,258px) 0 126px; overflow:hidden; }
@@ -12,7 +12,7 @@ body[data-page-layout="tools"] main.container { width:min(1320px,calc(100vw - 34
 
 /* 搜索入口：轻量玻璃感与清晰可交互边界。 */
 .tools-search-station { position:relative; z-index:3; width:min(620px,calc(100% - 42px)); margin:0 auto 42px; padding:8px 12px 7px!important; border:1px solid rgba(255,245,222,.30)!important; border-radius:8px!important; background:rgba(62,25,6,.055)!important; box-shadow:inset 0 1px rgba(255,250,232,.11),0 5px 15px rgba(35,11,2,.05)!important; }
-.tools-search-label,.tools-search-station::before { display:none!important; }
+.tools-search-station::before { display:none!important; }
 .tools-search-station:focus-within { border-color:rgba(255,249,229,.52)!important; box-shadow:inset 0 1px rgba(255,250,232,.16),0 0 0 3px rgba(255,230,177,.07)!important; }
 .tools-search-row { display:grid!important; grid-template-columns:minmax(0,1fr) auto; gap:6px!important; align-items:center!important; border-bottom:1px solid rgba(255,243,216,.18)!important; }
 .tools-searchbox { width:100%; min-height:36px!important; padding:0 5px!important; border:0!important; border-radius:0!important; background:transparent!important; color:#fff0d2!important; box-shadow:none!important; font-size:13px!important; }.tools-searchbox::placeholder { color:rgba(255,226,178,.48)!important; }.tools-searchbox:focus { box-shadow:none!important; }

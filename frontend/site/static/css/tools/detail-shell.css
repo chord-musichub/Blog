@@ -31,7 +31,7 @@ body[data-page-section="tools"] .songline-starstream-layer{
   display:none!important;
 }
 body[data-page-scene="tools"]::before,
-body[data-page-scene="tools"] :is(.site-bg-layer,.songline-starstream-layer,.songline-ribbon-layer){display:none!important}
+body[data-page-scene="tools"] :is(.site-bg-layer,.songline-starstream-layer){display:none!important}
 
 body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-header{
   background:linear-gradient(180deg,rgba(34,15,4,.48),transparent)!important;
@@ -40,7 +40,6 @@ body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-hea
 }
 
 body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-header .logo,
-body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-header .logo-text,
 body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-header .header-icons .icon-btn,
 body[data-page-section="tools"]:not([data-page-layout="tools"]) .modern-site-header .header-icons .ui-icon{
   color:#fff1d2!important;

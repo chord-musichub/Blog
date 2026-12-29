@@ -21,7 +21,7 @@ async function performanceRun(browser,source,width,cpu,large,profile){
    reader.append(fragment);
   });
   // Warm both languages and let asynchronous hydration settle equally.
-  await f.page.evaluate(()=>{SonglineI18n.setLanguage('en');SonglineI18n.setLanguage('zh');});await f.page.waitForTimeout(200);
+  await f.page.evaluate(async()=>{await SonglineI18n.setLanguage('en');SonglineI18n.setLanguage('zh');});await f.page.waitForTimeout(200);
   const samples=await f.page.evaluate(async({profile,aligned})=>{
    const rows=[],button=document.querySelector('[data-language-toggle]');
    const content=()=>JSON.stringify(Array.from(document.querySelectorAll('.markdown-body p,.markdown-body h1,.markdown-body h2')).map(n=>n.textContent));
@@ -95,7 +95,7 @@ async function regressionRun(browser,source,width,theme,reduced){
   await page.goBack();await page.waitForFunction(()=>location.pathname==='/posts/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
   assert.equal(await page.locator('[data-site-map-current]').innerText(),'Menu');
   await page.goForward();await page.waitForFunction(()=>location.pathname==='/posts/linux-note/'&&!document.documentElement.classList.contains('songline-page-transitioning'));
-  await page.reload();assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
+  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.language==='en');assert.equal(await page.locator('[data-language-toggle]').innerText(),'en');
   await page.evaluate(()=>localStorage.setItem('songline-language','zh'));await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
   assert.equal(await page.locator('[data-language-toggle]').innerText(),'中');
   assert.deepEqual(f.errors,[]);return {width,theme,reduced,...checks,ajax:true,history:true,pageshow:true};
@@ -106,7 +106,7 @@ async function bulkRun(browser,source){
  try{
   await ready(f.page,f.origin,'/posts/linux-note/');await f.page.waitForTimeout(600);
   const samples=await f.page.evaluate(async()=>{
-   SonglineI18n.setLanguage('en');const reader=document.querySelector('.markdown-body'),rows=[];
+   await SonglineI18n.setLanguage('en');const reader=document.querySelector('.markdown-body'),rows=[];
    const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    await frame();
    for(let i=0;i<40;i++){
@@ -130,7 +130,7 @@ async function paintRun(browser,source){
   const samples=await f.page.evaluate(async()=>{
     if(!PerformanceObserver.supportedEntryTypes.includes('element'))throw Error('Element Timing unsupported');
     const reader=document.querySelector('.markdown-body'),fragment=document.createDocumentFragment();for(let i=0;i<1000;i++){const p=document.createElement('p');p.textContent='首页 '+i+'：保留用户原文。';fragment.append(p);}reader.append(fragment);
-    SonglineI18n.setLanguage('en');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await SonglineI18n.setLanguage('en');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const waiting=new Map(),observer=new PerformanceObserver(list=>{for(const entry of list.getEntries()){const cb=waiting.get(entry.identifier);if(cb){waiting.delete(entry.identifier);cb(entry.renderTime);}}});observer.observe({type:'element',buffered:true});
     const samples=[];
     for(let i=0;i<100;i++){

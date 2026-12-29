@@ -19,7 +19,7 @@ func TestSharedAssetsAreAvailableBeforeHugoBuild(t *testing.T) {
 	registerSharedAssets(mux)
 	for route, file := range map[string]string{
 		"/static/i18n.js":                "frontend/shared/js/i18n.js",
-		"/static/i18n-catalog.js":        "frontend/shared/js/i18n-catalog.js",
+		"/static/i18n-catalog.json":      "frontend/shared/js/i18n-catalog.json",
 		"/static/i18n.css":               "frontend/shared/css/i18n.css",
 		"/static/markdown-renderer.js":   "frontend/shared/js/markdown-renderer.js",
 		"/static/resource-readiness.js":  "frontend/shared/js/resource-readiness.js",

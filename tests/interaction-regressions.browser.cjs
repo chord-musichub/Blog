@@ -9,7 +9,8 @@ async function output(page){return page.evaluate(()=>({
   count:document.querySelector('[data-tools-search-count]').textContent,
   cards:[...document.querySelectorAll('.modern-tools-grid .tool-app-card, .modern-tools-grid .tool-card')].map(card=>[card.textContent,card.hidden,card.style.cssText,card.classList.contains('is-search-hit')]),
   strata:[...document.querySelectorAll('.tools-strata')].map(layer=>layer.hidden),
-  empty:document.querySelector('.tools-empty-state').hidden
+  // Match the live search hint, excluding the old static duplicate in the baseline.
+  empty:document.querySelector('.tools-empty-state.card').hidden
 }));}
 async function search(browser,width){
   const outputs={};

@@ -46,14 +46,6 @@
 .card .meta-row .tag{
   max-width:100%;
 }
-
-body .page-hero.minimal-page-hero h1{
-  margin:0 !important;
-  padding:0 !important;
-  background:transparent !important;
-  border:0 !important;
-  box-shadow:none !important;
-}
 body .section-head{
   background:transparent !important;
   border:0 !important;
@@ -72,59 +64,6 @@ body .friend-search-item[hidden]{display:none !important;}
 [data-tools-search-submit][data-no-page-loading]{
   position:relative;
   z-index:2;
-}
-
-html body .page-hero.minimal-page-hero,
-html body section.page-hero.minimal-page-hero{
-  display:block !important;
-  min-height:0 !important;
-  height:auto !important;
-  padding:4px 0 22px !important;
-  margin:0 0 18px !important;
-  background:transparent !important;
-  background-image:none !important;
-  border:0 !important;
-  border-radius:0 !important;
-  box-shadow:none !important;
-  outline:0 !important;
-  overflow:visible !important;
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
-}
-html body .page-hero.minimal-page-hero::before,
-html body .page-hero.minimal-page-hero::after,
-html body section.page-hero.minimal-page-hero::before,
-html body section.page-hero.minimal-page-hero::after{
-  display:none !important;
-  content:none !important;
-  opacity:0 !important;
-  background:none !important;
-  border:0 !important;
-  box-shadow:none !important;
-}
-html body .page-hero.minimal-page-hero > *,
-html body .page-hero.minimal-page-hero h1,
-html body .page-hero.minimal-page-hero p{
-  position:static !important;
-  display:block !important;
-  width:auto !important;
-  min-height:0 !important;
-  margin-left:0 !important;
-  margin-right:0 !important;
-  padding-left:0 !important;
-  padding-right:0 !important;
-  background:transparent !important;
-  border:0 !important;
-  border-radius:0 !important;
-  box-shadow:none !important;
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
-}
-html body .page-hero.minimal-page-hero h1{
-  font-size:clamp(38px, 5vw, 58px) !important;
-  line-height:1.02 !important;
-  margin-top:0 !important;
-  margin-bottom:0 !important;
 }
 html body .tool-card.search-hidden,
 html body .tool-card.is-search-filtered,

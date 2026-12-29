@@ -32,10 +32,6 @@
     height:32px!important;
     flex:0 0 32px;
   }
-  .logo-text{
-    max-width:calc(100vw - 190px)!important;
-    font-size:18px!important;
-  }
   .header-icons{
     margin-left:auto!important;
     gap:6px!important;
@@ -183,7 +179,6 @@
   }
 
   /* 工具页 */
-  .tools-command-center,
   .random-tool-panel,
   .gacha-tool-panel,
   .snake-tool-panel{
@@ -213,9 +208,6 @@
 @media(max-width: 520px){
   .modern-navbar{
     border-radius:24px!important;
-  }
-  .logo-text{
-    max-width:calc(100vw - 150px)!important;
   }
   .container{
     padding-inline:10px!important;
@@ -292,10 +284,6 @@
     min-height:auto!important;
     padding:26px 18px!important;
   }
-  .minimal-page-hero,
-  .page-title-plain{
-    padding:18px 16px!important;
-  }
   .page-hero h1{
     word-break:break-word;
   }
@@ -370,9 +358,6 @@
 }
 
 @media(max-width: 430px){
-  .logo-text{
-    max-width:44vw!important;
-  }
   .markdown-body{
     font-size:14.5px!important;
   }

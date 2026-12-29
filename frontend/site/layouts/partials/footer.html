@@ -7,18 +7,12 @@
       <span class="footer-dot">·</span>
       <span>{{ default "由热爱驱动，持续记录" $cfg.site.footer_text }}</span>
     </div>
-    {{ if .IsHome }}
-      {{ with $cfg.site.icp }}
-        {{ if and . (ne . "暂无") }}
-          <a class="footer-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><span class="i18n-copy" data-i18n-ui>ICP备案号：</span>{{ . }}</a>
-        {{ end }}
+    {{ with $cfg.site.icp }}
+      {{ if ne . "暂无" }}
+        <a class="footer-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><span class="i18n-copy" data-i18n-ui>ICP备案号：</span>{{ . }}</a>
       {{ end }}
     {{ end }}
   </div>
 </footer>
 {{ end }}
 {{ partial "privacy.html" . }}
-{{ $controls := dict "target" "js/site-controls.js" "files" (slice
-  "privacy.js" "icon-system.js" "theme-toggle.js" "card-interactions.js"
-  "scroll-reveal.js" "desktop-fixed-nav.js") }}
-<script defer src="{{ partialCached "assets/bundle.html" $controls $controls.target }}"></script>

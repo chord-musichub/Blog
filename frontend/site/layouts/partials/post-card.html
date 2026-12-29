@@ -1,17 +1,12 @@
 {{ $p := . }}
-{{ $flat := false }}
-{{ if reflect.IsMap . }}
-  {{ $p = .Page }}
-  {{ $flat = .Flat | default false }}
-{{ end }}
 {{ $cfg := site.Data.site }}
 {{ $cover := $p.Params.cover | default $cfg.pages.article_default_cover | default "/uploads/admin/article/article_default.png" }}
 {{ $coverMode := $p.Params.cover_mode | default "cover" }}
-<article class="card post-card {{ if and $p.Params.is_notice (not $flat) }}notice-card{{ end }}" data-card-link="{{ $p.RelPermalink }}" role="link" tabindex="0" aria-label="阅读文章：{{ $p.Title }}">
+<article class="card post-card clickable-card {{ if $p.Params.is_notice }}notice-card{{ end }}" data-card-link="{{ $p.RelPermalink }}" role="link" tabindex="0" aria-label="阅读文章：{{ $p.Title }}">
   <a class="post-thumb lazy-bg cover-mode-{{ $coverMode }}" href="{{ $p.RelPermalink }}" data-bg="{{ partial "media-preview-url.html" $cover }}"></a>
   <div class="post-info">
     <div class="post-card-head">
-      {{ if and $p.Params.is_notice (not $flat) }}<a class="notice-badge" href="/tags/site-notice/" data-i18n-ui>站点公告</a>{{ end }}
+      {{ if $p.Params.is_notice }}<a class="notice-badge" href="/tags/site-notice/" data-i18n-ui>站点公告</a>{{ end }}
       <h2><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h2>
     </div>
     <p>{{ with $p.Params.summary }}{{ . }}{{ else }}{{ $p.Summary }}{{ end }}</p>
@@ -23,11 +18,9 @@
       {{ range site.Data.friends }}{{ if eq .username $authorUsername }}{{ $authorHref = .url }}{{ end }}{{ end }}
       {{ if $authorHref }}<a class="author-link meta-icon-item" href="{{ $authorHref }}">{{ partial "ui-icon.html" "user" }} {{ $authorName }}</a>{{ else }}<span class="meta-icon-item">{{ partial "ui-icon.html" "user" }} {{ $authorName }}</span>{{ end }}
       {{ with $p.Params.tags }}{{ range . }}
-        {{ if or (ne . "site-notice") (not $flat) }}
-          {{ $tagLabel := . }}{{ if eq . "site-notice" }}{{ $tagLabel = "站点公告" }}{{ end }}
-          {{ $tagHref := printf "/posts/?tag=%s" (. | urlquery) }}
-          <a class="tag" href="{{ $tagHref }}">{{ $tagLabel }}</a>
-        {{ end }}
+        {{ $tagLabel := . }}{{ if eq . "site-notice" }}{{ $tagLabel = "站点公告" }}{{ end }}
+        {{ $tagHref := printf "/posts/?tag=%s" (. | urlquery) }}
+        <a class="tag" href="{{ $tagHref }}">{{ $tagLabel }}</a>
       {{ end }}{{ end }}
       <span class="views real-views meta-icon-item" data-view-mode="get" data-view-path="{{ $p.RelPermalink }}">{{ partial "ui-icon.html" "eye" }}<span class="i18n-copy" data-i18n-ui> 阅读 </span><b>0</b></span>
     </div>

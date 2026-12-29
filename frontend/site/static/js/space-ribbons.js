@@ -1,17 +1,9 @@
 (function(){
   'use strict';
 
-  // SPACE_RIBBONS_LAYERED_START v20.20.6：统一运行时调度；保留视觉效果，避免旧帧相位闪现。
-
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var isAdmin = document.documentElement.hasAttribute('data-admin-theme') || location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/articles') === 0;
-  var isMobile = false;
   var mobileQuery = window.matchMedia && window.matchMedia('(max-width: 980px)');
-  try{
-    isMobile = mobileQuery && mobileQuery.matches;
-  }catch(e){}
-
-  // v20.18.5：星轨渐入 + 轨迹缓慢变形。
+  var isMobile = false;
   var layer = null;
   var svg = null;
   var started = false;
@@ -39,10 +31,7 @@
 
   function releaseLayer(){
     cancelPending();
-    window.clearTimeout(resizeTimer);
     if(layer){
-      window.clearTimeout(layer.__starstreamPhaseFallbackTimer);
-      window.clearTimeout(layer.__softResumeTimer);
       pauseSvgAnimations();
       layer.remove();
     }
@@ -130,39 +119,20 @@
     }, 140);
   }
 
-  function createLayer(){
-    var old = document.querySelector('[data-songline-space-ribbons], [data-songline-starstream]');
-    if(old){
-      layer = old;
-      layer.classList.add('songline-starstream-layer','songline-starstream-morph-layer');
-      layer.setAttribute('data-songline-starstream', '1');
-      layer.setAttribute('data-songline-space-ribbons', '1');
-      svg = old.querySelector('svg');
-      if(!svg){
-        svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('class', 'songline-starstream-svg');
-        svg.setAttribute('focusable', 'false');
-        svg.setAttribute('preserveAspectRatio', 'none');
-        old.appendChild(svg);
-      }
-      svg.setAttribute('class', 'songline-starstream-svg');
-      return old;
-    }
-
-    layer = document.createElement('div');
-    layer.className = 'songline-starstream-layer songline-starstream-morph-layer';
+  function ensureLayer(){
+    if(layer && layer.isConnected && svg && svg.parentNode === layer) return;
+    layer = document.querySelector('[data-songline-space-ribbons], [data-songline-starstream]') || document.createElement('div');
+    layer.classList.add('songline-starstream-layer','songline-starstream-morph-layer');
     layer.setAttribute('data-songline-starstream', '1');
     layer.setAttribute('data-songline-space-ribbons', '1');
     layer.setAttribute('aria-hidden', 'true');
 
-    svg = document.createElementNS(SVG_NS, 'svg');
+    svg = layer.querySelector('svg') || document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'songline-starstream-svg');
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('preserveAspectRatio', 'none');
-
-    layer.appendChild(svg);
-    document.body.insertBefore(layer, document.body.firstChild);
-    return layer;
+    if(!svg.parentNode) layer.appendChild(svg);
+    if(!layer.isConnected) document.body.insertBefore(layer, document.body.firstChild);
   }
 
   function cubicPath(w, h, pts){
@@ -172,43 +142,13 @@
                (w * pts[6]).toFixed(1) + ' ' + (h * pts[7]).toFixed(1);
   }
 
-  function morphValues(w, h, states){
-    return states.map(function(pts){ return cubicPath(w, h, pts); }).join(';');
-  }
-
-  function pathDefs(box){
-    var w = box.w;
-    var h = box.h;
-
+  function pathDefs(){
+    // 移动端只绘制初始曲线，无需生成 SVG 变形关键帧。
     if(isMobile){
       return [
-        {
-          states:[
-            [-.20,.24, .16,.05, .72,.42, 1.18,.22],
-            [-.18,.28, .22,.02, .66,.48, 1.20,.26],
-            [-.22,.21, .10,.11, .78,.34, 1.16,.18],
-            [-.20,.24, .16,.05, .72,.42, 1.18,.22]
-          ],
-          width:2.1, base:.070, flow:.48, dash:120, gap:740, duration:14500, morph:36000, delay:-2400
-        },
-        {
-          states:[
-            [-.16,.62, .24,.82, .64,.42, 1.16,.68],
-            [-.18,.66, .30,.76, .56,.36, 1.18,.61],
-            [-.12,.58, .18,.88, .72,.50, 1.12,.72],
-            [-.16,.62, .24,.82, .64,.42, 1.16,.68]
-          ],
-          width:1.7, base:.060, flow:.40, dash:104, gap:680, duration:16500, morph:40500, delay:-9400
-        },
-        {
-          states:[
-            [.78,-.16, .34,.20, .95,.58, .40,1.18],
-            [.84,-.12, .26,.24, .88,.50, .48,1.16],
-            [.70,-.18, .42,.16, 1.02,.66, .34,1.20],
-            [.78,-.16, .34,.20, .95,.58, .40,1.18]
-          ],
-          width:5.2, base:.038, flow:.17, dash:150, gap:860, duration:19800, morph:48500, delay:-16000
-        }
+        {states:[[-.20,.24, .16,.05, .72,.42, 1.18,.22]], width:2.1, base:.070, flow:.48, dash:120, gap:740},
+        {states:[[-.16,.62, .24,.82, .64,.42, 1.16,.68]], width:1.7, base:.060, flow:.40, dash:104, gap:680},
+        {states:[[.78,-.16, .34,.20, .95,.58, .40,1.18]], width:5.2, base:.038, flow:.17, dash:150, gap:860}
       ];
     }
 
@@ -220,7 +160,7 @@
           [-.17,.16, .10,.08, .62,.33, 1.12,.14],
           [-.14,.20, .16,.03, .56,.40, 1.14,.18]
         ],
-        width:2.0, base:.070, flow:.44, dash:155, gap:900, duration:isAdmin?19500:16500, morph:isAdmin?43500:39000, delay:-2000
+        width:2.0, base:.070, flow:.44, dash:155, gap:900, duration:16500, morph:39000, delay:-2000
       },
       {
         states:[
@@ -229,7 +169,7 @@
           [-.08,.53, .16,.88, .70,.42, 1.08,.71],
           [-.10,.58, .24,.82, .62,.34, 1.10,.66]
         ],
-        width:1.6, base:.058, flow:.36, dash:132, gap:830, duration:isAdmin?22500:18000, morph:isAdmin?48500:42000, delay:-9800
+        width:1.6, base:.058, flow:.36, dash:132, gap:830, duration:18000, morph:42000, delay:-9800
       },
       {
         states:[
@@ -238,7 +178,7 @@
           [.26,-.14, -.02,.20, .90,.52, .64,1.10],
           [.20,-.12, .05,.26, .82,.45, .72,1.12]
         ],
-        width:4.4, base:.038, flow:.17, dash:190, gap:1040, duration:isAdmin?27000:23000, morph:isAdmin?56000:50000, delay:-18300
+        width:4.4, base:.038, flow:.17, dash:190, gap:1040, duration:23000, morph:50000, delay:-18300
       },
       {
         states:[
@@ -247,7 +187,7 @@
           [1.08,.42, .90,.12, .34,.84, -.14,.44],
           [1.12,.36, .82,.18, .42,.78, -.12,.48]
         ],
-        width:1.25, base:.048, flow:.32, dash:98, gap:735, duration:isAdmin?21000:17500, morph:isAdmin?45500:40500, delay:-15100
+        width:1.25, base:.048, flow:.32, dash:98, gap:735, duration:17500, morph:40500, delay:-15100
       }
     ];
   }
@@ -268,30 +208,31 @@
   function addPathGroup(def, index, box){
     var group = document.createElementNS(SVG_NS, 'g');
     group.setAttribute('class', 'starstream-line-group starstream-morph-group starstream-line-' + index);
-    group.style.setProperty('--group-drift-duration', (def.morph + 12000 + index * 2600) + 'ms');
-    group.style.setProperty('--group-drift-delay', (-index * 5200) + 'ms');
-
-    var d0 = cubicPath(box.w, box.h, def.states[0]);
-    var values = morphValues(box.w, box.h, def.states);
+    var paths = def.states.map(function(points){ return cubicPath(box.w, box.h, points); });
 
     var base = document.createElementNS(SVG_NS, 'path');
-    base.setAttribute('d', d0);
+    base.setAttribute('d', paths[0]);
     base.setAttribute('class', 'starstream-path starstream-base starstream-morph-base');
     base.style.strokeWidth = String(def.width);
     base.style.stroke = 'rgba(255,255,255,' + def.base + ')';
-    if(!isMobile) appendAnimateD(base, values, def.morph, -index * 3100);
 
     var flow = document.createElementNS(SVG_NS, 'path');
-    flow.setAttribute('d', d0);
+    flow.setAttribute('d', paths[0]);
     flow.setAttribute('class', 'starstream-path starstream-flow starstream-morph-flow');
     flow.style.strokeWidth = String(Math.max(def.width * 1.22, def.width + .62));
     flow.style.stroke = 'rgba(255,255,255,' + def.flow + ')';
     flow.style.strokeDasharray = def.dash + ' ' + def.gap;
     flow.style.strokeDashoffset = '0';
-    flow.style.setProperty('--starstream-distance', '-' + (def.dash + def.gap));
-    flow.style.setProperty('--starstream-duration', def.duration + 'ms');
-    flow.style.animationDelay = def.delay + 'ms';
-    if(!isMobile) appendAnimateD(flow, values, def.morph, -index * 3100);
+    if(!isMobile){
+      group.style.setProperty('--group-drift-duration', (def.morph + 12000 + index * 2600) + 'ms');
+      group.style.setProperty('--group-drift-delay', (-index * 5200) + 'ms');
+      flow.style.setProperty('--starstream-distance', '-' + (def.dash + def.gap));
+      flow.style.setProperty('--starstream-duration', def.duration + 'ms');
+      flow.style.animationDelay = def.delay + 'ms';
+      var values = paths.join(';');
+      appendAnimateD(base, values, def.morph, -index * 3100);
+      appendAnimateD(flow, values, def.morph, -index * 3100);
+    }
 
     group.appendChild(base);
     group.appendChild(flow);
@@ -349,8 +290,7 @@
     if(!sceneEnabled()){ releaseLayer(); return; }
     var compact = !!(mobileQuery && mobileQuery.matches);
     if(compact !== isMobile){ isMobile = compact; force = true; }
-    createLayer();
-    if(!svg) return;
+    ensureLayer();
     layer.classList.toggle('is-static-starstream', isMobile);
 
     var box = viewport();
@@ -366,7 +306,7 @@
     svg.setAttribute('viewBox', '0 0 ' + box.w + ' ' + box.h);
     while(svg.firstChild) svg.removeChild(svg.firstChild);
 
-    pathDefs(box).forEach(function(def, index){
+    pathDefs().forEach(function(def, index){
       addPathGroup(def, index, box);
     });
 

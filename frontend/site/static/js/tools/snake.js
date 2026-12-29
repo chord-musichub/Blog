@@ -83,7 +83,6 @@
     let score = 0;
     let best = Number(storage.getItem(bestKey) || 0);
     let level = 1;
-    let topScores = [];
     let running = false;
     let paused = true;
     let helpPaused = false;

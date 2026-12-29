@@ -120,7 +120,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><re
         if(route==='/friends/'){
           assert.ok(slowAvatarRequested && !slowAvatarReleased,'slow secondary media must not keep navigation locked');
           assert.ok(navigationMs<4000,'slow-avatar page should become interactive before four seconds');
-          assert.ok(state.report.pending>0 && state.report.timedOut,'pending media must be reported, not called fully ready');
+          assert.ok(state.report.pending>0 && state.report.secondaryPending>0 && !state.report.timedOut,'report slow avatars independently of the scene deadline');
           assert.equal(await site.locator('img[src^="/uploads/admin/friends/kfc.jpg"]').getAttribute('data-image-state'),'pending');
           await site.waitForFunction(()=>document.querySelector('img[src^="/uploads/admin/friends/kfc.jpg"]').dataset.imageState==='ready');
         }

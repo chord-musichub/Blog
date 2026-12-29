@@ -1,6 +1,6 @@
 const path = require('node:path');
 const repo = path.resolve(__dirname, '../..');
-const shared = new Set(['i18n.js', 'i18n-catalog.js', 'markdown-renderer.js', 'resource-readiness.js', 'document-transition.js', 'music-navigation.js', 'i18n.css']);
+const shared = new Set(['i18n.js', 'i18n-catalog.json', 'markdown-renderer.js', 'resource-readiness.js', 'document-transition.js', 'music-navigation.js', 'i18n.css']);
 function adminStaticRoot(pathname, source = repo) {
   const name = pathname.slice('/static/'.length);
   const music = {'music-player.css':'css','music-player.js':'js/pages/home','audio-metadata.js':'js/tools'};
@@ -15,7 +15,7 @@ function readGitSource(file, ref = 'HEAD') {
     'frontend/shared/js/resource-readiness.js':'web/static/resource-readiness.js',
     'frontend/shared/js/document-transition.js':'web/static/document-transition.js',
     'frontend/shared/js/i18n.js':'static/js/i18n.js',
-    'frontend/shared/js/i18n-catalog.js':'static/js/i18n-catalog.js',
+    'frontend/shared/js/i18n-catalog.json':'static/js/i18n-catalog.json',
     'frontend/shared/js/markdown-renderer.js':'static/js/markdown-renderer.js',
     'frontend/shared/css/i18n.css':'static/css/i18n.css'
   };

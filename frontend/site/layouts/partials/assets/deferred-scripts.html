@@ -1,0 +1,10 @@
+{{ $assetVersion := partial "asset-version.html" . }}
+{{ $controls := dict "target" "js/site-controls.js" "files" (slice
+  "privacy.js" "icon-system.js" "theme-toggle.js" "card-interactions.js"
+  "scroll-reveal.js" "desktop-fixed-nav.js") }}
+<script defer src="{{ partialCached "assets/bundle.html" $controls $controls.target }}"></script>
+<script defer src="/runtime-config.js"></script>
+{{ partial "page-specific-scripts.html" . }}
+<script defer src="/js/page-modules.js?v={{ $assetVersion }}"></script>
+{{/* 直开时先注册页面模块，再让揭幕检查接管同一次初始化。 */}}
+<script defer src="/js/page-transition.js?v={{ $assetVersion }}"></script>

@@ -1,11 +1,26 @@
 (function(){
   'use strict';
   if(window.SonglineI18n) return;
-  var KEY = 'songline-language', catalog = window.SonglineI18nCatalog || {};
-  var language = 'zh', textSources = new WeakMap(), attributeSources = new WeakMap();
-  var prefixKeys=Object.keys(catalog).filter(function(key){return /[：:]$/.test(key);});
+  var KEY = 'songline-language', catalogURL = document.currentScript.dataset.catalog;
+  var catalog = null, loading, prefixKeys, revision = 0, language = 'zh', requested = 'zh';
+  var textSources = new WeakMap(), attributeSources = new WeakMap();
   var observer, pending = new Set(), scheduled = false;
-  try{ if(localStorage.getItem(KEY) === 'en') language = 'en'; }catch(error){}
+  function preference(){
+    try{ return localStorage.getItem(KEY)==='en' ? 'en' : 'zh'; }catch(error){ return language; }
+  }
+  function loadCatalog(){
+    if(!loading){
+      loading = fetch(catalogURL).then(function(response){
+        if(!response.ok) throw Error('Translation catalog HTTP '+response.status);
+        return response.json();
+      }).then(function(data){
+        if(!data || typeof data['首页']!=='string') throw Error('Invalid translation catalog');
+        catalog=data;
+        prefixKeys=Object.keys(data).filter(function(key){return /[：:]$/.test(key);});
+      }).finally(function(){ loading=null; });
+    }
+    return loading;
+  }
   // These patterns contain interface copy around a captured value. Captures
   // (including filenames) stay verbatim; never replace substrings in content.
   var patterns = [
@@ -121,10 +136,13 @@
     });
   }
   function observe(){
+    if(language!=='en') return;
     observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','placeholder','alt','data-i18n-text','data-i18n-attrs','data-i18n-ui']});
   }
   function flush(){
-    scheduled=false; observer.disconnect();
+    scheduled=false;
+    if(language!=='en') return;
+    observer.disconnect();
     var roots=pending;pending=new Set();
     roots.forEach(function(root){
       if(!root.isConnected) return;
@@ -133,7 +151,14 @@
     });
     observe();
   }
-  function refresh(root){
+  function refresh(root, restore){
+    if(language==='zh' && !restore){
+      // Templates already contain Chinese copy. Only the switch needs its title and lang.
+      var scope=root || document;
+      if(scope.hasAttribute && scope.hasAttribute('data-language-toggle')) apply(scope);
+      else scope.querySelectorAll('[data-language-toggle]').forEach(apply);
+      return;
+    }
     if(observer) observer.disconnect();
     var title=document.querySelector('title');
     if(title && !document.documentElement.hasAttribute('data-admin-theme') && /^(?:\/posts\/?|\/friends\/?|\/friends\/memories\/?|\/tools(?:\/[^/]+)?\/?|\/tags\/site-notice\/?)$/.test(location.pathname)){
@@ -154,12 +179,27 @@
     node.setAttribute('data-i18n-text','');
     if(node.textContent!==rendered) node.textContent=rendered;
   }
-  function setLanguage(next, persist){
-    language = next==='en'?'en':'zh';
+  async function setLanguage(next, persist){
+    var change=++revision;
+    requested = next==='en'?'en':'zh';
+    if(requested==='en' && !catalog){
+      try{ await loadCatalog(); }
+      catch(error){
+        if(change!==revision) return;
+        console.warn(error);
+        requested='zh';
+        persist=false;
+      }
+      // A later click or storage event wins, even if it shares the same request.
+      if(change!==revision) return;
+    }
+    var restore = language==='en' && requested==='zh';
+    language=requested;
+    if(restore) pending.clear();
     if(persist!==false){try{localStorage.setItem(KEY,language);}catch(error){}}
     document.documentElement.lang = language==='en'?'en':'zh-CN';
     document.documentElement.dataset.language=language;
-    refresh();
+    refresh(null,restore);
     window.dispatchEvent(new CustomEvent('songline:language-change',{detail:{language:language}}));
   }
   function sourceText(node){
@@ -176,7 +216,7 @@
     textSources.delete(node);node.removeAttribute('data-i18n-text');
     node.removeAttribute('data-i18n-ui');node.textContent=String(value == null ? '' : value);
   }
-  window.SonglineI18n={t:t,sourceText:sourceText,setContent:setContent,english:function(value){return Object.prototype.hasOwnProperty.call(catalog,value)?catalog[value]:value;},setText:setText,refresh:refresh,setLanguage:setLanguage,getLanguage:function(){return language;}};
+  window.SonglineI18n={t:t,sourceText:sourceText,setContent:setContent,setText:setText,refresh:refresh,setLanguage:setLanguage,getLanguage:function(){return language;}};
   function initialize(){
     observer=new MutationObserver(function(records){
       var addedCounts=new Map();
@@ -197,14 +237,18 @@
       });
       if(pending.size && !scheduled){scheduled=true;queueMicrotask(flush);}
     });
-    setLanguage(language,false);
+    setLanguage(preference(),false);
     document.addEventListener('click',function(event){
       var button=event.target.closest && event.target.closest('[data-language-toggle]');
       if(!button) return;
-      event.preventDefault();setLanguage(language==='en'?'zh':'en');
+      event.preventDefault();setLanguage(requested==='en'?'zh':'en');
     });
     window.addEventListener('storage',function(event){if(event.key===KEY) setLanguage(event.newValue,false);});
-    window.addEventListener('pageshow',function(){var next='zh';try{if(localStorage.getItem(KEY)==='en')next='en';}catch(error){next=language;}setLanguage(next,false);});
+    window.addEventListener('pageshow',function(event){
+      if(!event.persisted) return;
+      var next=preference();
+      if(next!==requested) setLanguage(next,false);
+    });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
   else initialize();

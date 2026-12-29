@@ -11,8 +11,7 @@
   var frame = 0;
   var layers = [];
   var backgroundLayer = null;
-  // 环境层几乎静止，信息层则依次更靠近观察者。
-  var depth = { background:1.5, rear:2, middle:4, system:7, front:7 };
+  var depth = { background:1.5, system:7 };
 
   function clearLayers(){
     document.removeEventListener('pointermove', onPointerMove);

@@ -8,6 +8,10 @@ const builds = {before:process.env.BLOG_UI_BASELINE, after:process.env.BLOG_UI_B
 assert(builds.before && builds.after, 'Provide both isolated Hugo builds');
 const routes = ['/', '/posts/', '/posts/linux-note/', '/tags/site-notice/', '/friends/', '/friends/songline/', '/friends/memories/', '/tools/', '/tools/markdown-previewer/', '/tools/reaction-test/', '/tools/audio-visualizer/'];
 const selectors = ['.page-hero','.page-hero h1','.section-head','.toolbar-panel','.meta-row','.post-card','.btn','.pill','.songline-search-field','.searchbox','.tools-searchbox','.songline-search-clear','.search-count','.tool-card','.tool-app-card','.friends-constellation','.friends-constellation__sky','.friend-detail-hero','.memory-room','.markdown-body','.md-table-wrap','table.md-table','table.md-table th','table.md-table td','.md-code-block','.md-code-block pre','.md-code-toolbar','.md-code-copy','.md-code-block code','.tok-keyword','.tok-comment','.tok-comment .tok-string','.markdown-body h2','.md-anchor-link','.article-toc li'];
+selectors.push('.modern-site-header .logo','.songline-home-layout','.songline-home-system','.songline-terminal-frame',
+  '.songline-terminal-feature','.songline-home-shortcuts','.songline-home-shortcuts > a','.songline-home-shortcuts > button',
+  '.songline-home-music','.songline-desktop-pet__image','.content-archive','.archive-record__index','.archive-record__title',
+  '.article-reader','.article-toc','.friends-constellation__node','.friends-constellation__core');
 const properties = 'display position width height min-width max-width min-height max-height margin-top margin-bottom margin-left margin-right padding-top padding-right padding-bottom padding-left border-top-width border-top-style border-top-color border-radius background-color background-image box-shadow backdrop-filter color font-family font-size font-weight font-style line-height letter-spacing overflow-x overflow-y opacity transform scroll-margin-top white-space word-break overflow-wrap table-layout border-collapse flex-wrap flex-grow flex-basis grid-template-columns outline-width outline-style outline-color'.split(' ');
 async function snapshot(page) {
   return page.evaluate(({selectors, properties}) => {
@@ -15,7 +19,17 @@ async function snapshot(page) {
     for (const selector of selectors) {
       result[selector] = [...document.querySelectorAll(selector)].slice(0,3).map(node => {
         const style = getComputedStyle(node);
-        return Object.fromEntries(properties.map(name => [name,style.getPropertyValue(name)]));
+        const values = Object.fromEntries(properties.map(name => [name,style.getPropertyValue(name)]));
+        // On narrow screens the dashboard becomes a block. Compare its rendered
+        // bounds there, keeping column checks on the actual shortcut grid.
+        if (selector === '.songline-home-layout' && style.display === 'block') {
+          delete values['grid-template-columns'];
+        }
+        if (selector.startsWith('.songline-home') || selector.startsWith('.songline-terminal')) {
+          const {x,y,width,height} = node.getBoundingClientRect();
+          values.bounds = JSON.stringify([x,y,width,height]);
+        }
+        return values;
       });
     }
     return result;
@@ -26,7 +40,7 @@ function compare(expected, actual, label) {
   for (const selector of selectors) {
     if (expected[selector].length !== actual[selector].length) differences.push([selector,'count',expected[selector].length,actual[selector].length]);
     for (let i=0;i<Math.min(expected[selector].length,actual[selector].length);i++) {
-      for (const name of properties) if (expected[selector][i][name] !== actual[selector][i][name]) differences.push([selector,i,name,expected[selector][i][name],actual[selector][i][name]]);
+      for (const name of Object.keys(expected[selector][i])) if (expected[selector][i][name] !== actual[selector][i][name]) differences.push([selector,i,name,expected[selector][i][name],actual[selector][i][name]]);
     }
   }
   assert.equal(differences.length,0,label+' '+JSON.stringify(differences.slice(0,10)));

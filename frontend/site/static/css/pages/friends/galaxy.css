@@ -21,28 +21,6 @@ body:has(.friends-constellation){overflow-x:hidden;}
     radial-gradient(ellipse 42% 38% at 12% 76%, rgba(49,115,177,.09), transparent 74%);
   pointer-events:none;
 }
-.friends-constellation__heading{
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:28px;
-  padding:22px 3.5% 14px;
-}
-.friends-constellation__eyebrow,
-.friends-constellation__annotation-kicker{
-  margin:0 0 7px;
-  color:color-mix(in srgb, var(--text) 52%, transparent);
-  font-size:10px;
-  font-weight:700;
-  letter-spacing:.2em;
-}
-.friends-constellation__heading h1{
-  margin:0;
-  font-size:clamp(32px, 4vw, 52px);
-  font-weight:650;
-  letter-spacing:.035em;
-  line-height:1;
-}
 .friends-constellation__sky{
   position:relative;
   min-height:clamp(620px, 69vh, 790px);
@@ -202,23 +180,6 @@ body:has(.friends-constellation){overflow-x:hidden;}
 .friends-constellation__core-name{display:block;margin-top:11px;color:rgba(244,248,255,.93);font-size:13px;letter-spacing:.1em;text-shadow:0 1px 18px rgba(0,0,0,.7);}
 :where(.friends-constellation__sky:not(.is-moving)) .friends-constellation__core:hover img,.friends-constellation__core:focus-visible img{border-color:#fff;box-shadow:0 0 0 8px rgba(169,207,245,.09),0 0 38px rgba(156,199,241,.18);}
 .friends-constellation__core:focus-visible{outline:0;}
-.friends-constellation__annotation{
-  position:absolute;
-  z-index:4;
-  right:5.5%;
-  bottom:8.5%;
-  width:min(304px, 31%);
-  padding:0 0 0 16px;
-  color:rgba(233,241,250,.86);
-  background:linear-gradient(90deg, rgba(10,22,38,.32), transparent 86%);
-  transition:opacity .26s ease, transform .26s cubic-bezier(.2,.7,.2,1);
-}
-.friends-constellation__annotation-rule{display:block;width:100%;height:1px;margin-bottom:12px;background:linear-gradient(90deg, rgba(206,225,245,.68), rgba(206,225,245,0));}
-.friends-constellation__annotation h2{margin:0 0 7px;font-size:clamp(21px,2.2vw,30px);font-weight:550;letter-spacing:.04em;}
-.friends-constellation__annotation > p:not(.friends-constellation__annotation-kicker){min-height:2.9em;margin:0;color:rgba(208,222,237,.66);font-size:13px;line-height:1.55;}
-.friends-constellation__annotation-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:12px;color:rgba(215,228,241,.55);font-size:10px;letter-spacing:.07em;}
-.friends-constellation__annotation a{display:inline-block;margin-top:15px;color:rgba(239,246,255,.94);font-size:11px;font-weight:700;letter-spacing:.13em;text-decoration:none;}
-.friends-constellation__annotation a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px;}
 .friends-constellation__meteor{position:absolute;z-index:2;width:140px;height:1px;opacity:0;pointer-events:none;background:linear-gradient(90deg, transparent, rgba(235,246,255,.8), transparent);filter:drop-shadow(0 0 3px rgba(194,224,255,.42));transform:rotate(-27deg);animation:friendsMeteor 15s linear infinite;}
 .friends-constellation__meteor--one{top:17%;left:-18%;animation-delay:4s;}
 .friends-constellation__meteor--two{top:61%;left:-22%;width:104px;animation-delay:11s;animation-duration:19s;}
@@ -230,14 +191,10 @@ body:has(.friends-constellation){overflow-x:hidden;}
 @keyframes friendsMeteor{0%,78%,100%{opacity:0;transform:translate3d(0,0,0) rotate(-27deg)}80%{opacity:0}82%,87%{opacity:.86}90%{opacity:0;transform:translate3d(145vw,61vh,0) rotate(-27deg)}}
 @media (max-width: 900px){
   .friends-constellation{width:calc(100vw - 24px)}
-  .friends-constellation__heading{padding-inline:2%}
   .friends-constellation__sky{min-height:690px}
-  .friends-constellation__annotation{right:4%;bottom:5%;width:min(330px,45%)}
 }
 @media (max-width: 760px){
   .friends-constellation{width:100%;margin:0 auto 28px}
-  .friends-constellation__heading{align-items:flex-start;flex-direction:column;gap:16px;padding:22px 22px 10px}
-  .friends-constellation__heading h1{font-size:34px}
   .friends-constellation__sky{min-height:760px;background-size:136px 112px, 182px 156px, 226px 198px, 118px 142px, auto;}
   .friends-constellation__core{left:50%;top:43%;width:112px;height:135px}
   .friends-constellation__core img{width:84px;height:84px}
@@ -245,15 +202,12 @@ body:has(.friends-constellation){overflow-x:hidden;}
   .friends-constellation__node img{width:54px;height:54px}
   .friends-constellation__node-halo{top:27px;width:64px;height:64px}
   .friends-constellation__node-name{margin-top:7px;font-size:11px}
-  .friends-constellation__annotation{right:18px;bottom:26px;width:calc(100% - 36px);padding-left:13px;background:linear-gradient(90deg,rgba(10,22,38,.48),transparent 96%)}
-  .friends-constellation__annotation h2{font-size:23px}.friends-constellation__annotation > p:not(.friends-constellation__annotation-kicker){font-size:12px}
   .friends-constellation__nodes{animation-duration:38s}.friends-constellation__meteor--two{display:none}
-  .friends-constellation__results{padding:3px 22px 0}
 }
 @media (prefers-reduced-motion: reduce){
   .friends-constellation__sky::before,.friends-constellation__nodes,.friends-constellation__core img,.friends-constellation__meteor{animation:none!important}
   .friends-constellation__meteor{display:none}
-  .friends-constellation__node,.friends-constellation__node img,.friends-constellation__node-halo,.friends-constellation__annotation,.friends-constellation__line{transition-duration:.01ms!important}
+  .friends-constellation__node,.friends-constellation__node img,.friends-constellation__node-halo,.friends-constellation__line{transition-duration:.01ms!important}
 }
 
 /* v21.1：Friends 本身就是画布，不再保留容器边距、标题或资料面板。 */

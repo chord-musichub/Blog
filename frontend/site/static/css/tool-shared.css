@@ -10,7 +10,6 @@ html.boot-frame-settling body{
   transform:none!important;
 }
 html.boot-frame-settling .hero-banner,
-html.boot-frame-settling [data-waapi-orbit],
 html.boot-frame-settling .modern-site-header,
 html.boot-frame-settling .container{
   backface-visibility:hidden;

@@ -218,6 +218,23 @@
     });
   }
 
+  // Use the curtain time for one selected cover, never a closed drawer,
+  // an offscreen slide or an external URL supplied by an author.
+  function preloadEntryImage(doc, url, hints){
+    var image = doc.querySelectorAll('.article-heading__cover img[fetchpriority="high"][src], [data-home-recommendation-card].is-active img[fetchpriority="high"][src]')[0];
+    if(!image) return;
+    var target;
+    try{ target = new URL(image.getAttribute('src'), url.href); }catch(error){ return; }
+    if(target.origin !== location.origin || !target.pathname.startsWith('/uploads/')) return;
+    var hint = document.createElement('link');
+    hint.rel = 'preload';
+    hint.as = 'image';
+    hint.href = target.href;
+    hint.dataset.songlineTransitionPreload = 'true';
+    hints.push(hint);
+    document.head.appendChild(hint);
+  }
+
   // Fetch only the destination's declared scripts. The module loader and
   // article hydration still own execution order after the curtain closes.
   function preloadPageScripts(doc, url, hints){
@@ -460,6 +477,7 @@
       if(window.SonglineResources) window.SonglineResources.preloadScene(doc);
       preloadPageStyles(doc, url, hints);
       preloadPageScripts(doc, url, hints);
+      preloadEntryImage(doc, url, hints);
       return nextMain;
     }
     var request = preparePage();

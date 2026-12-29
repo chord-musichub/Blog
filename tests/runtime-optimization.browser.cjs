@@ -110,13 +110,14 @@ async function geometry(page){return page.evaluate(()=>[...document.querySelecto
      assert.equal(new URL(page.url()).pathname,route);assert.equal(await page.locator('[data-site-map]').count(),1,'One navigation instance at '+width+' '+cycle+' '+route);
      assert.equal(await page.locator('link[href*="boot-sequence.css"], script[src*="boot-sequence.js"]').count(),0,'AJAX navigation skips first-visit animation assets');
      assert.equal(await page.locator('link[href*="navigation-motion.css"]').count(),0,'Retired navigation stylesheet is not restored');
-     if(route==='/')assert(await page.evaluate(()=>{
+     if(route==='/'||route==='/tools/')assert(await page.evaluate(()=>{
       const styles=[...document.head.querySelectorAll('link[rel="stylesheet"]')].map(link=>new URL(link.href).pathname);
       const baseIndex=styles.findIndex(path=>path.startsWith('/css/site-base.'));
       const searchIndex=styles.indexOf('/css/site-search-overrides.css');
       const touchIndex=styles.findIndex(path=>path.startsWith('/css/site-touch.'));
       const controlsIndex=styles.findIndex(path=>path.startsWith('/css/site-controls.'));
-      return baseIndex>=0 && baseIndex<searchIndex && searchIndex<touchIndex && touchIndex<controlsIndex;
+      const searchOK=location.pathname==='/' ? searchIndex===-1 : baseIndex<searchIndex && searchIndex<touchIndex;
+      return searchOK && baseIndex>=0 && baseIndex<touchIndex && touchIndex<controlsIndex;
      }),'Shared styles retain cascade order after reentry');
      if(route==='/posts/'||route==='/tags/site-notice/'){
       const count=requests.filter(r=>r.path==='/api/views').length;await page.waitForTimeout(100);

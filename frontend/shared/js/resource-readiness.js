@@ -25,7 +25,7 @@
     });
   }
   function visible(node, margin){
-    if(node.closest('[hidden], [aria-hidden="true"]')) return false;
+    if(node.closest('[hidden], [aria-hidden="true"], [inert]')) return false;
     var rect = node.getBoundingClientRect();
     margin = margin || 0;
     // Markdown images may have no intrinsic size before their first response.
@@ -39,6 +39,11 @@
   }
   function imageReady(img, options){
     options = options || {};
+    // Set candidates only when a timeline card nears the viewport. Setting
+    // srcset in HTML would let the preload scanner fetch distant months.
+    if(img.hasAttribute('data-image-srcset') && !img.hasAttribute('srcset')){
+      img.srcset = img.getAttribute('data-image-srcset');
+    }
     var source = imageSource(img);
     if(!source) return Promise.resolve();
     var previous = pendingImages.get(img);
@@ -306,7 +311,7 @@
       }, {rootMargin:POLICY.nearbyMargin + 'px'});
     }
     (scope || document).querySelectorAll('img[src], img[data-image-src], .lazy-bg[data-bg]').forEach(function(node){
-      if(node.tagName === 'IMG' && node.closest('[aria-hidden="true"], [hidden]')) return;
+      if(node.tagName === 'IMG' && node.closest('[aria-hidden="true"], [hidden], [inert]')) return;
       if(observer){ if(!observed.has(node)){ observer.observe(node); observed.add(node); } }
       else if(node.tagName === 'IMG') imageReady(node);
       else loadBackground(node);
@@ -335,13 +340,22 @@
     // Batch geometry reads before any image/attribute writes.
     // Deferred icons have a painted fallback. The viewport observer loads
     // them independently, even if it has already assigned their src.
-    var images = Array.from(scope.querySelectorAll('img[src]:not([data-image-src])')).filter(function(img){ return visible(img); });
+    var images = Array.from(scope.querySelectorAll('img[src]:not([data-image-src]), img[data-scene-secondary]')).filter(function(img){ return visible(img); });
     var lazyScenes = Array.from(scope.querySelectorAll('.lazy-bg[data-bg]')).filter(function(node){ return visible(node); });
     // Backgrounds defined in CSS and pseudo elements are part of the scene too.
     var nodes = [];
     scope.querySelectorAll('main, section, [style], [class*="background"], [class*="scene"], [class*="stage"]').forEach(function(node){ if(visible(node)) nodes.push(node); });
     nodes.forEach(function(node){ backgroundURLs(node, urls); });
-    images.forEach(function(img){ tasks.push(imageReady(img)); });
+    // Fixed-size thumbnails can finish in place. Keep their decode/error
+    // handling and progress reporting without gating the entire scene.
+    var secondary = 0, secondaryPending = 0;
+    images.forEach(function(img){
+      var task = imageReady(img);
+      if(!img.hasAttribute('data-scene-secondary')){ tasks.push(task); return; }
+      secondary++;
+      secondaryPending++;
+      task.then(function(){ secondaryPending--; });
+    });
     lazyScenes.forEach(function(node){ tasks.push(loadBackground(node)); });
     urls.forEach(function(url){ if(!criticalURLs.has(url)) tasks.push(warm(url)); });
     if(document.fonts) tasks.push(bounded(document.fonts.ready, 1800));
@@ -352,7 +366,7 @@
     observe(scope);
     var scene = outcomes[0];
     if(scene.cancelled) return {cancelled:true};
-    var report = Object.assign({duration:Math.round(performance.now() - started), resources:tasks.length + scene.sceneResources, pending:tasks.length - completed + scene.scenePending, timedOut:!!(scene.sceneTimedOut || (outcomes[1] && outcomes[1].timedOut))}, scene);
+    var report = Object.assign({duration:Math.round(performance.now() - started), resources:tasks.length + secondary + scene.sceneResources, pending:tasks.length - completed + secondaryPending + scene.scenePending, secondaryPending:secondaryPending, timedOut:!!(scene.sceneTimedOut || (outcomes[1] && outcomes[1].timedOut))}, scene);
     window.SonglineResources.lastReport = report;
     window.dispatchEvent(new CustomEvent('songline:resources-ready', {detail:report}));
     return report;

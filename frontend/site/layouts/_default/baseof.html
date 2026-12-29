@@ -16,9 +16,20 @@
   {{ $siteTitle := default .Site.Title $cfg.site.title }}
   <meta charset="utf-8">
   {{ partial "theme-preference.html" . }}
-  <script>try{document.documentElement.lang=localStorage.getItem("songline-language")==="en"?"en":"zh-CN"}catch(e){}</script>
-  <script defer src="/js/i18n-catalog.js?v={{ $assetVersion }}"></script>
-  <script defer src="/js/i18n.js?v={{ $assetVersion }}"></script>
+  <script defer src="/js/i18n.js?v={{ $assetVersion }}" data-catalog="/js/i18n-catalog.json?v={{ $assetVersion }}"></script>
+  <script>
+    try {
+      if(localStorage.getItem("songline-language")==="en"){
+        document.documentElement.lang="en";
+        const hint=document.createElement("link");
+        hint.rel="preload";
+        hint.as="fetch";
+        hint.crossOrigin="anonymous";
+        hint.href=document.querySelector("script[data-catalog]").dataset.catalog;
+        document.head.appendChild(hint);
+      }
+    } catch(e) {}
+  </script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   {{ partial "assets/viewport-base.html" . }}
   {{ if $isAudioStudio }}
@@ -28,7 +39,7 @@
     body[data-page-scene="audio"] :is(.modern-site-header,.songline-site-map,.site-bg-layer,.site-footer-clean){display:none!important}
   </style>
   {{ end }}
-  <noscript><style>img[data-image-src]{display:none!important}</style></noscript>
+  <noscript><style>img[data-image-src],img[data-archive-cover]{display:none!important}</style></noscript>
   {{ partial "page-metadata.html" . }}
   {{ partial "scene-entry.html" . }}
   <script defer src="/static/resource-readiness.js?v={{ $assetVersion }}"></script>
@@ -83,6 +94,9 @@
   {{ partial "resource-hints.html" . }}
   {{ partial "assets/page-styles.html" . }}
   {{ partial "assets/core-scripts.html" . }}
+  {{/* Discover deferred scripts before long lists. Reader scripts in main must still execute first. */}}
+  {{ $readerScripts := and .IsPage (eq .Section "posts") }}
+  {{ if not $readerScripts }}{{ partial "assets/deferred-scripts.html" . }}{{ end }}
 </head>
 <body data-page-kind="{{ if .IsHome }}home{{ else }}inner{{ end }}" data-page-section="{{ if .IsHome }}home{{ else }}{{ $sceneSection }}{{ end }}" data-page-layout="{{ .Layout }}"{{ if $isMarkdownPreview }} data-page-scene="tools"{{ else if $isAudioStudio }} data-page-scene="audio"{{ end }}{{ with $cfg.background.image }} class="has-site-bg"{{ end }}>
   <script>if(document.documentElement.getAttribute('data-theme') === 'dark') document.body.classList.add('dark');</script>
@@ -90,11 +104,7 @@
   {{ partial "header.html" . }}
   <main class="container">{{ block "main" . }}{{ end }}</main>
   {{ partial "footer.html" . }}
-<script defer src="/runtime-config.js"></script>
-{{ partial "page-specific-scripts.html" . }}
-<script defer src="/js/page-modules.js?v={{ $assetVersion }}"></script>
-{{/* 直开时先注册页面模块，再让揭幕检查接管同一次初始化。 */}}
-<script defer src="/js/page-transition.js?v={{ $assetVersion }}"></script>
+  {{ if $readerScripts }}{{ partial "assets/deferred-scripts.html" . }}{{ end }}
 </body>
 </html>
 {{ end }}

@@ -38,7 +38,8 @@ test('retired home carousel and permanently hidden hero have no loading entry',(
  assert(!modulesFor({}).some(m=>m.key==='home-friend-carousel'));
  assert(!fs.existsSync(path.join(root,'frontend/site/static/js/pages/home/friend-carousel.js')));
  assert(!read('frontend/site/static/css/site-search-overrides.css').includes('.home-friend-carousel'));
- assert(!read('frontend/site/layouts/partials/home/main-content.html').includes('<img'));
+ assert(!fs.existsSync(path.join(root,'frontend/site/layouts/partials/home/main-content.html')));
+ assert(!read('frontend/site/layouts/index.html').includes('<img'));
  assert(!read('frontend/site/static/css/pages/home/scene.css').includes('.songline-home-scene-frame'));
 });
 test('galaxy stylesheet is scoped to the actual constellation layout',()=>{

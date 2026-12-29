@@ -17,7 +17,7 @@
   <div class="content-archive__panels">
     <section class="content-archive__panel is-active" id="archiveArticles" role="tabpanel" aria-label="公告记录" data-archive-panel="articles" data-i18n-attrs="aria-label">
       <div class="content-archive__index" data-archive-list>
-        {{ range $index, $post := $notices }}{{ partial "posts/archive-record.html" (dict "post" $post "index" $index) }}{{ end }}
+        {{ range $index, $post := $notices }}{{ partial "posts/archive-record.html" (dict "post" $post "index" $index "notice" true) }}{{ end }}
       </div>
       <p class="content-archive__empty" data-archive-empty="articles"{{ if $notices }} hidden{{ end }}>{{ if $notices }}<span class="i18n-copy" data-i18n-ui>没有匹配的公告记录。</span>{{ else }}<span class="i18n-copy" data-i18n-ui>暂时还没有公告。</span>{{ end }}</p>
     </section>

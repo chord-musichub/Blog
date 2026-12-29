@@ -27,13 +27,6 @@
   html.has-desktop-fixed-nav [id]{
     scroll-margin-top:calc(var(--desktop-fixed-nav-height, 72px) + 22px);
   }
-
-  /* 后台不使用前台的桌面固定导航。 */
-  body.admin-shell,
-  body.admin-page,
-  body.write-admin{
-    padding-top:0!important;
-  }
 }
 
 @media(max-width:820px){

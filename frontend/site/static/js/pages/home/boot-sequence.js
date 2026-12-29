@@ -28,9 +28,13 @@
 
   function createTracker(){
     var state = {ready:false};
-    state.promise = (window.SonglineResources
-      ? window.SonglineResources.enter()
-      : Promise.resolve()).then(function(){ state.ready = true; });
+    // The intro may already be animating while the deferred registry downloads.
+    // Never measure the scene before its modules have been registered.
+    function enter(){ return window.SonglineResources && window.SonglineResources.enter(); }
+    var ready = window.SonglinePageModules || document.readyState === 'complete'
+      ? Promise.resolve()
+      : new Promise(function(resolve){ document.addEventListener('DOMContentLoaded', resolve, {once:true}); });
+    state.promise = ready.then(enter).then(function(){ state.ready = true; });
     state.ratio = function(){ return state.ready ? 1 : .75; };
     return state;
   }
@@ -135,4 +139,14 @@
   }
 
   window.SonglineHomeBoot = { run:run, config:CONFIG };
+  // Start the original petal timeline once the logo and both boot assets
+  // exist. The normal entry script remains the fallback and run is idempotent.
+  function startEarly(){
+    if(root.classList.contains('is-boot-preparing') && !reducedMotion()) run({shouldBoot:true});
+  }
+  if(window.__songlineHomeBootAssets) window.__songlineHomeBootAssets.then(function(ready){
+    if(!ready) return;
+    if(document.readyState === 'loading') document.addEventListener('readystatechange', startEarly, {once:true});
+    else startEarly();
+  });
 })();

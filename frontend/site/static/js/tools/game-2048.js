@@ -122,7 +122,7 @@
 
     var audioEngine=window.SonglineCreate2048Audio&&window.SonglineCreate2048Audio({masterGain:SOUND_MASTER_GAIN,isEnabled:function(){return soundEnabled;}});
     if(!audioEngine) return;
-    var ensureAudio=audioEngine.ensureAudio,playTone=audioEngine.playTone,playNoise=audioEngine.playNoise,playSound=audioEngine.playSound;
+    var ensureAudio=audioEngine.ensureAudio,playTone=audioEngine.playTone,playSound=audioEngine.playSound;
 
     var leaderboard=window.SonglineCreate2048Leaderboard&&window.SonglineCreate2048Leaderboard({topScoresEl:topScoresEl,playerKey:PLAYER_KEY,cacheKey:scoresCacheKey,bestKey:BEST_KEY,getBest:function(){return best;}});
     if(!leaderboard) return;

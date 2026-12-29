@@ -98,17 +98,10 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ replace(document); });
   else replace(document);
 
-  window.addEventListener('pageshow', function(){
-    replace(document);
+  window.addEventListener('pageshow', function(event){
+    if(event.persisted) replace(document);
   });
-
-  var refreshTimers = [];
-  function cancelRefresh(){ refreshTimers.forEach(window.clearTimeout); refreshTimers = []; }
-  window.addEventListener('songline:page-transition-start', cancelRefresh);
-  window.addEventListener('pagehide', cancelRefresh);
   window.addEventListener('songline:page-swap', function(event){
-    cancelRefresh();
-    var root = event.detail && event.detail.root ? event.detail.root : document;
-    refreshTimers = [window.setTimeout(function(){ replace(root); }, 20), window.setTimeout(function(){ replace(document); }, 120)];
+    replace(event.detail && event.detail.root);
   });
 })();

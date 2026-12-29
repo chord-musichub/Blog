@@ -1,4 +1,5 @@
 {{ define "main" }}
+{{ $catalog := readFile "static/js/i18n-catalog.json" | transform.Unmarshal }}
 {{ $localTools := slice }}
 {{ with resources.Get "data/tools/local.json" }}{{ $localTools = . | transform.Unmarshal }}{{ end }}
 {{ $externalTools := slice }}
@@ -19,18 +20,16 @@
           <span class="tools-strata-axis" aria-hidden="true"></span>
           <div class="tools-strata-nodes">
             {{ if lt $index (len $localTools) }}
-              {{ $tool := index $localTools $index }}
-              {{ partial "tool-card.html" (dict "href" $tool.href "icon" $tool.icon "icon_url" $tool.icon_url "title" $tool.title "desc" $tool.desc "tags" $tool.tags "keywords" $tool.keywords "id" $tool.id "side" "left" "index" $index "class" $tool.class) }}
+              {{ partial "tool-card.html" (merge (dict "catalog" $catalog "side" "left" "index" $index) (index $localTools $index)) }}
             {{ end }}
             {{ if lt $index (len $externalTools) }}
-              {{ $tool := index $externalTools $index }}
-              {{ partial "tool-card.html" (dict "href" $tool.href "icon" $tool.icon "icon_url" $tool.icon_url "title" $tool.title "desc" $tool.desc "tags" $tool.tags "keywords" $tool.keywords "id" $tool.id "side" "right" "index" $index "class" $tool.class) }}
+              {{ partial "tool-card.html" (merge (dict "catalog" $catalog "side" "right" "index" $index) (index $externalTools $index)) }}
             {{ end }}
           </div>
         </section>
         {{ end }}
       {{ end }}
-      <div class="tools-empty-state" data-tools-empty data-i18n-ui>这层土里还没有挖到这个工具。</div>
+      <div class="card tools-empty-state" hidden data-tools-empty data-i18n-ui>这层土里还没有挖到这个工具。</div>
     </div>
   </section>
 </section>

@@ -13,7 +13,6 @@ body.dark[data-page-section="posts"]{
 }
 /* 文章场景中的顶部品牌固定使用白色，浅色阅读层不参与这一处主题换色。 */
 body[data-page-section="posts"] .modern-site-header .logo,
-body[data-page-section="posts"] .modern-site-header .logo-text,
 body[data-page-section="posts"] .modern-site-header .header-icons .icon-btn,
 body[data-page-section="posts"] .modern-site-header .header-icons .ui-icon{
   color:#edf3ff!important;
@@ -182,24 +181,20 @@ body.dark[data-page-section="posts"] main.container{
   }
 }
 
-body[data-page-section="posts"] :is(.toolbar-panel,.article-reader,.article-toc,.article-bottom-actions,.nav-card,.article-cover-hero + section.card){
+body[data-page-section="posts"] :is(.toolbar-panel,article.card.article-reader,aside.card.article-toc){
   background:var(--article-surface)!important;
   border-color:var(--article-line)!important;
   box-shadow:0 12px 30px rgba(48,74,65,.09)!important;
   color:var(--article-ink)!important;
 }
-body.dark[data-page-section="posts"] :is(.toolbar-panel,.article-reader,.article-toc,.article-bottom-actions,.nav-card,.article-cover-hero + section.card){
+body.dark[data-page-section="posts"] :is(.toolbar-panel,article.card.article-reader,aside.card.article-toc){
   background:var(--article-surface)!important;
   border-color:var(--article-line)!important;
   box-shadow:0 16px 38px rgba(0,0,0,.20)!important;
   color:var(--article-ink)!important;
 }
-body[data-page-section="posts"] .article-cover-hero + section.card h1,
 body[data-page-section="posts"] .section-head h2{
   color:var(--article-ink)!important;
-}
-body[data-page-section="posts"] .article-cover-hero + section.card > p{
-  color:var(--article-muted)!important;
 }
 
 /* 阅读正文：移除旧的棕褐羊皮纸色，文字、引用、表格和代码共享同一套冷静层级。 */

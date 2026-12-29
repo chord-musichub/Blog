@@ -16,6 +16,28 @@ function vram(pid){
 }
 const median=values=>{const s=[...values].sort((a,b)=>a-b);return s[Math.floor(s.length/2)];};
 async function sampleMemory(cdp){const p=(await cdp.send('SystemInfo.getProcessInfo')).processInfo.find(p=>p.type==='GPU');assert(p);return {pid:p.id,MiB:vram(p.id)};}
+async function exerciseDrag(page){
+ const target=page.locator('[data-galaxy-world], [data-memory-track]');
+ const transform=()=>target.evaluate(el=>el.style.transform);
+ const {width,height}=page.viewportSize();
+ const positions=new Set([await transform()]);
+ // The timeline starts at its newest (rightmost) date. Drag right first.
+ await page.mouse.move(width*.35,height*.57);
+ await page.mouse.down();
+ const start=Date.now();
+ try{
+  while(Date.now()-start<3600){
+   const phase=(Date.now()-start)*Math.PI/900;
+   await page.mouse.move(width*(.51-.16*Math.cos(phase)),height*(.57+.08*Math.sin(phase)));
+   if(positions.size<10)positions.add(await transform());
+  }
+ }finally{await page.mouse.up();}
+ assert(positions.size>=10,'Drag must move the actual galaxy or timeline');
+ if(await page.locator('[data-galaxy-world]').count()){
+  await page.mouse.wheel(0,-240);
+  await page.waitForFunction(()=>new DOMMatrix(document.querySelector('[data-galaxy-world]').style.transform).a>1.01,null,{timeout:1000});
+ }
+}
 async function measure(route,run,variant){
  const activeBuild=path.resolve(variant.build||build);
  assert(fs.existsSync(path.join(activeBuild,'index.html')),'Missing variant build');
@@ -29,10 +51,16 @@ async function measure(route,run,variant){
    const u=new URL(route.request().url());
    if(u.origin!==base)return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#607d8b"/></svg>'});
    if(/^\/(?:write\/|static\/)?api\//.test(u.pathname))return route.fulfill({json:{items:[],messages:[],views:83,scores:[]}});
-   const root=u.pathname.startsWith('/static/')?adminStaticRoot(u.pathname):activeBuild;
+   const source=path.dirname(activeBuild);
+   const root=u.pathname.startsWith('/static/')?adminStaticRoot(u.pathname,fs.existsSync(path.join(source,'frontend/shared'))?source:repo):activeBuild;
    const file=path.resolve(root,decodeURIComponent(u.pathname.replace(/^\/static\//,'/').slice(1))+(u.pathname.endsWith('/')?'index.html':''));
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.fulfill({status:404,body:''});
-   return route.fulfill({body:fs.readFileSync(file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream'});
+   // Use the server's generated previews when available. A static read of
+   // pathname alone would decode the originals even for ?preview=160.
+   const size=u.searchParams.get('preview');
+   const sample=process.env.GPU_PREVIEW_DIR && u.pathname.startsWith('/uploads/') && /^(160|320|640|1280)$/.test(size)
+    ? path.join(process.env.GPU_PREVIEW_DIR,size,path.relative(root,file)) : null;
+   return route.fulfill({body:fs.readFileSync(sample && fs.existsSync(sample)?sample:file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream'});
   });
   await context.addInitScript(()=>{if(location.protocol==='about:')return;localStorage.setItem('songline-theme','dark');sessionStorage.setItem('songline-home-boot-v21.4','1');localStorage.setItem('songline-privacy-v1',JSON.stringify({version:1,statistics:false,expires:Date.now()+86400000}));});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('about:blank');await page.waitForTimeout(500);const blank=await sampleMemory(bcdp);
@@ -42,7 +70,10 @@ async function measure(route,run,variant){
   if(variant.css)await page.addStyleTag({content:variant.css});
   await page.waitForTimeout(warmup);
   const samples=[];await page.evaluate(interaction=>{window.gpuFrames=[];let last=performance.now(),start=last;window.gpuMeasuring=true;function frame(now){if(!gpuMeasuring)return;gpuFrames.push(now-last);last=now;if(interaction==='home')document.dispatchEvent(new PointerEvent('pointermove',{clientX:innerWidth*(.5+.4*Math.sin((now-start)/700)),clientY:innerHeight*(.5+.35*Math.cos((now-start)/1100)),pointerType:'mouse',bubbles:true}));requestAnimationFrame(frame);}requestAnimationFrame(frame);},process.env.GPU_INTERACTION);
-  for(let i=0;i<5;i++){await page.waitForTimeout(1000);samples.push((await sampleMemory(bcdp)).MiB);}
+  await Promise.all([
+   (async()=>{for(let i=0;i<5;i++){await page.waitForTimeout(1000);samples.push((await sampleMemory(bcdp)).MiB);}})(),
+   report.interaction==='drag' ? exerciseDrag(page) : null
+  ]);
   const frames=await page.evaluate(()=>{gpuMeasuring=false;return gpuFrames.slice(1);});frames.sort((a,b)=>a-b);
   const details=[];
   for(const layer of layers.filter(l=>l.drawsContent)){

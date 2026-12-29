@@ -1,0 +1,5 @@
+{{- $source := .url | default "/uploads/admin/friends/user-null.png" -}}
+{{- $preview := partial "media-preview-url.html" (dict "url" $source "size" 320) -}}
+<img data-scene-secondary {{ if .center }}data-center-avatar draggable="false"{{ else }}loading="lazy"{{ end }}
+  {{ if ne $source $preview }}srcset="{{ $source }}?preview=160 1x, {{ $preview }} 2x, {{ $source }}?preview=640 3x"{{ end }}
+  src="{{ $preview }}" alt="{{ .name }}" decoding="async">

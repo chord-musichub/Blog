@@ -1,5 +1,4 @@
-// Interface copy only. User content is never a translation key.
-window.SonglineI18nCatalog = {
+{
   "分数": "Score",
   "最高": "Best",
   "合并数字，冲到 2048。": "Merge tiles and reach 2048.",
@@ -304,7 +303,6 @@ window.SonglineI18nCatalog = {
   "用于昵称与头像显示": "Used for nickname and avatar",
   "不填写则使用 QQ 或匿名": "Leave blank to use QQ or remain anonymous",
   "写下一句话…": "Write something…",
-  "首页场景": "Home scene",
   "站点通知": "Site notifications",
   "全部公告": "All notices",
   "查看全部站点公告": "View all site notices",
@@ -1239,4 +1237,4 @@ window.SonglineI18nCatalog = {
   "重新开始": "Restart",
   "随机换文": "Random text",
   "待机": "idle"
-};
+}

@@ -117,12 +117,6 @@ body.dark .modern-navbar{
   gap:10px;
   font-size:22px !important;
 }
-.logo-text{
-  max-width:180px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
 .header-icons{
   gap:8px !important;
 }
@@ -173,22 +167,6 @@ body.dark .modern-navbar{
 }
 .section-head h2{
   letter-spacing:.02em;
-}
-.tools-command-center{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(260px,420px);
-  gap:16px 22px;
-  align-items:center;
-  padding:24px;
-  margin:0 0 22px;
-}
-.tools-command-center h2{
-  margin:4px 0 4px;
-  font-size:28px;
-}
-.tools-command-center p{
-  margin:0;
-  color:var(--muted);
 }
 .tools-searchbox{
   width:100%;
@@ -257,9 +235,6 @@ body.dark .modern-navbar{
     border-radius:28px;
     flex-wrap:wrap;
   }
-  .tools-command-center{
-    grid-template-columns:1fr;
-  }
 }
 @media(max-width:720px){
   .modern-site-header{
@@ -268,9 +243,6 @@ body.dark .modern-navbar{
   .modern-navbar{
     max-width:calc(100vw - 24px) !important;
     padding:10px !important;
-  }
-  .logo-text{
-    max-width:128px;
   }
   .hero-banner{
     min-height:330px !important;
@@ -306,9 +278,6 @@ body.dark .modern-site-header{
 .logo{
   flex:0 0 auto;
 }
-.logo-text{
-  max-width:210px;
-}
 .header-icons{
   flex:0 0 auto;
 }
@@ -322,9 +291,6 @@ body.dark .modern-site-header{
 @media(max-width:520px){
   .modern-navbar{
     width:calc(100vw - 18px) !important;
-  }
-  .logo-text{
-    max-width:118px;
   }
 }
 
@@ -357,8 +323,7 @@ body.dark .hero-banner{
 
 
 /* v16.9：交互与极简视觉修正 */
-.logo,
-.logo-text{
+.logo{
   line-height:1.28 !important;
   overflow:visible !important;
   padding-bottom:2px;
@@ -368,21 +333,6 @@ body.dark .hero-banner{
 }
 .modern-navbar{
   overflow:visible !important;
-}
-.tools-command-center{
-  grid-template-columns:minmax(0,1fr) minmax(260px,460px) !important;
-  padding:22px 24px !important;
-}
-.tools-command-center h2{
-  margin:0 0 4px !important;
-}
-.tools-command-center p{
-  font-size:14px;
-}
-@media(max-width:720px){
-  .tools-command-center{
-    grid-template-columns:1fr !important;
-  }
 }
 
 @media(max-width:760px){
@@ -466,43 +416,6 @@ body.dark .post-card:focus-visible{
   box-shadow:0 20px 48px rgba(0,0,0,.30), 0 0 0 1px rgba(125,211,252,.16) inset;
 }
 
-/* v19.6：除首页外，子页 Hero 改为极简文字标题，后续留给新的艺术形式 */
-.page-hero.minimal-page-hero{
-  min-height:auto !important;
-  padding:22px 4px 18px !important;
-  margin-bottom:24px !important;
-  background:transparent !important;
-  background-image:none !important;
-  border:0 !important;
-  box-shadow:none !important;
-  border-radius:0 !important;
-  overflow:visible !important;
-}
-.page-hero.minimal-page-hero::before,
-.page-hero.minimal-page-hero::after{
-  display:none !important;
-  content:none !important;
-}
-.page-hero.minimal-page-hero h1{
-  margin:0 !important;
-  font-size:42px !important;
-  line-height:1.12 !important;
-  letter-spacing:.04em;
-}
-.page-hero.minimal-page-hero p{
-  display:none !important;
-}
-@media(max-width:760px){
-  .page-hero.minimal-page-hero{
-    padding:16px 2px 12px !important;
-    margin-bottom:18px !important;
-  }
-  .page-hero.minimal-page-hero h1{
-    font-size:34px !important;
-  }
-}
-
-
 /* v20.2.1：Markdown 冒号缩进语法。
    : 文本 => 1em，:: 文本 => 2em，最多 6em。 */
 .markdown-body p.md-indent,
@@ -556,7 +469,6 @@ html body .page-hero > .eyebrow{
 .back-icon-link svg,
 .meta-icon-item svg,
 .admin-back-icon svg,
-.btn-ico svg,
 .snake-mobile-pad svg{
   width:1.05em;
   height:1.05em;
@@ -726,37 +638,6 @@ html body .modern-site-header .logo-line-icon{
 /* v20.3.5：收回所有页面标题上方的英文 eyebrow 标识。 */
 html body .eyebrow{
   display:none !important;
-}
-
-
-/* v20.3.5：页面标题描述收敛 + 搜索图标接口统一 + 阅读目录层级修正。 */
-html body .page-title-plain > .meta,
-html body .tools-command-center > div > p,
-html body .page-hero.minimal-page-hero > p{
-  display:none !important;
-}
-html body .site-search-icon{
-  width:38px !important;
-  min-width:38px !important;
-  height:38px !important;
-  display:grid !important;
-  place-items:center !important;
-  color:var(--muted) !important;
-  background:transparent !important;
-  border:0 !important;
-  box-shadow:none !important;
-  font-size:0 !important;
-  line-height:1 !important;
-}
-html body .site-search-icon .ui-icon{
-  --ui-icon-size:19px !important;
-  width:19px !important;
-  height:19px !important;
-}
-html body .site-search-icon svg{
-  width:19px !important;
-  height:19px !important;
-  stroke-width:1.75 !important;
 }
 html body .article-toc nav li{
   margin-top:5px !important;

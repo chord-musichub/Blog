@@ -31,7 +31,7 @@ async function snapshot(page,build){
   assets:[...performance.getEntriesByType('resource')].map(e=>new URL(e.name).pathname).filter(p=>/^\/(css|js)\//.test(p)),
   starstreamNodes:document.querySelectorAll('.songline-starstream-layer, .songline-starstream-layer *').length,
   hiddenHero:document.querySelectorAll('.songline-home-scene-frame img').length,
-  geometry:[...document.querySelectorAll('main.container, .songline-home-scene, .friend-detail-hero, .friend-profile-row, .memory-card, [data-memory-timeline], .friends-constellation, .tools-excavation, .article-reader')].map(e=>{
+  geometry:[...document.querySelectorAll('main.container, .songline-home-layout, .songline-terminal-frame, .friend-detail-hero, .friend-profile-row, .memory-card, [data-memory-timeline], .friends-constellation, .tools-excavation, .article-reader')].map(e=>{
    const r=e.getBoundingClientRect();return [e.className,...['x','y','width','height'].map(k=>Math.round(r[k]*10)/10)];
   })
  })).then(data=>({...data,assetBytes:[...new Set(data.assets)].reduce((sum,p)=>sum+fs.statSync(path.join(build,p)).size,0)}));
@@ -71,6 +71,10 @@ async function snapshot(page,build){
      assert(pair.after.assets.includes('/js/space-ribbons.js'));
     }
     assert(!pair.after.assets.includes('/js/pages/tags/flow.js'));
+    assert(!pair.after.assets.includes('/css/runtime-animation.css'),'Resume rules ship with the shell');
+    if(['/', '/friends/', '/friends/memories/'].includes(route)){
+     assert(!pair.after.assets.includes('/css/site-search-overrides.css'),'No search stylesheet on '+route);
+    }
     if(route==='/')assert.equal(pair.after.hiddenHero,0);
     if(route.startsWith('/friends/')&&route!='/friends/'){
      assert(!pair.after.assets.includes('/css/pages/friends/galaxy.css'));
@@ -92,9 +96,9 @@ async function snapshot(page,build){
    assert.equal(await page.locator('#songline-friends-galaxy-style').count(),route==='/friends/'?1:0);
   }
   assert.equal(requests.filter(p=>p==='/js/space-ribbons.js').length,1,'Load planetary trails once across repeat navigation');
-  for(const route of ['/friends/songline/','/tools/random-number/']){
+  for(const route of ['/friends/songline/','/tools/random-number/','/friends/']){
    await page.evaluate(href=>SonglinePageTransition.navigateLink(href),base+route);await page.waitForTimeout(700);
-   assert.equal(await page.locator('.songline-starstream-layer').count(),1,'Keep planetary trails on '+route);
+   assert.equal(await page.locator('.songline-starstream-layer').count(),route.startsWith('/friends/')?1:0,'Planetary-trail lifecycle '+route);
   }
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});

@@ -61,10 +61,6 @@
     try{ var parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(clean).filter(Boolean) : []; }catch(e){}
     return value.split(/[\s,，;；|]+/).map(clean).filter(Boolean);
   }
-  function date(value){
-    var found = clean(value).match(/\d{4}-\d{2}-\d{2}/);
-    return found ? found[0].replace(/-/g, '.') : '—';
-  }
   function normalize(raw, linkConfig){
     var seen = Object.create(null);
     return (raw || []).map(function(item, index){
@@ -81,7 +77,6 @@
       var hasConfiguredLinks = !!linkOwner && Object.prototype.hasOwnProperty.call(linkConfig || {}, linkOwner);
       return {
         id:id,
-        index:index,
         username:username,
         name:name,
         bio:clean(item.bio) || '这个朋友还没有写简介。',
@@ -89,8 +84,6 @@
         // Registered members have generated local profiles even when a seed
         // omits url; external cards without username/URL remain non-navigable.
         href:explicitHref ? profileURL(explicitHref) : username ? profileURL('/friends/' + encodeURIComponent(username) + '/') : '',
-        count:Number(item.post_count || item.postCount || 0),
-        updated:date(item.updated_at || item.updatedAt),
         configuredLinks:hasConfiguredLinks,
         links:hasConfiguredLinks ? toArray(linkConfig[linkOwner]) : toArray(item.links || item.relations)
       };
@@ -151,12 +144,6 @@
     var core = shell.querySelector('[data-center-open]');
     var coreImage = shell.querySelector('[data-center-avatar]');
     var coreName = shell.querySelector('[data-center-name]');
-    var profile = shell.querySelector('[data-galaxy-profile]');
-    var profileName = shell.querySelector('[data-center-name-display]');
-    var profileBio = shell.querySelector('[data-center-bio]');
-    var profileCount = shell.querySelector('[data-center-count]');
-    var profileUpdated = shell.querySelector('[data-center-updated]');
-    var profileLink = shell.querySelector('[data-center-link]');
     var empty = shell.querySelector('[data-galaxy-empty]');
     if(!stage || !world || !lines || !nodeLayer || !core){ delete shell.dataset.friendGalaxyReady; return; }
     // Clear the previous controller's edges once, not on every resize/layout.
@@ -433,21 +420,25 @@
 
     function safeImage(image, source){
       if(!image) return;
-      // Cached HTML without preview URLs must not download every avatar twice
-      // when newer JavaScript is served during a rolling update.
-      if(shell.dataset.mediaPreview === '640' && /^\/uploads\/[^?#]+\.(jpe?g|png)$/i.test(source)) source += '?preview=640';
-      image.onerror = function(){ if(image.src.indexOf('/uploads/admin/friends/user-null.png') < 0) image.src = '/uploads/admin/friends/user-null.png'; };
+      // Match the server-rendered candidates when replacing fallback links.
+      var size = shell.dataset.mediaPreview;
+      var candidates = '';
+      if((size === '320' || size === '640') && /^\/uploads\/[^?#]+\.(jpe?g|png)$/i.test(source)){
+        if(size === '320') candidates = source+'?preview=160 1x, '+source+'?preview=320 2x, '+source+'?preview=640 3x';
+        source += '?preview='+size;
+      }
+      image.onerror = function(){
+        image.onerror = null;
+        image.removeAttribute('srcset');
+        image.src = '/uploads/admin/friends/user-null.png';
+      };
+      if(image.srcset !== candidates) image.srcset = candidates;
       if(image.getAttribute('src') !== source) image.src = source;
     }
     function setProfile(friend){
       if(!friend) return;
       if(focused === friend && shell.dataset.focusedFriend === friend.id) return;
       focused = friend;
-      if(profileName) profileName.textContent = friend.name;
-      if(profileBio) profileBio.textContent = friend.bio;
-      if(profileCount) profileCount.textContent = friend.count + (friend.count === 1 ? ' POST' : ' POSTS');
-      if(profileUpdated) profileUpdated.textContent = 'LAST UPDATE · ' + friend.updated;
-      if(profileLink) profileLink.href = friend.href;
       shell.dataset.focusedFriend = friend.id;
       updateLineState(friend);
     }
@@ -535,7 +526,7 @@
         node.dataset.friendId = friend.id;
         node.dataset.position = String(friend.slot);
         node.setAttribute('aria-label', '查看 ' + friend.name + ' 的星图标注');
-        node.innerHTML = '<span class="friends-constellation__node-halo" aria-hidden="true"></span><img alt=""><span class="friends-constellation__node-name"></span>';
+        node.innerHTML = '<span class="friends-constellation__node-halo" aria-hidden="true"></span><img data-scene-secondary alt=""><span class="friends-constellation__node-name"></span>';
         node.querySelector('img').draggable = false;
         safeImage(node.querySelector('img'), friend.avatar);
         node.querySelector('.friends-constellation__node-name').textContent = friend.name;
