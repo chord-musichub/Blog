@@ -26,7 +26,8 @@ async function fixture(browser,build,width,theme){
 }
 async function begin(page){await page.evaluate(()=>{
  const lines=document.querySelector('.friends-constellation__lines'),layer=document.querySelector('.songline-starstream-layer');
- window.initialEdges=[...lines.children];window.initialTrails=[...layer.querySelectorAll('path')];
+ window.initialEdges=[...lines.children];window.initialTrails=[...layer.querySelectorAll('path,canvas')];
+ if(!initialTrails.length)throw Error('No visible trail renderer to track');
  window.stableAudit={edgeRemovals:0,visibleDrops:0};
  window.stableObserver=new MutationObserver(records=>records.forEach(r=>{
   if(r.type==='childList')stableAudit.edgeRemovals+=r.removedNodes.length;

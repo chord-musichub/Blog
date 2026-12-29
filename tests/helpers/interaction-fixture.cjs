@@ -60,16 +60,21 @@ async function serve(source, {delays = false, instrument = false, faults = new M
 async function launch() {
   return chromium.launch({headless:true, executablePath:process.env.BLOG_BROWSER_PATH || '/opt/google/chrome/chrome', args:['--no-sandbox']});
 }
+function setupVisitor(target, theme='dark') {
+  return target.addInitScript(theme => {
+    localStorage.setItem('songline-theme', theme);
+    localStorage.setItem('songline-privacy-v1', JSON.stringify({version:1, statistics:false, expires:Date.now()+86400000}));
+  }, theme);
+}
 async function fixture(browser, source, options = {}) {
   const server = await serve(source, options);
   const width = options.width || 1440;
   const context = await browser.newContext({viewport:{width, height:900}, hasTouch:width < 981, isMobile:width < 981, reducedMotion:options.reduced ? 'reduce' : 'no-preference'});
-  await context.addInitScript(theme => {
-    localStorage.setItem('songline-theme', theme);
-    localStorage.setItem('songline-privacy-v1', JSON.stringify({version:1, statistics:false, expires:Date.now()+86400000}));
+  await setupVisitor(context, options.theme);
+  await context.addInitScript(() => {
     sessionStorage.setItem('songline-home-boot-v21.4', '1');
     let seed = 42; Math.random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  }, options.theme || 'dark');
+  });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const cdp = await context.newCDPSession(page);
@@ -81,4 +86,4 @@ async function ready(page, origin, route) {
   await page.evaluate(() => SonglinePageModules.ready(document));
   await page.waitForFunction(() => !document.documentElement.classList.contains('is-scene-preparing'));
 }
-module.exports = {fixture, ready, launch};
+module.exports = {fixture, ready, launch, serve, setupVisitor};

@@ -8,7 +8,9 @@ assert(fs.existsSync(path.join(build,'index.html')),'Provide a fresh Hugo build'
 const out=path.resolve(process.env.GPU_REPORT_DIR||path.join(repo,'local-only/gpu-optimization-2026-10-09'));fs.mkdirSync(out,{recursive:true});
 const label=process.env.GPU_LABEL||'baseline',width=+(process.env.GPU_WIDTH||2560),height=+(process.env.GPU_HEIGHT||1440),dpr=+(process.env.GPU_DPR||1),runs=+(process.env.GPU_RUNS||1),warmup=+(process.env.GPU_WARMUP_MS||8000),routes=JSON.parse(process.env.GPU_ROUTES||'["/","/posts/","/posts/linux-note/","/tools/","/friends/"]');
 const variants=JSON.parse(process.env.GPU_VARIANTS||'null')||[{label,build,css:process.env.GPU_OVERRIDE||''}];
-const report={label,width,height,dpr,runs,warmupMs:warmup,sampleIntervalMs:1000,observationSeconds:5,interaction:process.env.GPU_INTERACTION||'idle',results:[]};
+const seconds=Number(process.env.GPU_SECONDS||5);
+assert(Number.isInteger(seconds) && seconds>=5);
+const report={label,width,height,dpr,runs,warmupMs:warmup,sampleIntervalMs:1000,observationSeconds:seconds,interaction:process.env.GPU_INTERACTION||'idle',results:[]};
 function vram(pid){
  const xml=execFileSync('nvidia-smi',['-q','-x'],{encoding:'utf8'});
  const block=[...xml.matchAll(/<process_info>([\s\S]*?)<\/process_info>/g)].map(m=>m[1]).find(block=>block.match(/<pid>(\d+)<\/pid>/)?.[1]===String(pid));
@@ -26,7 +28,7 @@ async function exerciseDrag(page){
  await page.mouse.down();
  const start=Date.now();
  try{
-  while(Date.now()-start<3600){
+  while(Date.now()-start<(seconds-1.4)*1000){
    const phase=(Date.now()-start)*Math.PI/900;
    await page.mouse.move(width*(.51-.16*Math.cos(phase)),height*(.57+.08*Math.sin(phase)));
    if(positions.size<10)positions.add(await transform());
@@ -68,13 +70,34 @@ async function measure(route,run,variant){
   await page.goto(base+route);await page.evaluate(()=>SonglinePageModules.ready(document));await page.waitForFunction(()=>!document.documentElement.classList.contains('is-scene-preparing'));
   await cdp.send('LayerTree.enable');
   if(variant.css)await page.addStyleTag({content:variant.css});
+  if(report.interaction==='audio'){
+   const {wav}=require('./helpers/audio-fixture.cjs');
+   await page.locator('[data-av-file]').setInputFiles({name:'test.wav',mimeType:'audio/wav',buffer:wav()});
+   const audio=page.locator('[data-av-audio]');
+   await page.waitForFunction(()=>document.querySelector('[data-av-audio]').readyState>=2);
+   if(await audio.evaluate(el=>el.paused))await page.locator('[data-av-play]').click();
+   await page.waitForSelector('.is-playing .av-wave-plane',{timeout:3000});
+  }
   await page.waitForTimeout(warmup);
+  if(variant.trails){
+   await page.waitForSelector('.songline-starstream-layer.is-visible > '+variant.trails,{timeout:3000});
+  }
+  // Check for work shifted from GPU memory to the main thread or other processes.
+  await cdp.send('Performance.enable');
+  const usage=async()=>{
+   const {processInfo}=await bcdp.send('SystemInfo.getProcessInfo');
+   const {metrics}=await cdp.send('Performance.getMetrics');
+   return {cpu:processInfo.reduce((sum,p)=>sum+p.cpuTime,0),task:metrics.find(m=>m.name==='TaskDuration').value,now:performance.now()};
+  };
+  const startUsage=await usage();
   const samples=[];await page.evaluate(interaction=>{window.gpuFrames=[];let last=performance.now(),start=last;window.gpuMeasuring=true;function frame(now){if(!gpuMeasuring)return;gpuFrames.push(now-last);last=now;if(interaction==='home')document.dispatchEvent(new PointerEvent('pointermove',{clientX:innerWidth*(.5+.4*Math.sin((now-start)/700)),clientY:innerHeight*(.5+.35*Math.cos((now-start)/1100)),pointerType:'mouse',bubbles:true}));requestAnimationFrame(frame);}requestAnimationFrame(frame);},process.env.GPU_INTERACTION);
   await Promise.all([
-   (async()=>{for(let i=0;i<5;i++){await page.waitForTimeout(1000);samples.push((await sampleMemory(bcdp)).MiB);}})(),
+   (async()=>{for(let i=0;i<seconds;i++){await page.waitForTimeout(1000);samples.push((await sampleMemory(bcdp)).MiB);}})(),
    report.interaction==='drag' ? exerciseDrag(page) : null
   ]);
   const frames=await page.evaluate(()=>{gpuMeasuring=false;return gpuFrames.slice(1);});frames.sort((a,b)=>a-b);
+  const endUsage=await usage();
+  if(report.interaction==='audio')assert(await page.locator('[data-av-audio]').evaluate(el=>!el.paused && el.currentTime>0));
   const details=[];
   for(const layer of layers.filter(l=>l.drawsContent)){
    let node='',reasons=[];try{reasons=(await cdp.send('LayerTree.compositingReasons',{layerId:layer.layerId})).compositingReasons;}catch{}
@@ -87,6 +110,9 @@ async function measure(route,run,variant){
   assert.equal(viewport.height,height,'Actual CSS viewport must match the workload');
   assert(Math.abs(viewport.dpr-dpr)<.001,'Actual DPR must match the workload');
   const data={variant:variant.label,route,run,viewport,blankMiB:blank.MiB,samplesMiB:samples,medianMiB:median(samples),minMiB:Math.min(...samples),maxMiB:Math.max(...samples),addedMedianMiB:median(samples)-blank.MiB,layers:details,layerCount:layers.length,frameCount:frames.length,frameMedianMs:median(frames),frameP95Ms:frames[Math.floor(frames.length*.95)],errors};
+  data.cpuMs=Math.round((endUsage.cpu-startUsage.cpu)*1000);
+  data.taskMs=Math.round((endUsage.task-startUsage.task)*1000);
+  data.elapsedMs=Math.round(endUsage.now-startUsage.now);
   if(process.env.GPU_SCREENSHOT==='1')await page.screenshot({path:path.join(out,label+'-'+route.replace(/[^a-z0-9]/gi,'-')+'-'+run+'.png'),animations:'disabled'});
   assert.deepEqual(errors,[]);console.log(JSON.stringify({...data,layers:details.slice(0,5)}));report.results.push(data);
  }finally{await browser.close();}

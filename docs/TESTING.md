@@ -32,7 +32,7 @@ node --test tests/*.test.cjs
 BLOG_UI_BUILD=/absolute/path/to/fresh/public node tests/article-comments.browser.cjs
 ```
 
-对同一份隔离构建检查慢请求的加载动画、长文滚动、目录、简介与星图。前面三个参数指向含 `public/` 的 Hugo 源目录，后两个指向构建输出。
+对同一份隔离构建检查慢请求的加载动画、长文滚动、目录、简介、星图和背景轨迹。`BLOG_UI_BUILD` 指向构建输出，以下其他参数指向含 `public/` 的 Hugo 源目录。
 
 ```sh
 BLOG_MAP_BUILD="$fixture" node tests/transition-motion.browser.cjs
@@ -40,6 +40,7 @@ BLOG_READER_SOURCE="$fixture" node tests/reader-motion.browser.cjs
 BLOG_ARTICLE_PRESENTATION_BUILD="$fixture" node tests/article-heading-entry.browser.cjs
 BLOG_UI_BUILD="$fixture/public" node tests/home-message-efficiency.browser.cjs
 BLOG_UI_BUILD="$fixture/public" node tests/galaxy-lens.browser.cjs
+BLOG_INTERACTION_BUILD="$fixture" node tests/starstream-render.browser.cjs
 ```
 
 样式前后对照使用 `BLOG_UI_BASELINE=/before/public BLOG_UI_BUILD=/after/public node tests/style-cleanup.browser.cjs`，覆盖文章、工具、朋友等 11 类页面的深浅主题及三种宽度，并检查表格、高亮和搜索交互状态。

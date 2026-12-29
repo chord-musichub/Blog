@@ -4,6 +4,7 @@ const {chromium}=require('playwright');
 const sharp=require('sharp');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {ready,setupVisitor}=require('./helpers/interaction-fixture.cjs');
 const base=process.env.BLOG_TEST_URL||'http://127.0.0.1:8080';
 const out='local-only/galaxy-compositing';fs.mkdirSync(out,{recursive:true});
 const oldCompositingCSS=`
@@ -20,16 +21,21 @@ const oldCompositingCSS=`
   for(const [width,theme] of [[1440,'dark'],[390,'dark'],[1440,'light'],[390,'light']]){
    const name=`${width}-${theme}`;
    const context=await browser.newContext({viewport:{width,height:900},isMobile:width<980,hasTouch:width<980,recordVideo:{dir:out,size:{width,height:900}}});
-   await context.addInitScript(theme=>localStorage.setItem('songline-theme',theme),theme);
+   await setupVisitor(context,theme);
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(base+'/friends/');await page.waitForTimeout(1800);
+   await ready(page,base,'/friends/');await page.waitForTimeout(1000);
+   await page.waitForFunction(()=>document.elementFromPoint(innerWidth*.5,300)?.closest('[data-galaxy-stage]') &&
+    document.querySelector('[data-galaxy-world] img')?.naturalWidth && document.querySelector('[data-edge]'));
    await page.evaluate(()=>{
     const world=document.querySelector('[data-galaxy-world]'),veil=document.querySelector('.friends-constellation__edge-vignette');
     const nodes=[...world.querySelectorAll('.friends-constellation__node,.friends-constellation__core,[data-edge]')];
-    window.compositingChecks={frames:0,errors:[],running:true};
+    window.compositingChecks={frames:0,errors:[],running:true,panned:false,zoomed:false};
     const initial=getComputedStyle(veil,'::before'),blur=initial.backdropFilter,mask=initial.maskImage;
     function sample(){
      const checks=window.compositingChecks;if(!checks.running)return;checks.frames++;
+     const matrix=new DOMMatrixReadOnly(world.style.transform);
+     if(Math.abs(matrix.e)>10)checks.panned=true;
+     if(matrix.a>1.05)checks.zoomed=true;
      for(const n of nodes){const s=getComputedStyle(n);if(!n.isConnected||s.display==='none'||s.visibility==='hidden'||s.opacity==='0')checks.errors.push('node hidden or replaced');}
      const s=getComputedStyle(veil,'::before');if(s.backdropFilter!==blur||s.maskImage!==mask)checks.errors.push('blur/mask changed during motion');
      requestAnimationFrame(sample);
@@ -42,6 +48,7 @@ const oldCompositingCSS=`
    await page.locator('[data-galaxy-zoom="reset"]').evaluate(b=>b.click());await page.waitForTimeout(600);
    const motion=await page.evaluate(()=>{compositingChecks.running=false;return compositingChecks;});
    assert(motion.frames>=30,'sample motion and settling, not just the first frame');assert.deepEqual(motion.errors,[]);
+   assert(motion.panned && motion.zoomed,'drag and wheel must reach the actual galaxy');
    // Freeze decorative motion only after recording the real drag/zoom path.
    await page.evaluate(()=>{
     window.requestAnimationFrame=()=>0;

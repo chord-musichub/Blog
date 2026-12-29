@@ -36,7 +36,8 @@
       track.style.setProperty('--memory-step', step + 'px');
       // Measure actual card/title bounds at this breakpoint. Tall stacks must
       // remain reachable on desktops too, including short or zoomed viewports.
-      var requiredHeight = viewport.clientHeight;
+      var viewportHeight = viewport.clientHeight;
+      var requiredHeight = 0;
       cards.forEach(function(card){
         var button = card.querySelector('[data-memory-open]');
         var caption = card.querySelector('.memory-room__caption');
@@ -45,7 +46,10 @@
         var titleTop = caption ? parseFloat(getComputedStyle(caption).bottom) + caption.offsetHeight : 0;
         requiredHeight = Math.max(requiredHeight, imageTop + 120, titleTop + 120);
       });
-      track.style.height = Math.ceil(requiredHeight) + 'px';
+      // Keep empty sky outside the moving layer without clipping cards or glows.
+      var trackHeight = Math.ceil(requiredHeight) || viewportHeight;
+      track.style.height = trackHeight + 'px';
+      track.style.marginTop = Math.max(0, viewportHeight - trackHeight) + 'px';
       scrollLimit = viewport.scrollHeight - viewport.clientHeight;
       viewport.scrollTop = Math.max(0, scrollLimit - bottom);
       minimum = -Math.max(0, (monthCount - 1) * step);

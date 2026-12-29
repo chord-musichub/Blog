@@ -29,6 +29,8 @@ CSS 加载顺序是层叠契约，不能按文件名或大小重排。基础 tok
 
 修改组件时同步维护模板、模块注册和样式。检查六级目录、游戏数字和异步状态等动态生成规则；公共 `space-ribbons.js` 提供页面背景轨迹。
 
+星轨在桌面共用一张与视口等大的 Canvas，980 px 及以下使用原静态 SVG；画布不可用、超出尺寸保护或上下文丢失时走动态 SVG。两种渲染器共用 `pathDefs()`。调整变形、漂移或流光的关键帧时，需同步 `drawTrail`、SVG 动画和 `site-effects.css`，用 `starstream-render.browser.cjs` 做时间点对照。不要把星轨和可拖动的头像、连线、回忆轨道合在一起。
+
 ## 切页与导航
 
 `page-transition-nav.js` 管理小地图，`page-transition-priority.js` 读取路由优先级，`page-transition-system.js` 管理链接拦截、请求、幕布、内容替换与历史。新增主页面在 `page-navigation-data.html` 配置 route、priority、可见性和网格字段，不维护第二份地图清单。

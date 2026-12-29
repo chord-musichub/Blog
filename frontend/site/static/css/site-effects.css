@@ -81,6 +81,15 @@
   mix-blend-mode:normal!important;
 }
 
+.songline-starstream-layer.has-trail-canvas{
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  transform:none!important;
+  backface-visibility:visible!important;
+}
+.has-trail-canvas > canvas{display:block;width:100%;height:100%;}
+
 .songline-starstream-svg{
   width:100%!important;
   height:100%!important;

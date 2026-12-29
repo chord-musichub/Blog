@@ -6,6 +6,8 @@
   var isMobile = false;
   var layer = null;
   var svg = null;
+  var trails = null;
+  var canvasUnavailable = false;
   var started = false;
   var resizeTimer = 0;
   var lastW = 0;
@@ -31,8 +33,9 @@
 
   function releaseLayer(){
     cancelPending();
+    if(trails){ trails.dispose(); trails=null; }
     if(layer){
-      pauseSvgAnimations();
+      pauseTrails();
       layer.remove();
     }
     layer = null;
@@ -120,19 +123,26 @@
   }
 
   function ensureLayer(){
-    if(layer && layer.isConnected && svg && svg.parentNode === layer) return;
+    if(layer && layer.isConnected) return;
+    if(trails){ trails.dispose(); trails=null; }
+    svg=null;
     layer = document.querySelector('[data-songline-space-ribbons], [data-songline-starstream]') || document.createElement('div');
     layer.classList.add('songline-starstream-layer','songline-starstream-morph-layer');
     layer.setAttribute('data-songline-starstream', '1');
     layer.setAttribute('data-songline-space-ribbons', '1');
     layer.setAttribute('aria-hidden', 'true');
 
-    svg = layer.querySelector('svg') || document.createElementNS(SVG_NS, 'svg');
+    if(!layer.isConnected) document.body.insertBefore(layer, document.body.firstChild);
+  }
+
+  function createSvg(box){
+    svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'songline-starstream-svg');
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('preserveAspectRatio', 'none');
-    if(!svg.parentNode) layer.appendChild(svg);
-    if(!layer.isConnected) document.body.insertBefore(layer, document.body.firstChild);
+    svg.setAttribute('viewBox', '0 0 ' + box.w + ' ' + box.h);
+    pathDefs().forEach(function(def, index){ addPathGroup(def, index, box); });
+    layer.appendChild(svg);
   }
 
   function cubicPath(w, h, pts){
@@ -239,6 +249,144 @@
     svg.appendChild(group);
   }
 
+  // Invert the x coordinate of cubic-bezier(.42,0,.58,1), shared by SMIL and CSS.
+  function ease(t){
+    var u=t;
+    for(var i=0;i<4;i++) u-=(((.52*u-.78)*u+1.26)*u-t)/((1.56*u-1.56)*u+1.26);
+    return u*u*(3-2*u);
+  }
+  // Center of the actual cubic bounds, not the control polygon (SVG fill-box).
+  function curveCenter(a,b,c,d){
+    var lo=Math.min(a,d),hi=Math.max(a,d);
+    var A=d-3*c+3*b-a, B=2*(c-2*b+a), C=b-a;
+    function include(t){
+      if(t>0 && t<1){
+        var v=((A*t+1.5*B)*t+3*C)*t+a;
+        lo=Math.min(lo,v);hi=Math.max(hi,v);
+      }
+    }
+    var disc=B*B-4*A*C;
+    if(Math.abs(A)<1e-8) include(-C/B);
+    else if(disc>=0){
+      var root=Math.sqrt(disc);
+      include((-B-root)/(2*A));include((-B+root)/(2*A));
+    }
+    return (lo+hi)/2;
+  }
+  function mix(a,b,t){return a+(b-a)*t;}
+  function drawTrail(ctx,def,index,time,sx,sy){
+    // Same keyTimes and per-orbit negative start offsets as the SVG fallback.
+    var phase=((time+index*3100)%def.morph)/def.morph;
+    var step=phase<.36 ? 0 : phase<.72 ? 1 : 2;
+    var t=ease((phase-step*.36)/(step===2?.28:.36));
+    var p=def.points;
+    for(var i=0;i<8;i++)p[i]=mix(def.states[step][i],def.states[step+1][i],t);
+    var cx=curveCenter(p[0],p[2],p[4],p[6]),cy=curveCenter(p[1],p[3],p[5],p[7]);
+    // starstreamGroupDrift runs alternately, with its middle pose at 48%.
+    var progress=(time+index*5200)/((def.morph+12000+index*2600)*.78);
+    var drift=1-Math.abs(progress%2-1);
+    var end=drift>=.48;
+    var f=ease(end ? (drift-.48)/.52 : drift/.48);
+    var tx=end?mix(5,11,f):mix(-8,5,f);
+    var ty=end?mix(4,7,f):mix(-5,4,f);
+    var turn=(end?mix(.28,-.18,f):mix(-.35,.28,f))*Math.PI/180;
+    var scale=end?mix(1.006,1.01,f):mix(1,1.006,f);
+    var cos=Math.cos(turn)*scale,sin=Math.sin(turn)*scale;
+    // Match vector-effect:non-scaling-stroke: transform the path, not its pen.
+    ctx.beginPath();
+    ctx.save();
+    ctx.scale(sx,sy);
+    ctx.translate(tx+cx,ty+cy);
+    ctx.transform(cos,sin,-sin,cos,0,0);
+    ctx.translate(-cx,-cy);
+    ctx.moveTo(p[0],p[1]);ctx.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);
+    ctx.restore();
+    ctx.globalAlpha=def.base;
+    ctx.lineWidth=def.width;
+    ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.globalAlpha=def.flow;
+    ctx.lineWidth=Math.max(def.width*1.22,def.width+.62);
+    ctx.setLineDash(def.pattern);
+    ctx.lineDashOffset=-(def.dash+def.gap)*(time/(def.duration*.78)%1);
+    ctx.stroke();
+  }
+
+  // The desktop SVG gives each morphing curve a viewport-sized raster surface.
+  // Draw the same four curves on one device-resolution surface. Keep the original
+  // SVG for static mobile trails, unavailable contexts and very large displays.
+  function surfaceSize(){
+    var w=window.innerWidth,h=window.innerHeight,ratio=window.devicePixelRatio || 1;
+    var pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+    // Budget one RGBA backing store at 16 MiB. At 4K the multiple full-size
+    // buffers cost more than the SVG tiles; never downsample to fit the budget.
+    if(!pw || !ph || pw>8192 || ph>8192 || pw*ph>4194304) return null;
+    return {width:w,height:h,pw:pw,ph:ph};
+  }
+  function createTrails(box,surface){
+    var canvas=document.createElement('canvas');
+    var ctx=canvas.getContext('2d');
+    if(!ctx) return null;
+    var defs=pathDefs();
+    defs.forEach(function(def){
+      def.states=def.states.map(function(state){
+        return state.map(function(v,i){return Number((v*(i%2?box.h:box.w)).toFixed(1));});
+      });
+      def.points=new Float64Array(8);
+      def.pattern=[def.dash,def.gap];
+    });
+    var width=0,height=0,frame=0,elapsed=0,last=null;
+    function resize(size){
+      var w=size.width,h=size.height,pw=size.pw,ph=size.ph;
+      if(width===w && height===h && canvas.width===pw && canvas.height===ph) return;
+      width=w; height=h;
+      canvas.width=pw; canvas.height=ph;
+      ctx.scale(pw/w,ph/h);
+      // The SVG overhangs the viewport by 4% per side. Keep its projection,
+      // but don't allocate backing pixels outside the visible viewport.
+      ctx.translate(-w*.04,-h*.04);
+      ctx.lineCap='round';
+      ctx.strokeStyle='#fff';
+      paint();
+    }
+    function paint(){
+      ctx.clearRect(0,0,width*1.08,height*1.08);
+      for(var i=0;i<defs.length;i++) drawTrail(ctx,defs[i],i,elapsed,width*1.08/box.w,height*1.08/box.h);
+    }
+    function tick(now){
+      frame=0;
+      if(document.hidden || !canvas.isConnected){ last=null; return; }
+      if(last!==null) elapsed+=now-last;
+      last=now;
+      paint();
+      frame=window.requestAnimationFrame(tick);
+    }
+    function resume(){
+      if(!frame && !document.hidden) frame=window.requestAnimationFrame(tick);
+    }
+    function pause(){
+      window.cancelAnimationFrame(frame);
+      frame=0;
+      last=null;
+    }
+    function dispose(){
+      pause();
+      canvas.removeEventListener('contextlost',fallback);
+      canvas.remove();
+      canvas.width=canvas.height=0;
+    }
+    function fallback(){
+      if(!canvas.isConnected) return;
+      canvasUnavailable=true;
+      render(true);
+    }
+    resize(surface);
+    canvas.addEventListener('contextlost',fallback);
+    layer.appendChild(canvas);
+    resume();
+    return {resize:resize,resume:resume,pause:pause,dispose:dispose};
+  }
+
   function revealLayer(){
     if(!layer || layer.classList.contains('is-visible') || revealFrame) return;
     var target = layer;
@@ -251,7 +399,8 @@
     });
   }
 
-  function pauseSvgAnimations(){
+  function pauseTrails(){
+    if(trails) trails.pause();
     if(svg && typeof svg.pauseAnimations === 'function'){
       try{ svg.pauseAnimations(); }catch(e){}
     }
@@ -271,9 +420,10 @@
     });
   }
 
-  function resumeSvgAnimations(){
+  function resumeTrails(){
     if(!sceneEnabled() || document.hidden || transitioning) return;
     prepareSvgPhaseResume();
+    if(trails) trails.resume();
     if(svg && typeof svg.unpauseAnimations === 'function'){
       try{ svg.unpauseAnimations(); }catch(e){}
     }
@@ -295,7 +445,9 @@
 
     var box = viewport();
     var sizeChanged = Math.abs(box.w - lastW) > 120 || Math.abs(box.h - lastH) > 160;
-    if(!force && svg.children.length && !sizeChanged){
+    var surface=!isMobile && !canvasUnavailable ? surfaceSize() : null;
+    if(!force && !sizeChanged && (surface ? trails : svg)){
+      if(trails){ trails.resize(surface); trails.resume(); }
       revealLayer();
       return;
     }
@@ -303,15 +455,16 @@
     lastW = box.w;
     lastH = box.h;
 
-    svg.setAttribute('viewBox', '0 0 ' + box.w + ' ' + box.h);
-    while(svg.firstChild) svg.removeChild(svg.firstChild);
-
-    pathDefs().forEach(function(def, index){
-      addPathGroup(def, index, box);
-    });
+    if(trails) trails.dispose();
+    layer.replaceChildren();
+    svg=null;
+    trails=surface ? createTrails(box,surface) : null;
+    if(surface && !trails) canvasUnavailable=true;
+    layer.classList.toggle('has-trail-canvas',!!trails);
+    if(!trails) createSvg(box);
 
     revealLayer();
-    if(document.hidden) pauseSvgAnimations();
+    if(document.hidden) pauseTrails();
   }
 
   function scheduleResize(){
@@ -360,7 +513,7 @@
   window.SonglineInitSpaceRibbons = start;
   function scheduleResume(delay){
     window.clearTimeout(resumeTimer);
-    resumeTimer = window.setTimeout(function(){ resumeTimer = 0; resumeSvgAnimations(); }, delay);
+    resumeTimer = window.setTimeout(function(){ resumeTimer = 0; resumeTrails(); }, delay);
   }
 
   window.addEventListener('resize', scheduleResize);
@@ -368,7 +521,7 @@
   if(mobileQuery && mobileQuery.addEventListener) mobileQuery.addEventListener('change', function(){ render(true); });
   if(motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', function(){ if(motionQuery.matches) releaseLayer();else start(); });
   window.addEventListener('pagehide', function(event){
-    if(event.persisted){ cancelPending(); pauseSvgAnimations(); }else releaseLayer();
+    if(event.persisted){ cancelPending(); pauseTrails(); }else releaseLayer();
   });
   window.addEventListener('pageshow', function(event){
     start();
@@ -376,7 +529,7 @@
   });
 
   document.addEventListener('visibilitychange', function(){
-    if(document.hidden){ cancelPending(); pauseSvgAnimations(); }
+    if(document.hidden){ cancelPending(); pauseTrails(); }
     else { start(); scheduleResume(40); }
   });
 

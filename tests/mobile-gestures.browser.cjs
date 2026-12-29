@@ -1,6 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {setupVisitor}=require('./helpers/interaction-fixture.cjs');
 const base=process.env.BLOG_TEST_URL||'http://127.0.0.1:8080';
 const out='local-only/mobile-gestures';
 fs.mkdirSync(out,{recursive:true});
@@ -35,8 +36,15 @@ async function fits(page,label){
     return fs.existsSync(path)?route.fulfill({contentType:'text/css',body:fs.readFileSync(path)}):route.continue();
    });
    await page.route('**/api/messages',route=>route.fulfill({json:{messages:Array.from({length:12},(_,i)=>({id:String(i),name:'测试访客',content:'这是一条用来测试手机滚动的留言。',created_at:'2026-09-15T10:00:00Z'}))}}));
-   await page.addInitScript(()=>localStorage.setItem('songline-theme','dark'));
+   await setupVisitor(page);
    async function go(path){await page.goto(base+path);await page.waitForTimeout(1800);await fits(page,path);}
+   if(process.argv.includes('--friends-only')){
+    await checkFriends(page,go,width,height);
+    assert.deepEqual(errors,[]);
+    console.log(`PASS ${width}x${height}: avatar/photo drag, zoom, stacked memories, lightbox`);
+    await context.close();
+    continue;
+   }
    await go('/');
    await page.screenshot({path:`${out}/${width}-home.png`,fullPage:true});
    await swipe(page,[width/2,height-125],[width/2,150]);
@@ -82,6 +90,18 @@ async function fits(page,label){
    await go('/posts/c-note/');
    await swipe(page,[width/2,height-130],[width/2,130]);
    assert(await page.evaluate(()=>scrollY)>30,'reader scrolls');
+   await checkFriends(page,go,width,height);
+   await go('/write/login');
+   await fits(page,'login');
+   await page.screenshot({path:`${out}/${width}-login.png`,fullPage:true});
+   assert.deepEqual(errors,[],'no runtime JS errors');
+   console.log(`PASS ${width}x${height}: native scrolling, message flow, archive chaining, avatar/photo drag, zoom, stacked memories, login`);
+   await context.close();
+  }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exit(1)});
+
+async function checkFriends(page,go,width,height){
    await go('/friends/');
    const world=page.locator('[data-galaxy-world]');
    const original=await world.evaluate(e=>e.style.transform);
@@ -108,7 +128,22 @@ async function fits(page,label){
    assert(visible,'at least one memory is fully visible');
    const imageBox=await visible.boundingBox();
    const previous=await track.evaluate(e=>e.style.transform);
+   await visible.evaluate(async button=>{
+    const image=button.querySelector('img');await image.decode();
+    const src=image.currentSrc;
+    const check=window.memoryMotion={frames:0,missing:0,running:true};
+    function sample(){
+     if(!check.running)return;
+     check.frames++;
+     if(!image.checkVisibility({opacityProperty:true,visibilityProperty:true}) ||
+        !image.naturalWidth || image.currentSrc!==src)check.missing++;
+     requestAnimationFrame(sample);
+    }
+    sample();
+   });
    await swipe(page,[imageBox.x+imageBox.width/2,imageBox.y+imageBox.height/2],[imageBox.x+imageBox.width/2+90,imageBox.y+imageBox.height/2]);
+   const motion=await page.evaluate(()=>{memoryMotion.running=false;return memoryMotion;});
+   assert(motion.frames>=10 && !motion.missing,`photo stays visible through drag and release: ${JSON.stringify(motion)}`);
    assert.notEqual(await track.evaluate(e=>e.style.transform),previous,'timeline drags from photo');
    assert.equal(await page.locator('[data-memory-lightbox]').isVisible(),false,'photo swipe is not a click');
    await visible.tap();
@@ -121,12 +156,4 @@ async function fits(page,label){
     assert(await viewport.evaluate(e=>e.scrollTop)<scroll.top,'upper stacked memories are reachable by vertical swipe');
    }
    await page.screenshot({path:`${out}/${width}-memories.png`});
-   await go('/write/login');
-   await fits(page,'login');
-   await page.screenshot({path:`${out}/${width}-login.png`,fullPage:true});
-   assert.deepEqual(errors,[],'no runtime JS errors');
-   console.log(`PASS ${width}x${height}: native scrolling, message flow, archive chaining, avatar/photo drag, zoom, stacked memories, login`);
-   await context.close();
-  }
- }finally{await browser.close();}
-})().catch(error=>{console.error(error);process.exit(1)});
+}

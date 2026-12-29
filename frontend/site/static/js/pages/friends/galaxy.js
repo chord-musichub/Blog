@@ -192,32 +192,32 @@
         var screenX=lens.left+lens.worldWidth/2+(item.x-lens.worldWidth/2)*pan.zoom+pan.x;
         var screenY=lens.top+lens.worldHeight/2+(item.y-lens.worldHeight/2)*pan.zoom+pan.y;
         var vx=screenX-focusX, vy=screenY-focusY;
-        var distance=Math.hypot(vx/radiusX,vy/radiusY);
-        var influence=Math.pow(Math.max(0,1-distance*distance),2);
+        var dx=vx/radiusX, dy=vy/radiusY;
+        var weight=Math.max(0,1-dx*dx-dy*dy);
+        // Outside the lens the world transform alone moves this node and its edges.
+        if(!weight && item.transform==='') return;
+        var influence=weight*weight;
         // Make the lens unmistakable without changing the world geometry:
         // the avatar at the focus reaches roughly 1.48x, while the reduced
         // motion path still provides a quieter but visible 1.28x emphasis.
         var ox=vx*influence*.16/pan.zoom, oy=vy*influence*.16/pan.zoom;
-        setLensStyle(item, '--lens-x',ox.toFixed(2)+'px');
-        setLensStyle(item, '--lens-y',oy.toFixed(2)+'px');
-        setLensStyle(item, '--lens-scale',(1+gain*influence).toFixed(3));
-        item.projectedX=item.x+ox;item.projectedY=item.y+oy;
+        // One non-inherited write, with the same precision as the SVG projection.
+        var transform=weight ? 'translate(calc(-50% + '+ox.toFixed(2)+'px),calc(-50% + '+oy.toFixed(2)+'px)) scale('+(1+gain*influence).toFixed(3)+')' : '';
+        if(item.transform!==transform){
+          item.transform=transform;
+          item.element.style.transform=transform;
+        }
+        item.projectedX=(item.x+ox).toFixed(2);item.projectedY=(item.y+oy).toFixed(2);
       });
       lens.edges.forEach(function(edge){
         setCoordinate(edge, 'x1',edge.a.projectedX);setCoordinate(edge, 'y1',edge.a.projectedY);
         setCoordinate(edge, 'x2',edge.b.projectedX);setCoordinate(edge, 'y2',edge.b.projectedY);
       });
     }
-    function setLensStyle(item, name, value){
-      if(item.styles[name] === value) return;
-      item.styles[name] = value;
-      item.element.style.setProperty(name, value);
-    }
     function setStyle(element, name, value){
       if(element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
     }
     function setCoordinate(edge, name, value){
-      value = value.toFixed(2);
       if(edge[name] === value) return;
       edge[name] = value;
       edge.line.setAttribute(name, value);
@@ -575,7 +575,7 @@
       var elements=[{id:host.id,element:core}].concat(visibleFriends.map(function(friend){return {id:friend.id,element:nodeById[friend.id]};}));
       // 先批量读取图片与按钮位置，再写入 transform-origin，避免读写交错。
       elements.forEach(function(item){
-        item.element.style.setProperty('--lens-x','0px');item.element.style.setProperty('--lens-y','0px');item.element.style.setProperty('--lens-scale','1');
+        item.element.style.transform='';
       });
       var worldRect = world.getBoundingClientRect();
       // 过场期间 main 会缩放；getBoundingClientRect 会得到缩放后的视觉尺寸，
@@ -598,7 +598,7 @@
         var imageRect=img ? img.getBoundingClientRect() : elementRect;
         var centerY=imageRect.top + imageRect.height/2;
         item.originY = (centerY - elementRect.top) / visualScale;
-        var projected={id:item.id,element:item.element,styles:Object.create(null),
+        var projected={id:item.id,element:item.element,
           x:(imageRect.left - worldRect.left + imageRect.width/2) * layoutWidth / worldRect.width,
           y:(centerY - worldRect.top) / visualScale};
         lens.items.push(projected);itemById[item.id]=projected;

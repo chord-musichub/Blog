@@ -1,5 +1,6 @@
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
+const {ready,setupVisitor} = require('./helpers/interaction-fixture.cjs');
 const base = process.env.BLOG_TEST_URL || 'http://127.0.0.1:8080';
 
 (async () => {
@@ -8,7 +9,8 @@ const base = process.env.BLOG_TEST_URL || 'http://127.0.0.1:8080';
   for (const [width,reduced] of [[1440,false],[390,false],[1440,true]]) {
    const page = await browser.newPage({viewport:{width,height:900},isMobile:width<981,hasTouch:width<981,reducedMotion:reduced?'reduce':'no-preference'});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(base+'/friends/');await page.waitForTimeout(1500);
+   await setupVisitor(page);
+   await ready(page,base,'/friends/');await page.waitForTimeout(1000);
    await page.evaluate(() => {
     const coreId=document.querySelector('[data-friend-galaxy]').dataset.focusedFriend;
     window.readGalaxyMotion=()=>{
@@ -28,13 +30,14 @@ const base = process.env.BLOG_TEST_URL || 'http://127.0.0.1:8080';
       error=Math.max(error,Math.min(d(a,u)+d(b,v),d(a,v)+d(b,u))/2);
      }
      return {zoom:matrix.a,x:matrix.e,y:matrix.f,error,
-      lens:[...world.querySelectorAll('.friends-constellation__node,.friends-constellation__core')].map(n=>['--lens-x','--lens-y','--lens-scale'].map(p=>n.style.getPropertyValue(p))),
+      lens:[...world.querySelectorAll('.friends-constellation__node,.friends-constellation__core')].map(n=>getComputedStyle(n).transform),
       lines:[...world.querySelectorAll('[data-edge]')].map(l=>l.getAttribute('class'))};
     };
    });
    await page.mouse.move(width*.52,260);await page.mouse.down();
    await page.mouse.move(width*.69,360,{steps:9});await page.waitForTimeout(150);
    const held=await page.evaluate(()=>readGalaxyMotion());
+   assert(Math.abs(held.x)>10,'drag reaches the galaxy');
    // Crossing avatars during a drag/inertia must not alternate related lines.
    await page.evaluate(()=>{
     for(const node of document.querySelectorAll('[data-friend-id]')){

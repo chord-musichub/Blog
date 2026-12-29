@@ -362,7 +362,7 @@ body:has(.friends-constellation) .modern-site-header .header-icons .icon-btn{ co
 .friends-constellation__world img{user-select:none;-webkit-user-drag:none;}
 /* A soft central lens: the actual nodes and lines share the same projection. */
 .friends-constellation__world :is(.friends-constellation__node,.friends-constellation__core){
-  transform:translate(calc(-50% + var(--lens-x,0px)),calc(-50% + var(--lens-y,0px))) scale(var(--lens-scale,1));
+  transform:translate(-50%,-50%);
   transform-origin:50% var(--lens-origin-y,50%);
   transition:filter .2s ease;
   /* Only the world needs a forced compositing layer. Let the browser raster

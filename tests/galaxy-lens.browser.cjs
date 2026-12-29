@@ -4,6 +4,21 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 fs.mkdirSync('local-only/galaxy-lens',{recursive:true});
+async function checkTrails(page,desktop){
+ const layer=page.locator('.songline-starstream-layer');
+ assert.equal(await layer.count(),1,'Exactly one planetary-trail layer');
+ if(!desktop){
+  assert.equal(await layer.locator('canvas, animate').count(),0);
+  assert.equal(await layer.locator('svg path').count(),6,'Three static mobile tracks and highlights');
+  return;
+ }
+ const canvas=layer.locator('canvas');
+ assert.equal(await canvas.count(),1);
+ assert.equal(await layer.locator('svg').count(),0,'No duplicate desktop surface');
+ const first=await canvas.evaluate(c=>c.toDataURL());
+ await page.waitForTimeout(160);
+ assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),first,'Desktop orbit is moving');
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:'msedge'});
  try{
@@ -49,7 +64,8 @@ fs.mkdirSync('local-only/galaxy-lens',{recursive:true});
      const reverse=Math.hypot(ends[0].x-targetB.x,ends[0].y-targetB.y)+Math.hypot(ends[1].x-targetA.x,ends[1].y-targetA.y);
      maxError=Math.max(maxError,Math.min(direct,reverse)/2);
     }
-    return {maxError,coreScale:Number(world.querySelector('.friends-constellation__core').style.getPropertyValue('--lens-scale')),scales:nodes.map(n=>Number(n.style.getPropertyValue('--lens-scale'))),blur:getComputedStyle(document.querySelector('.friends-constellation__edge-vignette'),'::before').backdropFilter};
+    const scale=n=>new DOMMatrixReadOnly(getComputedStyle(n).transform).a;
+    return {maxError,coreScale:scale(world.querySelector('.friends-constellation__core')),scales:nodes.map(scale),blur:getComputedStyle(document.querySelector('.friends-constellation__edge-vignette'),'::before').backdropFilter};
    });
    const initial=await inspect(); console.log(width,'initial',initial);
    assert.ok(initial.coreScale > 1.4,`${width}: center magnification remains visible`);
@@ -67,9 +83,7 @@ fs.mkdirSync('local-only/galaxy-lens',{recursive:true});
     }finally{delete world.getBoundingClientRect;}
    });
    assert.equal(idleReads,0,'Visual viewport events with unchanged layout do not remeasure the star map');
-   const starAnimations=await page.locator('.songline-starstream-layer animate').count();
-   assert.ok(width<981 ? starAnimations===0 : starAnimations>0,`${width}: mobile trails are static; desktop planetary trails animate`);
-   assert.equal(await page.locator('.songline-starstream-layer').count(),1,'Keep the planetary-trail layer on mobile and desktop');
+   await checkTrails(page,width>=981);
    assert.ok(initial.maxError < 2.5,`${width}: initial SVG endpoints drift ${initial.maxError}px`);
    await page.screenshot({path:`local-only/galaxy-lens/${width}-still.png`});
    const count=await page.locator('[data-friend-id]').count();
@@ -106,8 +120,7 @@ fs.mkdirSync('local-only/galaxy-lens',{recursive:true});
    assert((await inspect()).maxError<2.5,'Avatar lines remain attached after zoom');
    await page.setViewportSize({width:width<981?1440:390,height:900});
    await page.waitForTimeout(600);
-   const resizedAnimations=await page.locator('.songline-starstream-layer animate').count();
-   assert.ok(width<981 ? resizedAnimations>0 : resizedAnimations===0,'Planetary trail mode follows the viewport breakpoint');
+   await checkTrails(page,width<981);
    assert((await inspect()).maxError<2.5,'Resize after zoom keeps line endpoints attached');
    assert.deepEqual(errors,[]);await context.close();
   }
