@@ -19,6 +19,11 @@ func (app *App) render(w http.ResponseWriter, name string, data map[string]any) 
 }
 
 func (app *App) handleHealth(w http.ResponseWriter, r *http.Request) {
+	// Deployment probes must reject a failed startup even if an old index exists.
+	if r.URL.Query().Get("startup") == "1" && app.initialBuildFailed {
+		http.Error(w, "initial site build failed", http.StatusServiceUnavailable)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte("ok"))
 }

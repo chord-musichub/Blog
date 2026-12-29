@@ -17,9 +17,11 @@ GIT_CLONE_TIMEOUT="${BLOG_GIT_CLONE_TIMEOUT:-600s}"
 RELEASE_REF="${1:-${BLOG_RELEASE_REF:-main}}"
 RELEASES_DIR="$APP_ROOT/releases"
 SHARED_DIR="$APP_ROOT/shared"
-STAMP="$(date -u +%Y%m%d%H%M%S)"
 HEALTH_WAIT_SECONDS="${BLOG_HEALTH_WAIT_SECONDS:-240}"
 mkdir -p "$RELEASES_DIR"
+source "$(dirname "${BASH_SOURCE[0]}")/release-common.sh"
+check_build_space
+STAMP="$(date -u +%Y%m%d%H%M%S)"
 WORK_DIR="$(mktemp -d "$RELEASES_DIR/.build-${STAMP}-XXXXXX")"
 # server-update passes ownership of its clean temporary clone; direct calls still fetch.
 SOURCE_DIR="${BLOG_RELEASE_SOURCE:-$WORK_DIR/source}"
@@ -137,18 +139,8 @@ chown -R blog:blog "$RELEASE_DIR"
 ln -sfn "$RELEASE_DIR" "$APP_ROOT/next"
 systemctl restart blog-admin-next.service
 
-for ((attempt = 1; attempt <= HEALTH_WAIT_SECONDS; attempt++)); do
-  if curl --fail --silent --show-error http://127.0.0.1:8081/healthz >/dev/null \
-    && [[ -s "$RELEASE_DIR/build/public/index.html" ]]; then
-    echo
-    echo "候选版本已就绪：$RELEASE_DIR"
-    echo "请在服务器本机检查：curl -I http://127.0.0.1:8081/healthz"
-    echo "确认后执行：sudo bash $RELEASE_DIR/deploy/release-promote.sh"
-    trap - EXIT
-    exit 0
-  fi
-  sleep 1
-done
-
-echo "候选版本未在 ${HEALTH_WAIT_SECONDS} 秒内通过健康检查并生成公开首页。请查看：journalctl -u blog-admin-next.service -n 100 --no-pager" >&2
-exit 1
+wait_for_release 8081 "$RELEASE_DIR" blog-admin-next.service
+echo "候选版本已就绪：$RELEASE_DIR"
+echo "请在服务器本机检查：curl -I http://127.0.0.1:8081/healthz?startup=1"
+echo "确认后执行：sudo bash $RELEASE_DIR/deploy/release-promote.sh"
+trap - EXIT

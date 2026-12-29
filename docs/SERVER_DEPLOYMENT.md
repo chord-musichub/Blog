@@ -117,7 +117,28 @@ curl -I http://127.0.0.1:8081/healthz
 sudo journalctl -u blog-admin-next.service -n 100 --no-pager
 ```
 
-首次 Hugo 构建可能需要一到三分钟；发布脚本默认等待四分钟。若服务器较慢，可临时加上 `BLOG_HEALTH_WAIT_SECONDS=360`。
+首次 Hugo 构建可能需要一到三分钟，发布脚本默认等待四分钟。若服务器较慢，可临时加上 `BLOG_HEALTH_WAIT_SECONDS=360`。普通 `/healthz` 仅表示进程可响应。发布脚本还检查 `/healthz?startup=1` 和非空首页，首次 Hugo 构建失败会返回 503 并立即终止等待。此标记只反映本次进程启动，排除故障后重新构建候选版。若当前进程日志可用，脚本会一并输出构建错误。
+
+## 磁盘满时清理历史版本
+
+在**本地项目根目录**执行，使用项目已有的 `server` SSH 远端和服务器的 Python 3。脚本从标准输入运行，不需要先推送、在服务器安装脚本或重启服务。首次清理前请等旧版发布命令退出，期间不要手动切换链接或回滚。
+
+```bash
+bash deploy/push-server.sh --prune-preview
+```
+
+先核对保护的版本、待删除路径和预计占用。确认不要这些历史版本后，再执行以下命令。此操作不可撤销，会按当时的目录和链接重新计算清单。
+
+```bash
+bash deploy/push-server.sh --prune-apply
+```
+
+清理完成后会显示磁盘可用空间。若仍不足，在服务器运行 `df -h /opt/songline-blog /tmp`、`df -i /opt/songline-blog` 和 `du -xhd1 /opt/songline-blog` 检查其他占用，不要删除 `shared/` 或强制提升未构建完成的候选版。空间恢复后，将本地部署改动提交到 main，按下方常规流程重新发布即可。
+
+- 正式版通过启动检查后自动清理。候选构建、切换失败和回滚不触发清理。清理出错会警告，不撤销已成功的切换。
+- 保护 `current`、`next` 指向的版本，另按目录名中的 UTC 时间保留最近 5 个有程序和首页的历史版本。自动清理还保护刚替换的正式版。只识别约定命名、具备发布脚本并链接共享数据的目录，兼容旧版目录结构。未完成的非活动版本和可识别的 `.build-*` 临时克隆在 24 小时后才可清理。跳过挂载目录、独立数据、未知目录、`.bundle-*` 及备份。清理和新版发布使用同一把目录锁。
+- `songline-blog-update` 拉取前要求 `/tmp` 至少有 512 MiB 可用，发布目录拉取前及构建前默认至少有 2048 MiB 可用。门槛不保证足够容纳任意大小的发布包或运行数据。可在服务器运行发布命令时设置 `BLOG_MIN_FREE_MIB` 和 `BLOG_KEEP_RELEASES`（至少 1）。部署脚本读取调用进程的环境，不读取服务的 `blog-admin.env`。
+- 新版上线后也能在服务器直接运行 `sudo python3 -I -B /opt/songline-blog/current/deploy/prune-releases.py` 预览。追加 `--apply` 才实际清理。
 
 ## 配置 Nginx 与首次切换
 

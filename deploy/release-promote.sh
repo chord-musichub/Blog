@@ -16,18 +16,7 @@ HEALTH_WAIT_SECONDS="${BLOG_HEALTH_WAIT_SECONDS:-60}"
 if ! [[ "$HEALTH_WAIT_SECONDS" =~ ^[1-9][0-9]*$ ]]; then
   HEALTH_WAIT_SECONDS=60
 fi
-
-wait_for_health() {
-  local address="$1"
-  local attempt
-  for ((attempt = 1; attempt <= HEALTH_WAIT_SECONDS; attempt++)); do
-    if curl --fail --silent "$address" >/dev/null; then
-      return 0
-    fi
-    sleep 1
-  done
-  return 1
-}
+source "$(dirname "${BASH_SOURCE[0]}")/release-common.sh"
 
 if [[ ! -x "$NEXT_LINK/blog-admin" ]]; then
   echo "没有可提升的 next 版本：$NEXT_LINK/blog-admin 不存在。" >&2
@@ -39,7 +28,7 @@ if [[ ! -s "$NEXT_LINK/build/public/index.html" ]]; then
   exit 1
 fi
 
-if ! wait_for_health http://127.0.0.1:8081/healthz; then
+if ! wait_for_release 8081 "$NEXT_LINK" blog-admin-next.service; then
   echo "next 版本健康检查失败，未切换。" >&2
   exit 1
 fi
@@ -53,9 +42,12 @@ fi
 systemctl stop blog-admin-next.service
 ln -sfn "$NEXT_TARGET" "$CURRENT_LINK"
 
-if systemctl restart blog-admin.service && wait_for_health http://127.0.0.1:8080/healthz; then
+if systemctl restart blog-admin.service && wait_for_release 8080 "$CURRENT_LINK" blog-admin.service; then
   echo "已切换到 $NEXT_TARGET"
   [[ -n "$PREVIOUS_TARGET" ]] && echo "上一版本：$PREVIOUS_TARGET"
+  if ! BLOG_APP_ROOT="$APP_ROOT" python3 -I -B "$NEXT_TARGET/deploy/prune-releases.py" --apply --previous "$PREVIOUS_TARGET"; then
+    echo "警告：正式版已上线，但历史版本清理未完成。请检查磁盘和上方日志。" >&2
+  fi
   exit 0
 fi
 

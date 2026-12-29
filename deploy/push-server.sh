@@ -6,8 +6,10 @@ case "${1:-}" in
   '') mode=push ;;
   --candidate) mode=candidate ;;
   --promote) mode=promote ;;
+  --prune-preview|--prune-apply) mode="$1" ;;
   -h|--help)
-    echo '用法：bash deploy/push-server.sh [--candidate | --promote]'
+    echo '用法：bash deploy/push-server.sh [--candidate | --promote | --prune-preview | --prune-apply]'
+    echo '--prune-preview 仅预览，--prune-apply 清理历史版本。两者都不推送或重启服务。'
     echo '默认只推送本地 main。--candidate 同时构建预览版，--promote 构建并切换正式版。'
     exit 0 ;;
   *) echo '未知参数，请使用 --help 查看用法。' >&2; exit 2 ;;
@@ -24,6 +26,12 @@ if [[ ! "$url" =~ ^(root@[a-zA-Z0-9._-]+):/root/songline-blog\.git$ ]]; then
   exit 1
 fi
 host="${BASH_REMATCH[1]}"
+if [[ "$mode" == --prune-* ]]; then
+  # Stream the local script even if the server has no free space for an update.
+  args=''
+  if [[ "$mode" == --prune-apply ]]; then args=' --apply'; fi
+  exec ssh "$host" "python3 -I -B -$args" < deploy/prune-releases.py
+fi
 # 双端发布在启动时已锁定 main，避免并行推送期间新提交导致两端版本不同。
 revision="$(git rev-parse --verify --end-of-options "${BLOG_PUBLISH_REVISION:-refs/heads/main}^{commit}")"
 echo "准备推送本地 main $revision 到 $host"

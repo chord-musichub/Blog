@@ -56,11 +56,14 @@ type Config struct {
 
 // App 保存 HTTP 服务运行所需的共享依赖和构建锁。
 type App struct {
-	cfg          Config
-	store        *Store
-	tpl          *template.Template
-	limiter      *Limiter
-	startedAt    time.Time
+	cfg       Config
+	store     *Store
+	tpl       *template.Template
+	limiter   *Limiter
+	startedAt time.Time
+	// 在启动 HTTP 服务前记录一次，只用于发布检查。
+	initialBuildFailed bool
+
 	buildMu      sync.Mutex
 	indexNow     *indexNow
 	articleMu    sync.Mutex

@@ -42,6 +42,7 @@ func Run() {
 		}
 	}()
 	if err := app.runHugo(context.Background()); err != nil {
+		app.initialBuildFailed = true
 		log.Printf("initial site build error: %v", err)
 	}
 	srv := newHTTPServer(cfg, app)

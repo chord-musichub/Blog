@@ -18,8 +18,15 @@ APP_ROOT="${BLOG_APP_ROOT:-/opt/songline-blog}"
 BUNDLE="$1"
 RELEASES_DIR="$APP_ROOT/releases"
 SHARED_DIR="$APP_ROOT/shared"
-STAMP="$(date -u +%Y%m%d%H%M%S)"
 HEALTH_WAIT_SECONDS="${BLOG_HEALTH_WAIT_SECONDS:-240}"
+if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
+  source "$(dirname "${BASH_SOURCE[0]}")/release-common.sh"
+else
+  # The documented tar | bash -s invocation has no script directory.
+  source <(tar -xOzf "$BUNDLE" source/deploy/release-common.sh | sed 's/\r$//')
+fi
+check_build_space
+STAMP="$(date -u +%Y%m%d%H%M%S)"
 WORK_DIR="$(mktemp -d "$RELEASES_DIR/.bundle-${STAMP}-XXXXXX")"
 SOURCE_DIR="$WORK_DIR/source"
 RUNTIME_DIR="$WORK_DIR/runtime"
@@ -112,18 +119,7 @@ chown -R blog:blog "$RELEASE_DIR"
 ln -sfn "$RELEASE_DIR" "$APP_ROOT/next"
 systemctl restart blog-admin-next.service
 
-for ((attempt = 1; attempt <= HEALTH_WAIT_SECONDS; attempt++)); do
-  if curl --fail --silent --show-error http://127.0.0.1:8081/healthz >/dev/null \
-    && [[ -s "$RELEASE_DIR/build/public/index.html" ]]; then
-    echo "候选版本已就绪：$RELEASE_DIR"
-    echo "线上数据备份：$BACKUP_PATH"
-    echo "确认后执行：sudo bash $RELEASE_DIR/deploy/release-promote.sh"
-    trap - EXIT
-    rm -rf -- "$WORK_DIR"
-    exit 0
-  fi
-  sleep 1
-done
-
-echo "候选版本未通过健康检查或未生成公开首页；运行数据已保留在 $BACKUP_PATH，可据此恢复。" >&2
-exit 1
+echo "线上数据备份：$BACKUP_PATH"
+wait_for_release 8081 "$RELEASE_DIR" blog-admin-next.service
+echo "候选版本已就绪：$RELEASE_DIR"
+echo "确认后执行：sudo bash $RELEASE_DIR/deploy/release-promote.sh"

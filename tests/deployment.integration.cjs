@@ -20,7 +20,7 @@ function fixture(t, extra = {}) {
     assert(guard.test(code),'fixture must identify the privilege guard: '+name);
     fs.writeFileSync(path.join(source,'deploy',name),code.replace(guard,'if false; then'));
   }
-  for (const name of ['push-server.sh','publish.sh']) {
+  for (const name of ['push-server.sh','publish.sh','prune-releases.py','release-common.sh']) {
     fs.copyFileSync(path.join(repo,'deploy',name),path.join(source,'deploy',name));
   }
   fs.writeFileSync(path.join(source,'go.mod'),'module fixture\n');
@@ -64,6 +64,8 @@ if name == 'git':
     sys.exit(result.returncode)
 elif name == 'date':
     print('20261025000000')
+elif name == 'curl' and '--write-out' in args:
+    print('503' if os.environ.get('TEST_STARTUP_FAIL','never') in args[-1] and 'startup=1' in args[-1] else '200')
 elif name == 'go':
     if os.environ.get('TEST_BUILD_FAIL'): sys.exit(1)
     output = pathlib.Path(args[args.index('-o')+1]); output.write_text('#!/bin/sh\\nexit 0\\n'); output.chmod(0o755)
@@ -90,11 +92,11 @@ elif name == 'nginx': sys.exit(1)
 `;
   const shimPath = path.join(bin,'shim');fs.writeFileSync(shimPath,shim,{mode:0o755});
   for (const name of ['git','go','hugo','install','chown','systemctl','curl','sleep','nginx','date']) fs.symlinkSync(shimPath,path.join(bin,name));
-  const env = {...process.env, PATH:bin+path.delimiter+process.env.PATH, BLOG_APP_ROOT:app, BLOG_REPOSITORY_URL:source, BLOG_HEALTH_WAIT_SECONDS:'1', TEST_REAL_GIT:git, TEST_COMMAND_LOG:log, ...extra};
+  const env = {...process.env, PATH:bin+path.delimiter+process.env.PATH, BLOG_APP_ROOT:app, BLOG_REPOSITORY_URL:source, BLOG_MIN_FREE_MIB:'1', BLOG_HEALTH_WAIT_SECONDS:'1', TEST_REAL_GIT:git, TEST_COMMAND_LOG:log, ...extra};
   const run = (name,args=[],overrides={}) => spawnSync('bash',[path.join(source,'deploy',name),...args],{env:{...env,...overrides},encoding:'utf8',timeout:15000});
   const clones = () => fs.readFileSync(log,'utf8').trim().split('\n').map(JSON.parse).filter(([name,args])=>name==='git'&&args[0]==='clone').length;
   const unchanged = () => assert.equal(fs.readFileSync(path.join(app,'shared/data/keep.json'),'utf8'),'keep existing data');
-  return {root,source,app,env,revision,run,clones,unchanged};
+  return {root,source,app,env,revision,run,clones,unchanged,log};
 }
 
 test('iteration reuses one checkout and leaves stable serving until promotion',t=>{
@@ -186,7 +188,9 @@ test('same-second bundle imports keep separate candidates and pre-import backups
   execFileSync('tar',['-C',bundleRoot,'-czf',bundle,'source','runtime']);
   const candidates=[],assetVersions=[];
   for (let attempt=0;attempt<2;attempt++) {
-    const result=f.run('release-from-bundle.sh',[bundle]);assert.equal(result.status,0,result.stderr+result.stdout);
+    const result=attempt===0 ? f.run('release-from-bundle.sh',[bundle]) :
+      spawnSync('bash',['-s','--',bundle],{env:f.env,encoding:'utf8',input:fs.readFileSync(path.join(f.source,'deploy/release-from-bundle.sh'))});
+    assert.equal(result.status,0,result.stderr+result.stdout);
     candidates.push(fs.realpathSync(path.join(f.app,'next')));
     assetVersions.push(JSON.parse(fs.readFileSync(path.join(f.app,'shared/data/build.json'),'utf8')).asset_version);
     assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');
@@ -215,6 +219,7 @@ esac
 [[ " $* " == *" root@fixture.invalid "* ]] || exit 90
 cmd="\${!#}"
 case "$cmd" in
+  "python3 -I -B -"|"python3 -I -B - --apply") exec bash -c "$cmd" ;;
   "bash -se") sed "s|/root/songline-blog.git|$TEST_BARE|g" | bash -se ;;
   "git-receive-pack '/root/songline-blog.git'") exec "$TEST_REAL_GIT" receive-pack "$TEST_BARE" ;;
   "flock -n /root/songline-blog.git/deploy.lock "*)
@@ -275,6 +280,105 @@ function dualPublish(t) {
   const head = dir => execFileSync(git,['-C',dir,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
   return {...f,origin,head};
 }
+
+function makeHistory(f, count) {
+  return Array.from({length:count}, (_, n) => {
+    const name = '2026010100000'+n+'-a123456'+(n ? '-ABC123' : '');
+    const dir = path.join(f.app,'releases',name);
+    const base = n ? path.join(dir,'runtime') : dir;
+    fs.mkdirSync(path.join(base,'content'),{recursive:true});
+    for (const key of ['data','content/posts','content/friends','content/tags']) {
+      fs.mkdirSync(path.join(f.app,'shared',key),{recursive:true});
+      fs.symlinkSync(path.join(f.app,'shared',key),path.join(base,key));
+    }
+    fs.mkdirSync(path.join(dir,'deploy'));
+    fs.writeFileSync(path.join(dir,'deploy/release-promote.sh'),'');
+    fs.mkdirSync(path.join(dir,'build/public'),{recursive:true});
+    fs.writeFileSync(path.join(dir,'blog-admin'),'binary');
+    fs.writeFileSync(path.join(dir,'build/public/index.html'),'homepage');
+    fs.symlinkSync('build/public',path.join(dir,'published'));
+    return dir;
+  });
+}
+
+test('streamed cleanup on an old server previews first and protects active versions, data and unrelated directories',t=>{
+  const f=localPush(t),history=makeHistory(f,9);
+  const active=history.slice(1,3);
+  fs.unlinkSync(path.join(f.app,'current'));
+  fs.symlinkSync(active[0],path.join(f.app,'current'));
+  fs.symlinkSync(active[1],path.join(f.app,'next'));
+  const releases=path.join(f.app,'releases');
+  const stale=path.join(releases,'.build-20260101000000-abc123');
+  fs.mkdirSync(path.join(stale,'source/.git'),{recursive:true});
+  fs.utimesSync(stale,1,1);
+  const preserve=['.bundle-20260101000000-abc123','.build-20260102000000-abc123','other','20250101000000-abcdef0'];
+  for(const name of preserve) fs.mkdirSync(path.join(releases,name));
+  fs.symlinkSync(path.join(f.app,'shared'),path.join(releases,'20250101000001-abcdef0'));
+  const preview=f.run('push-server.sh',['--prune-preview']);
+  assert.equal(preview.status,0,preview.stderr);
+  assert.match(preview.stdout,/仅预览/);
+  assert.match(preview.stdout,/待清理目录约占/);
+  assert(history.every(dir=>fs.existsSync(dir)));
+  const result=f.run('push-server.sh',['--prune-apply']);
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(history.map(dir=>fs.existsSync(dir)),[false,true,true,false,true,true,true,true,true]);
+  assert(!fs.existsSync(stale));
+  assert(preserve.every(name=>fs.existsSync(path.join(releases,name))));
+  assert(!fs.existsSync(f.bare),'cleanup must not initialize or push a repository');
+  f.unchanged();
+});
+
+test('cleanup rejects dangling live links, unsafe retention, concurrent deploys and independent runtime data',t=>{
+  const f=localPush(t),history=makeHistory(f,3);
+  const apply=()=>f.run('push-server.sh',['--prune-apply']);
+  f.env.BLOG_KEEP_RELEASES='0';
+  assert.notEqual(apply().status,0);
+  f.env.BLOG_KEEP_RELEASES='1';
+  fs.symlinkSync('missing',path.join(f.app,'next'));
+  assert.notEqual(apply().status,0);
+  fs.unlinkSync(path.join(f.app,'next'));
+  const locked=spawnSync('flock',['-n',f.app,'bash',path.join(f.source,'deploy/push-server.sh'),'--prune-apply'],{env:f.env,encoding:'utf8'});
+  assert.notEqual(locked.status,0);
+  assert.match(locked.stderr,/已有发布/);
+  assert(history.every(dir=>fs.existsSync(dir)));
+  const localData=path.join(history[0],'data');
+  fs.unlinkSync(localData);fs.mkdirSync(localData);
+  assert.equal(apply().status,0);
+  assert(fs.existsSync(localData));
+  assert(!fs.existsSync(history[1]));
+  f.unchanged();
+});
+
+test('disk preflight aborts before fetching and leaves both releases and shared data alone',t=>{
+  const f=fixture(t,{BLOG_MIN_FREE_MIB:'99999999'});
+  for(const name of ['server-update.sh','release-deploy.sh','release-from-bundle.sh']){
+    const result=f.run(name,name==='release-from-bundle.sh'?['archive']:[]);
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,/磁盘空间不足/);
+  }
+  assert(!fs.existsSync(f.log));
+  assert(!fs.existsSync(path.join(f.app,'shared/data/build.json')));
+  assert.deepEqual(fs.readdirSync(path.join(f.app,'releases')),['stable']);
+  f.unchanged();
+});
+
+test('startup error rejects even a nonempty homepage, rolls back and skips cleanup until success',t=>{
+  const f=fixture(t,{BLOG_KEEP_RELEASES:'1',BLOG_HEALTH_WAIT_SECONDS:'10'});
+  const history=makeHistory(f,2);
+  for(const port of ['8081','8080']){
+    const result=f.run('server-update.sh',['--promote'],{TEST_STARTUP_FAIL:port});
+    assert.equal(result.status,1,result.stderr+result.stdout);
+    assert.match(result.stderr,/首次站点构建失败/);
+    assert.equal(path.basename(fs.realpathSync(path.join(f.app,'current'))),'stable');
+    assert(history.every(dir=>fs.existsSync(dir)));
+  }
+  const result=f.run('server-update.sh',['--promote']);
+  assert.equal(result.status,0,result.stderr);
+  assert.doesNotMatch(result.stderr,/清理未完成/);
+  assert(!fs.existsSync(history[0]));
+  assert(fs.existsSync(path.join(f.app,'releases/stable')));
+  f.unchanged();
+});
 
 test('publish pins the same commit on both remotes and production even when main advances', t => {
   const f=dualPublish(t);

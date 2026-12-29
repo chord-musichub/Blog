@@ -34,6 +34,7 @@ usage() {
 
 可通过环境变量覆盖默认值：BLOG_APP_ROOT、BLOG_REPOSITORY_URL、
 BLOG_RELEASE_REF、GIT_SSH_COMMAND、BLOG_GIT_CLONE_TIMEOUT（默认 600s）。
+BLOG_MIN_FREE_MIB 默认 2048，BLOG_KEEP_RELEASES 默认 5（至少 1）。
 EOF
 }
 
@@ -65,11 +66,27 @@ if [[ ${EUID} -ne 0 ]]; then
     exit 1
 fi
 
-for command in git curl systemctl timeout; do
+for command in git curl systemctl timeout flock; do
     command -v "$command" >/dev/null 2>&1 || {
         echo "缺少命令：$command" >&2
         exit 1
     }
+done
+
+# This entry is also streamed over SSH, before any other release files exist.
+exec 9<"$APP_ROOT"
+flock -n 9 || { echo "已有发布或清理正在进行。" >&2; exit 1; }
+minimum="${BLOG_MIN_FREE_MIB:-2048}"
+[[ "$minimum" =~ ^[1-9][0-9]{0,7}$ ]] || { echo 'BLOG_MIN_FREE_MIB 必须是正整数。' >&2; exit 2; }
+for volume in /tmp "$APP_ROOT/releases"; do
+    [[ -d "$volume" ]] || volume="$APP_ROOT"
+    available="$(df -Pm -- "$volume" | awk 'NR==2 {print $4}')"
+    required="$minimum"
+    if [[ "$volume" == /tmp ]]; then required=512; fi
+    if [[ ! "$available" =~ ^[0-9]+$ ]] || (( available < required )); then
+        echo "磁盘空间不足：$volume 可用 ${available} MiB，至少需 ${required} MiB。请在本地运行 bash deploy/push-server.sh --prune-preview。" >&2
+        exit 1
+    fi
 done
 
 WORK_DIR="$(mktemp -d /tmp/songline-blog-update.XXXXXX)"
