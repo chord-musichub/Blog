@@ -69,6 +69,8 @@
     // page must not turn its fallback into a saved site-wide preference.
     applyTheme(document.documentElement.dataset.adminTheme === "dark" ? "dark" : "light");
     initPasswordToggles();
+    const options={signal:globalThis.SonglineDocumentTransition?.shellSignal};
+    globalThis.addEventListener?.('songline:creator-workspace',initPasswordToggles,options);
     document.addEventListener("click", function(e){
       const btn = e.target.closest("[data-admin-theme-toggle]");
       if(!btn) return;
@@ -78,7 +80,7 @@
         localStorage.setItem("songline-theme", next);
         localStorage.setItem("gexian-admin-theme", next);
       } catch(e) {}
-    },{signal:globalThis.SonglineDocumentTransition?.signal});
+    },options);
   }
 
   if(document.readyState === "loading"){

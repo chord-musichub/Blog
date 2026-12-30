@@ -57,6 +57,19 @@ var legacyMediaPathReplacements = []struct{ old, new string }{
 	{"/uploads/bilibili.png", "/uploads/admin/logo/bilibili.png"},
 }
 
+// Startup and every publish explicitly migrate legacy content. Browsing a
+// workspace should not walk the legacy tree or rewrite live JSON again.
+// A failed startup must still be recoverable from the creator center.
+func (app *App) prepareWorkspaceMedia() error {
+	if app.mediaLayoutReady.Load() {
+		return nil
+	}
+	if err := app.ensureCreatorContentData(); err != nil {
+		return err
+	}
+	return app.ensureCanonicalMediaLayout()
+}
+
 // ensureCanonicalMediaLayout is intentionally idempotent. It is safe to run
 // before every public rebuild: existing target files are never overwritten.
 func (app *App) ensureCanonicalMediaLayout() error {
@@ -71,7 +84,11 @@ func (app *App) ensureCanonicalMediaLayout() error {
 	if err := app.migrateLegacyMediaFiles(); err != nil {
 		return err
 	}
-	return app.migrateLegacyMediaReferences()
+	if err := app.migrateLegacyMediaReferences(); err != nil {
+		return err
+	}
+	app.mediaLayoutReady.Store(true)
+	return nil
 }
 
 // migrateLegacyRuntimeData preserves files from deployments that used

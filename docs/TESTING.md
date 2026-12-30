@@ -63,7 +63,7 @@ BLOG_INTERACTION_BUILD="$fixture" node tests/starstream-render.browser.cjs
 | giscus | `article-comments`、Go 的 `article_comments` 测试 | `article-comments` |
 | 语言与隐私 | `language-switch`、`views` | `language-switch`、`language-work`、`privacy` |
 | 音频与游戏 | `audio-renderer`、`audio-metadata`、`gacha-efficiency`、`reaction-lifecycle`；Go 的 `score_api`、`score_repository` 测试 | `audio-redesign`、`tool-reuse`、`human-interaction` |
-| 创作与媒体 | Go 的 `creator_center`、`content_delete`、`media_library`、`role_permissions` 测试 | `admin-home-navigation`、`editor-workflow`、`content-delete`、`media-library`、`cover-cropper`、`music-navigation` |
+| 创作与媒体 | Go 的 `creator_center`、`content_delete`、`media_library`、`role_permissions` 测试 | `admin-home-navigation`、`admin-workspace`（无音乐切页、预读复用、慢请求抢占与历史返回）、`editor-workflow`、`content-delete`、`media-library`、`cover-cropper`、`music-navigation` |
 
 表中的前端单元入口对应 `tests/<名称>.test.cjs`，浏览器入口对应 `tests/<名称>.browser.cjs`；Go 测试位于 `internal/server/<名称>_test.go`。专项通常需要自己的 fixture，具体准备方法见对应脚本顶部的说明与环境变量。
 

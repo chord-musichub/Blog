@@ -66,13 +66,14 @@ type App struct {
 	// 在启动 HTTP 服务前记录一次，只用于发布检查。
 	initialBuildFailed bool
 
-	publicIndex  atomic.Pointer[contentIndex]
-	buildMu      sync.Mutex
-	indexNow     *indexNow
-	articleMu    sync.Mutex
-	creatorMu    sync.Mutex
-	mediaMu      sync.RWMutex
-	mediaUploads pendingMediaUploads
+	publicIndex      atomic.Pointer[contentIndex]
+	buildMu          sync.Mutex
+	indexNow         *indexNow
+	articleMu        sync.Mutex
+	creatorMu        sync.Mutex
+	mediaMu          sync.RWMutex
+	mediaLayoutReady atomic.Bool
+	mediaUploads     pendingMediaUploads
 	// 运行时统计文件不再占用用户/文章仓储锁，避免小游戏请求阻塞后台操作。
 	viewsMu       sync.Mutex
 	scoresMu      sync.Mutex

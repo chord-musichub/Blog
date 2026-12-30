@@ -105,25 +105,32 @@
     if(backend) return !targetBackend && (sameOrigin || link.hasAttribute('data-document-transition'));
     return targetBackend || link.hasAttribute('data-document-transition');
   }
-  // Keep native navigation for visits without music. A playing tab loads
-  // the same-document handoff only when it actually reaches the creator center.
+  // The creator shell outlives each workspace. Public pages still load the
+  // router only when audio needs to cross the document boundary.
   let lifetime = backend && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let shellLifetime = lifetime ? new AbortController() : null;
+  const navigationURL = document.currentScript.dataset.creatorNavigation;
   let session = null;
+  let moduleTask;
+  function router(){
+    if(!moduleTask) moduleTask = import(navigationURL || '/static/music-navigation.js')
+      .then(module=>session = module.createNavigation(window.SonglineDocumentTransition))
+      .catch(error=>{moduleTask=null;throw error;});
+    return moduleTask;
+  }
   let loading = false;
   function active(){
-    return !!session || !!window.__songlineHomeMusicPlayer?.playing;
+    return !!session?.hasPublicShell || !!window.__songlineHomeMusicPlayer?.playing;
   }
   function visit(url, options={}){
-    if(!active() || url.origin !== location.origin || window.top !== window.self) return false;
+    if(url.origin !== location.origin || window.top !== window.self) return false;
+    if(!active() && !(options.workspace && session)) return false;
     if(!isBackend(url) && !(backend && session?.hasPublicShell)) return false;
     if(loading) return true;
     if(session) session.visit(url,options);
     else {
       loading = true;
-      import('/static/music-navigation.js').then(module=>{
-        session = module.createNavigation(window.SonglineDocumentTransition);
-        session.visit(url,options);
-      }).catch(error=>{
+      router().then(nav=>nav.visit(url,options)).catch(error=>{
         console.warn('[music-navigation]',error);
         if(options.body){
           document.getElementById('article-form')?.resetSubmission?.();
@@ -138,13 +145,22 @@
     handles, isBackend, visit, style,
     get backend(){return backend;},
     get signal(){return lifetime?.signal;},
-    switchPage(base){
+    get shellSignal(){return shellLifetime?.signal;},
+    switchPage(base, keepShell=false){
+      if(!keepShell){
+        shellLifetime?.abort();
+        shellLifetime = base ? new AbortController() : null;
+      }
       lifetime?.abort();
       backend = !!base;
       lifetime = backend ? new AbortController() : null;
       if(base) backendBase = base;
     }
   };
+  if(navigationURL && window.top===window.self){
+    // A slow/failed import never holds the first click hostage.
+    router().catch(error=>console.warn('[creator-navigation]',error));
+  }
   window.addEventListener('popstate',event=>{
     if(!session || !session.traverse(new URL(location.href),event.state)) return;
     event.stopImmediatePropagation();
@@ -167,7 +183,14 @@
     let url;
     try{ url = new URL(link.href,location.href); }catch(e){ return; }
     const changed = url.pathname !== location.pathname || url.search !== location.search;
-    if((changed || (backend && !url.hash && !link.getAttribute('href').startsWith('#'))) && visit(url)){
+    const workspace = backend && session?.workspaceLink(link,url);
+    if(workspace && !changed && link.closest('.creator-rail,.admin-client-brand')){
+      session.stay();
+      // Preserve native section links, including the admin panel tabs.
+      if(!url.hash && !location.hash) event.preventDefault();
+      return;
+    }
+    if((changed || (backend && !url.hash && !link.getAttribute('href').startsWith('#'))) && visit(url,{workspace,link})){
       event.preventDefault();
       return;
     }

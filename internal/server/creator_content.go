@@ -116,11 +116,7 @@ func (app *App) handleCreatorProjects(w http.ResponseWriter, r *http.Request) {
 	app.creatorMu.Lock()
 	defer app.creatorMu.Unlock()
 	u, _ := app.currentUser(r)
-	if err := app.ensureCreatorContentData(); err != nil {
-		http.Error(w, "初始化项目资料失败: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if err := app.ensureCanonicalMediaLayout(); err != nil {
+	if err := app.prepareWorkspaceMedia(); err != nil {
 		http.Error(w, "迁移项目媒体失败: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -130,7 +126,7 @@ func (app *App) handleCreatorProjects(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		app.renderPage(w, r, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": app.categorizedMediaFiles(u.Username), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "project"})
+		app.renderPage(w, r, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "project"})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -156,7 +152,7 @@ func (app *App) handleCreatorProjects(w http.ResponseWriter, r *http.Request) {
 	} else {
 		item := projectFromRequest(r)
 		if item.Title == "" {
-			app.renderPage(w, r, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": app.categorizedMediaFiles(u.Username), "Error": "项目名称不能为空", "Workspace": "compose", "WorkspacePage": "project"})
+			app.renderPage(w, r, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Error": "项目名称不能为空", "Workspace": "compose", "WorkspacePage": "project"})
 			return
 		}
 		if action == "update" {
@@ -198,11 +194,7 @@ func (app *App) handleCreatorMemories(w http.ResponseWriter, r *http.Request) {
 	app.creatorMu.Lock()
 	defer app.creatorMu.Unlock()
 	u, _ := app.currentUser(r)
-	if err := app.ensureCreatorContentData(); err != nil {
-		http.Error(w, "初始化回忆资料失败: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if err := app.ensureCanonicalMediaLayout(); err != nil {
+	if err := app.prepareWorkspaceMedia(); err != nil {
 		http.Error(w, "迁移回忆媒体失败: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -212,7 +204,7 @@ func (app *App) handleCreatorMemories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		app.renderPage(w, r, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": app.categorizedMediaFiles(u.Username), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "memory"})
+		app.renderPage(w, r, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "memory"})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -238,7 +230,7 @@ func (app *App) handleCreatorMemories(w http.ResponseWriter, r *http.Request) {
 	} else {
 		item := memoryFromRequest(r)
 		if item.Date == "" || item.Title == "" {
-			app.renderPage(w, r, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": app.categorizedMediaFiles(u.Username), "Error": "年月和标题不能为空", "Workspace": "compose", "WorkspacePage": "memory"})
+			app.renderPage(w, r, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Error": "年月和标题不能为空", "Workspace": "compose", "WorkspacePage": "memory"})
 			return
 		}
 		if action == "update" {

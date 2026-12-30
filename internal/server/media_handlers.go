@@ -78,7 +78,7 @@ func (app *App) handleMediaLibrary(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if err := app.ensureCanonicalMediaLayout(); err != nil {
+	if err := app.prepareWorkspaceMedia(); err != nil {
 		http.Error(w, "初始化统一媒体库失败: "+err.Error(), http.StatusInternalServerError)
 		return
 	}

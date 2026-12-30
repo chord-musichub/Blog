@@ -37,7 +37,7 @@
   <script defer src="{{adminAsset "/static/admin-nav.js"}}"></script>
   <script defer src="{{adminAsset "/static/creator-center.js"}}"></script>
   <script defer src="{{adminAsset "/static/resource-readiness.js"}}"></script>
-  <script src="{{adminAsset "/static/document-transition.js"}}" data-backend data-backend-base="{{adminURL "/"}}"></script>
+  <script src="{{adminAsset "/static/document-transition.js"}}" data-backend {{if .Navigation}}data-creator-navigation="{{adminAsset "/static/music-navigation.js"}}" {{end}}data-backend-base="{{adminURL "/"}}"></script>
   {{with .ExtraScript}}<script defer src="{{.}}"></script>{{end}}
 </head>
 {{end}}
@@ -85,7 +85,7 @@
 {{end}}
 
 {{define "admin-client-nav"}}
-<header class="admin-client-nav" data-admin-client-nav data-account-state="{{.AccountState}}" data-base="{{adminURL "/"}}" data-creator="{{.User.Username}}">
+<header class="admin-client-nav" data-admin-client-nav data-creator-role="{{.User.Role}}" data-account-state="{{.AccountState}}" data-base="{{adminURL "/"}}" data-creator="{{.User.Username}}">
   <button class="rail-toggle icon-button" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="creatorRail" data-i18n-attrs="aria-label">{{template "admin-icon" "menu"}}</button>
   <a class="admin-client-brand" href="{{adminURL "/"}}"><img class="creator-brand-mark" src="{{default "/uploads/admin/logo/main_logo.png" .Settings.Site.LogoIcon}}" alt="" data-image-fallback="/uploads/admin/logo/main_logo.png"><span>{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>管理中心</span>{{else}}<span class="i18n-copy" data-i18n-ui>创作中心</span>{{end}}</span></a>
   <div class="admin-client-actions">

@@ -298,3 +298,37 @@ func TestLegacyDefaultAvatarMigratesWithoutManualScript(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceReadsSkipCompletedMediaMigration(t *testing.T) {
+	app, owner, _ := publicationFixture(t)
+	if err := app.prepareWorkspaceMedia(); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a legacy import after startup. Reading unrelated pages must
+	// leave the article file alone, but the next publish must migrate it.
+	path := runtimeDataPath(app.cfg.DataDir, "articles.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	const legacy = `[{"cover":"/uploads/admin/main_logo.png"}]`
+	if err := os.WriteFile(path, []byte(legacy), 0600); err != nil {
+		t.Fatal(err)
+	}
+	handler := app.router()
+	for _, route := range []string{"/compose/projects", "/compose/memories", "/admin/media"} {
+		out := httptest.NewRecorder()
+		handler.ServeHTTP(out, articleRequest(app, http.MethodGet, route, nil, owner))
+		if out.Code != http.StatusOK {
+			t.Fatalf("%s returned %d", route, out.Code)
+		}
+		if data, err := os.ReadFile(path); err != nil || string(data) != legacy {
+			t.Fatalf("%s touched unrelated article data: %q, %v", route, data, err)
+		}
+	}
+	if err := app.ensureCanonicalMediaLayout(); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || !strings.Contains(string(data), "/uploads/admin/logo/main_logo.png") {
+		t.Fatalf("explicit migration skipped imported references: %q, %v", data, err)
+	}
+}

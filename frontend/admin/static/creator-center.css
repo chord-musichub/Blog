@@ -67,6 +67,7 @@ body:has(.creator-rail)>.wrap,body:has(.creator-rail)>main.wrap{max-width:none;m
 .admin-client-links{display:grid;gap:4px}
 .admin-client-links>a{display:flex;align-items:center;gap:12px;padding:10px 14px;color:var(--admin-text);border-radius:6px;position:relative}
 .admin-client-links>a:hover{background:var(--hover)}
+.admin-client-links>a[aria-busy]{color:var(--admin-accent);background:var(--admin-soft)}
 .admin-client-links>a.active{background:var(--admin-soft);color:var(--admin-accent);font-weight:600}
 
 .admin-site-bg-layer{display:none}
@@ -528,7 +529,7 @@ td .actions{gap:8px}
   .rail-toggle[aria-expanded="false"] svg{transform:scaleX(.85)}
   .admin-client-links a .admin-icon{transition:transform .18s ease}
   .admin-client-links a:hover .admin-icon{transform:translateX(2px)}
-  .admin-client-nav[data-loading]::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--admin-accent);pointer-events:none;transform:scaleX(0);transform-origin:left;animation:admin-loading 1.6s .16s ease-out forwards}
+  .admin-client-nav[data-loading]::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--admin-accent);pointer-events:none;transform:scaleX(0);transform-origin:left;animation:admin-loading 1.6s .06s ease-out forwards}
 }
 @media(min-width:701px) and (prefers-reduced-motion:no-preference){
   .creator-rail{transition:width .22s cubic-bezier(.22,.7,.3,1),padding .22s ease}

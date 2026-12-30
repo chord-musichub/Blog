@@ -16,7 +16,7 @@
     musicButton.addEventListener('click', () => loadPlayer(true));
     try{ if(localStorage.getItem('songline-home-music-position')) loadPlayer(false); }catch(e){}
   }
-  const options = {signal:window.SonglineDocumentTransition?.signal};
+  const options = {signal:window.SonglineDocumentTransition?.shellSignal};
   // Login and signed-in pages share the same menu and keyboard behavior.
   function closeMenus(except){
     document.querySelectorAll('.creator-menu[open]').forEach(menu=>{
@@ -77,7 +77,6 @@
   if (!header) return;
   document.body.classList.add('has-admin-client-nav');
   const base = new URL(header.dataset.base, location.href).pathname.replace(/\/$/, '');
-  const path = location.pathname.slice(base.length).replace(/\/$/, '') || '/';
   const rail = document.querySelector('.creator-rail');
   const toggle = header.querySelector('.rail-toggle');
   const root = document.documentElement;
@@ -97,6 +96,7 @@
     '/settings/manuscript':'manuscript','/admin/publication-repair':'reviews','/users/new':'users'
   };
   function sync(){
+    const path = location.pathname.slice(base.length).replace(/\/$/, '') || '/';
     const panels = [...document.querySelectorAll('.admin-workspace-section')];
     const section = location.hash.slice(1) || new URLSearchParams(location.search).get('section');
     const chosen = panels.find(panel => panel.id === section) || panels[0];
@@ -139,6 +139,11 @@
     });
   }
   setOpen(false);
+  window.addEventListener('songline:creator-workspace',()=>{
+    closeMenus();
+    setOpen(false);
+    sync();
+  },options);
   mobile.addEventListener('change',()=>setOpen(false),options);
   window.addEventListener('songline:language-change',()=>setOpen(!backdrop.hidden),options);
   toggle.addEventListener('click',()=>{

@@ -35,7 +35,9 @@ CSS 加载顺序是层叠契约，不能按文件名或大小重排。基础 tok
 
 `page-transition-nav.js` 管理小地图，`page-transition-priority.js` 读取路由优先级，`page-transition-system.js` 管理链接拦截、请求、幕布、内容替换与历史。新增主页面在 `page-navigation-data.html` 配置 route、priority、可见性和网格字段，不维护第二份地图清单。
 
-仅替换 `main.container`，共享导航根据当前页面同步名称与高亮。需要完整文档导航的链接或容器设置 `data-no-page-transition`。公开站到后台使用 `frontend/shared/js/document-transition.js` 的跨文档过渡，后台内部导航保持自身规则。
+仅替换 `main.container`，共享导航根据当前页面同步名称与高亮。需要完整文档导航的链接或容器设置 `data-no-page-transition`。公开站到后台使用 `frontend/shared/js/document-transition.js` 的跨文档过渡，后台内部导航由同一入口按需接入 `music-navigation.js`。
+
+后台同账号的工作区切换会保留顶栏、侧栏和播放器。只在整个导航区域退出时解绑的监听器使用 `SonglineDocumentTransition.shellSignal`，随工作区退出的监听器使用 `signal`。常驻脚本通过 `songline:creator-workspace` 初始化新内容。新增后台页面时核对只读路由和本地脚本清单，登录、账号切换和写入操作不参与预读。
 
 站内切页在幕布进入时解析目标 HTML，预热目标主题场景、缺少的同源样式和已声明的页面脚本。资源按完整版本 URL 去重。覆盖完成后才应用样式、替换正文、按依赖顺序执行脚本。星轨等装饰可以稍后就绪，正文、工具主操作和场景仍按原有规则检查。切页结束或失败后释放临时资源提示，请求失败时回退到完整文档导航。
 
