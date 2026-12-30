@@ -38,7 +38,15 @@ func (app *App) submitArticle(w http.ResponseWriter, r *http.Request, id string,
 			return
 		}
 	}
-	app.redirect(w, r, "/?msg=已提交审核，等待管理员发布", http.StatusSeeOther)
+	app.redirectArticleList(w, r, u, a, "已提交审核，等待管理员发布")
+}
+
+func (app *App) redirectArticleList(w http.ResponseWriter, r *http.Request, u User, a Article, message string) {
+	if canManageArticles(u) && (a.Author != u.Username || r.PostFormValue("from") == "reviews") {
+		app.redirectAdminSection(w, r, "reviews", message)
+		return
+	}
+	app.redirect(w, r, "/?msg="+urlMsg(message), http.StatusSeeOther)
 }
 
 func (app *App) publishArticle(w http.ResponseWriter, r *http.Request, id string, u User) {
@@ -67,10 +75,10 @@ func (app *App) publishArticle(w http.ResponseWriter, r *http.Request, id string
 	}
 	if err := app.runHugo(r.Context()); err != nil {
 		log.Printf("hugo build error: %v", err)
-		app.redirect(w, r, "/admin?msg=已发布，但 Hugo 构建失败，请看服务器日志", http.StatusSeeOther)
+		app.redirectAdminSection(w, r, "reviews", "已发布，但 Hugo 构建失败，请看服务器日志")
 		return
 	}
-	app.redirect(w, r, "/admin?msg=文章已发布", http.StatusSeeOther)
+	app.redirectAdminSection(w, r, "reviews", "文章已发布")
 }
 
 func (app *App) rejectArticle(w http.ResponseWriter, r *http.Request, id string, u User) {
@@ -102,7 +110,7 @@ func (app *App) rejectArticle(w http.ResponseWriter, r *http.Request, id string,
 			return
 		}
 	}
-	app.redirect(w, r, "/admin?msg=已退回", http.StatusSeeOther)
+	app.redirectAdminSection(w, r, "reviews", "已退回")
 }
 
 func (app *App) withdrawArticle(r *http.Request, a Article) error {

@@ -89,6 +89,22 @@ func TestPendingMediaUploadPublishAndCancel(t *testing.T) {
 		t.Fatalf("temporary file remained after publication: %v", err)
 	}
 
+	// Current clients never pass a filename override. Equal original names
+	// must get independent paths without losing the searchable label.
+	for _, data := range []string{"one", "two"} {
+		auto := start()
+		wantStatus(200, request("upload-content", auto, "admin", strings.NewReader(data), owner))
+		wantStatus(200, request("upload-confirm", auto, "admin", strings.NewReader("category=articles"), owner))
+	}
+	stored := map[string]bool{}
+	for _, f := range app.categorizedMediaFiles("admin") {
+		if f.DisplayName() == "original.txt" && strings.HasPrefix(f.Name, "articles/f") {
+			stored[public(f.Path).Body.String()] = true
+		}
+	}
+	if !stored["one"] || !stored["two"] {
+		t.Fatalf("independent names or bytes lost: %+v", stored)
+	}
 	canceled := start()
 	pr, pw := io.Pipe()
 	finished := make(chan *httptest.ResponseRecorder, 1)

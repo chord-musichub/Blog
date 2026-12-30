@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path"
 	"path/filepath"
@@ -157,6 +158,16 @@ func (app *App) removeMediaName(media mediaLibraryContext, name string, change f
 		}
 		return err
 	}
+	// The physical deletion is complete. Stale metadata never applies to a
+	// replacement file, even if cleanup cannot be persisted.
+	if values, err := app.readMediaCategories(media.owner); err == nil {
+		if _, exists := values[filepath.ToSlash(name)]; exists {
+			delete(values, filepath.ToSlash(name))
+			if err := writeJSONFile(app.mediaCategoriesPath(media.owner), values, 0600); err != nil {
+				log.Printf("clean media metadata: %v", err)
+			}
+		}
+	}
 	return nil
 }
 
@@ -197,7 +208,15 @@ func validMediaRelativeName(name string) bool {
 	return true
 }
 
+func (f MediaFile) DisplayName() string {
+	if f.Label != "" {
+		return f.Label
+	}
+	return filepath.Base(f.Name)
+}
+
 type MediaFile struct {
+	Label    string
 	Path     string
 	Name     string
 	Ext      string

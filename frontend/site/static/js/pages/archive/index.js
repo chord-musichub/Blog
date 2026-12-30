@@ -48,6 +48,11 @@
     currentPages.projects = pageNumber(archiveParams.get('project_page'));
     if(archiveParams.get('mode') === 'projects' && recordLists.projects) activeMode = 'projects';
     var tagFilter = archiveParams.get('tag') || '';
+    // Resolve both old literal bookmarks and compact links before matching.
+    const tagKey = value=>text(value).replace(/\s+/gu,'');
+    const activeTag = tagFilter && (searchTerms.find(term=>term.dataset.tagId===tagFilter) ||
+      searchTerms.find(term=>tagKey(term.dataset.archiveSearchTerm)===tagKey(tagFilter)));
+    if(activeTag) tagFilter=activeTag.dataset.archiveSearchTerm;
     // 首页“标签”入口直接打开档案页的搜索抽屉，并保留词条按钮。
     query = archiveParams.get('q') || tagFilter;
     if(input) input.value = query;
@@ -144,6 +149,7 @@
       var url = new URL(window.location.href);
       // Clearing a migrated tag must not restore it on reload. Commit search
       // and paging together, with only one history write per input batch.
+      if(tagFilter && activeTag?.dataset.tagId) url.searchParams.set('tag',activeTag.dataset.tagId);
       if(!tagFilter){
         url.searchParams.delete('tag');
         if(query) url.searchParams.set('q', query); else url.searchParams.delete('q');
@@ -200,7 +206,7 @@
       if(!queryTerms.length && (!normalizedTag || record.dataset.archiveKind !== 'article')) return true;
       var data = searchData.get(record);
       if(!data){
-        data = {haystack:text([record.dataset.title, record.dataset.summary, record.dataset.searchText, record.dataset.tags, record.dataset.author].join(' ')),tags:text(record.dataset.tags).split(',')};
+        data = {haystack:text([record.dataset.title, record.dataset.summary, record.dataset.searchText, record.dataset.tags, record.dataset.author].join(' ')),tags:text(record.dataset.tags).split(',').map(tagKey)};
         searchData.set(record, data);
       }
       var queryMatch = queryTerms.every(function(term){ return data.haystack.indexOf(term) >= 0; });
@@ -208,7 +214,7 @@
       return queryMatch && tagMatch;
     }
     function runSearch(){
-      var queryTerms = terms(query), normalizedTag = text(tagFilter);
+      var queryTerms = tagFilter && query === tagFilter ? [] : terms(query), normalizedTag = tagKey(tagFilter);
       searchTerms.forEach(function(term){ term.setAttribute('aria-pressed', text(query) === text(term.dataset.archiveSearchTerm) ? 'true' : 'false'); });
       ['articles','projects'].forEach(function(mode){
         var matched = records(mode).filter(function(record){ return matches(record, queryTerms, normalizedTag); });

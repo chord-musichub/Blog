@@ -47,7 +47,7 @@ func (app *App) handleNewArticle(w http.ResponseWriter, r *http.Request) {
 	u, _ := app.currentUser(r)
 	if r.Method == http.MethodGet {
 		a := Article{Author: u.Username, Status: stDraft}
-		app.render(w, "editor.html", map[string]any{"User": u, "Article": a, "Mode": "new", "CoverFiles": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Workspace": "editor", "WorkspacePage": "article"})
+		app.renderArticleEditor(w, r, u, a, "", "")
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -105,7 +105,7 @@ func (app *App) saveAccountImageUpload(r *http.Request, username, field, prefix 
 
 func (app *App) handleAccount(w http.ResponseWriter, r *http.Request) {
 	u, _ := app.currentUser(r)
-	coverFiles := listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username))
+	coverFiles := app.categorizedMediaFiles(u.Username)
 	if r.Method == http.MethodGet {
 		app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Flash": r.URL.Query().Get("msg"), "SettingsSection": "account"})
 		return

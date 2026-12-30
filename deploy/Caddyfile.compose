@@ -38,6 +38,16 @@
     header @versionedAssets Cache-Control "public, max-age=31536000, immutable"
 
     # 其余请求均为 Hugo 已生成的公开博客。
+    @oldPost {
+        path /posts/*
+        file {
+            root /srv
+            try_files {path}/songline-redirect.txt
+        }
+    }
+    handle @oldPost {
+        reverse_proxy blog-admin:8080
+    }
     handle {
         root * /srv
         file_server

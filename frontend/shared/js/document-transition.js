@@ -152,7 +152,8 @@
   document.addEventListener('submit',event=>{
     const form = event.target;
     if(!backend || !active() || event.defaultPrevented || form.method !== 'post' || form.target) return;
-    const url = new URL(event.submitter?.getAttribute('formaction') || form.action, location.href);
+    // A successful control named action shadows HTMLFormElement.action.
+    const url = new URL(event.submitter?.getAttribute('formaction') ?? form.getAttribute('action') ?? '', location.href);
     if(!isBackend(url)) return;
     const fields = new FormData(form, event.submitter);
     const body = form.enctype === 'multipart/form-data' ? fields : new URLSearchParams(fields);

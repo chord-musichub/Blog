@@ -461,9 +461,24 @@
           headers:{ 'X-Requested-With':'songline-page-transition' }
         });
         if(!response.ok) throw new Error('request failed: ' + response.status);
+        if(response.redirected && target.pathname.startsWith('/posts/')){
+          const finalURL = new URL(response.url);
+          if(finalURL.origin !== window.location.origin || !finalURL.pathname.startsWith('/posts/')) throw new Error('invalid post redirect');
+          finalURL.hash = target.hash;
+          url = finalURL;
+        }
         return new DOMParser().parseFromString(await response.text(), 'text/html');
       }
       doc = await readPage(url);
+      const oldPost = doc.head.querySelector('meta[name="songline-post-target"]');
+      if(oldPost){
+        const current = new URL(oldPost.content, url.href);
+        if(current.origin !== window.location.origin || !/^\/posts\/[^/]+\/$/.test(current.pathname)) throw new Error('invalid post alias');
+        current.search = url.search;
+        current.hash = url.hash;
+        url = current;
+        doc = await readPage(url);
+      }
       var archiveTarget = doc.head.querySelector('meta[name="songline-archive-target"]');
       if(archiveTarget){
         var target = new URL(archiveTarget.content, url.href);

@@ -63,7 +63,7 @@ BLOG_INTERACTION_BUILD="$fixture" node tests/starstream-render.browser.cjs
 | giscus | `article-comments`、Go 的 `article_comments` 测试 | `article-comments` |
 | 语言与隐私 | `language-switch`、`views` | `language-switch`、`language-work`、`privacy` |
 | 音频与游戏 | `audio-renderer`、`audio-metadata`、`gacha-efficiency`、`reaction-lifecycle`；Go 的 `score_api`、`score_repository` 测试 | `audio-redesign`、`tool-reuse`、`human-interaction` |
-| 创作与媒体 | Go 的 `creator_center`、`content_delete`、`media_library`、`role_permissions` 测试 | `content-delete`、`media-library`、`cover-cropper` |
+| 创作与媒体 | Go 的 `creator_center`、`content_delete`、`media_library`、`role_permissions` 测试 | `admin-home-navigation`、`editor-workflow`、`content-delete`、`media-library`、`cover-cropper`、`music-navigation` |
 
 表中的前端单元入口对应 `tests/<名称>.test.cjs`，浏览器入口对应 `tests/<名称>.browser.cjs`；Go 测试位于 `internal/server/<名称>_test.go`。专项通常需要自己的 fixture，具体准备方法见对应脚本顶部的说明与环境变量。
 
@@ -72,3 +72,9 @@ BLOG_INTERACTION_BUILD="$fixture" node tests/starstream-render.browser.cjs
 公共样式或导航变化至少覆盖首页、档案/公告、文章、朋友与工具，检查深浅主题、桌面/手机、减少动态效果、直开/切页、Back/Forward。动画和页面组件还应检查隐藏与恢复、离场后迟到回调，以及连续多轮操作是否累积节点、监听或任务。
 
 测试截图和 JSON 放在 `local-only/` 或临时目录；记录使用的源码版本、构建路径、浏览器与条件。性能指标的含义与测量条件见[加载与性能维护](PERFORMANCE.md)。
+
+### 网址迁移回归
+
+`ARTICLE_REAL_HUGO=1 go test -mod=vendor ./internal/server -run 'TestChineseArticleRealHugo|TestArticleIndexRollbackAndStats|TestFixedArticleAndTags'` 验证中文旧地址、正式页面、RSS、站点地图、下载链接、评论标识、阅读量合并与兼容模式。需要本地 Hugo。使用 `node --test tests/content-index.test.cjs tests/deployment.integration.cjs` 验证隔离目录下的备份、冲突阻断、发布与回退。请勿指向线上数据。
+
+`python3 -I -B tests/test_nginx_301.py` 在临时目录中验证 Nginx 301 脚本的预览、规则与站点模板一致性、旧目录兼容、重复执行、配置冲突和失败恢复。测试替代 Nginx、systemd 与 HTTP 请求，无需管理员权限。

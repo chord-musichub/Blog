@@ -94,6 +94,18 @@ server {
         proxy_set_header Host $host;
     }
 
+    # Only generated redirect stubs need the app. Normal posts stay static.
+    location ^~ /posts/ {
+        error_page 418 = @songline_post_redirect;
+        if (-f $request_filename/songline-redirect.txt) { return 418; }
+        try_files $uri $uri/ =404;
+        error_page 404 /index.html;
+    }
+    location @songline_post_redirect {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+    }
+
     location / {
         # 未找到的地址保留首页视觉兜底，同时让搜索引擎识别已删除的页面。
         try_files $uri $uri/ =404;

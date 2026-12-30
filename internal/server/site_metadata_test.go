@@ -47,7 +47,11 @@ func TestSiteFormRetainsLegacySettingsAndNewMetadata(t *testing.T) {
 	if !strings.Contains(html, `data-origin="https://deployment.test"`) || !strings.Contains(html, `name="share_image"`) {
 		t.Fatal("missing deployment URL or share settings")
 	}
-	discovery, _, _ := strings.Cut(html, "<details")
+	_, settings, found := strings.Cut(html, `class="card site-discovery"`)
+	discovery, _, _ := strings.Cut(settings, "<details")
+	if !found {
+		t.Fatal("missing search and sharing section")
+	}
 	for _, field := range []string{"favicon", "share_image"} {
 		if strings.Count(html, `name="`+field+`"`) != 1 || !strings.Contains(discovery, `name="`+field+`"`) {
 			t.Fatalf("expected a single visible %s field", field)

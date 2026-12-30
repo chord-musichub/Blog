@@ -34,19 +34,24 @@ func cleanViewPath(raw string) string {
 	if strings.Contains(v, "..") || strings.Contains(v, "\\") {
 		return ""
 	}
-	if len(v) > 240 {
+	if len(v) > 768 {
 		return ""
 	}
 	return v
 }
 
-func (app *App) loadViews() map[string]int {
-	out := map[string]int{}
-	if err := readJSONFile(app.viewsPath(), &out); err != nil {
-		log.Printf("load views error: %v", err)
-		return out
+// Keep the old path as the counter key so a release rollback also sees
+// new visits. Group encoded, decoded and short links without a bulk rewrite.
+func (app *App) viewKey(path string) string {
+	if idx := app.publicIndex.Load(); idx != nil && strings.HasPrefix(path, "/posts/") {
+		decoded, err := url.PathUnescape(path)
+		if err == nil {
+			if key := idx.viewKeys[strings.TrimSuffix(decoded, "/")+"/"]; key != "" {
+				return key
+			}
+		}
 	}
-	return out
+	return path
 }
 
 func (app *App) saveViews(v map[string]int) error {
@@ -63,18 +68,32 @@ func (app *App) handleViewsAPI(w http.ResponseWriter, r *http.Request) {
 	app.viewsMu.Lock()
 	defer app.viewsMu.Unlock()
 
-	views := app.loadViews()
+	views := map[string]int{}
+	if err := readJSONFile(app.viewsPath(), &views); err != nil || views == nil {
+		http.Error(w, `{"error":"read failed"}`, http.StatusInternalServerError)
+		return
+	}
+	key := app.viewKey(path)
+	total := views[key]
+	if strings.HasPrefix(key, "/posts/") {
+		for k, n := range views {
+			if k != key && app.viewKey(k) == key {
+				total += n
+			}
+		}
+	}
 	switch r.Method {
 	case http.MethodGet:
-		_ = json.NewEncoder(w).Encode(viewAPIResponse{Path: path, Views: views[path]})
+		_ = json.NewEncoder(w).Encode(viewAPIResponse{Path: path, Views: total})
 	case http.MethodPost:
-		views[path]++
+		views[key]++
+		total++
 		if err := app.saveViews(views); err != nil {
 			log.Printf("save views error: %v", err)
 			http.Error(w, `{"error":"save failed"}`, http.StatusInternalServerError)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(viewAPIResponse{Path: path, Views: views[path]})
+		_ = json.NewEncoder(w).Encode(viewAPIResponse{Path: path, Views: total})
 	default:
 		http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
 	}

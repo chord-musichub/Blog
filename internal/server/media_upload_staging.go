@@ -226,6 +226,10 @@ func (app *App) handlePendingMediaUpload(w http.ResponseWriter, r *http.Request,
 				}
 				return
 			}
+			if err := app.recordUpload(media, filepath.Join(category, name), upload.name); err != nil {
+				fail(http.StatusInternalServerError, "无法保存素材信息，请重试")
+				return
+			}
 			publicPath := userMediaPublicPath(media.owner, filepath.Join(category, name))
 			upload.location = app.adminURL(mediaLibraryURL(media, "已上传："+publicPath))
 			if err := os.Remove(upload.path); err == nil {

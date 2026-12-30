@@ -15,7 +15,18 @@ func (app *App) router() http.Handler {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("frontend/admin/static"))))
 	mux.HandleFunc("/uploads/", app.handlePublicMedia)
 	// Markdown 源文件属于运行时数据，不能依赖公开站的静态目录或 SPA 兜底规则。
-	mux.Handle("/md-source/", http.StripPrefix("/md-source/", http.FileServer(http.Dir(runtimeMarkdownDir(app.cfg.DataDir)))))
+	sources := http.StripPrefix("/md-source/", http.FileServer(http.Dir(runtimeMarkdownDir(app.cfg.DataDir))))
+	mux.HandleFunc("/md-source/", func(w http.ResponseWriter, r *http.Request) {
+		if idx := app.publicIndex.Load(); idx != nil {
+			if name := idx.sources[r.URL.Path]; name != "" {
+				r = r.Clone(r.Context())
+				r.URL.Path = "/md-source/" + name
+				r.URL.RawPath = ""
+			}
+		}
+		sources.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("/posts/", app.redirectLegacyPost)
 	mux.HandleFunc("/api/views", app.handleViewsAPI)
 	mux.HandleFunc("/api/messages", app.handleMessagesAPI)
 

@@ -18,8 +18,8 @@ func (app *App) handleAdminMessageRoutes(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err := app.deleteMessage(parts[0]); err != nil {
-		app.redirect(w, r, "/admin?msg="+urlMsg(err.Error())+"#messages", http.StatusSeeOther)
+		app.redirectAdminSection(w, r, "messages", err.Error())
 		return
 	}
-	app.redirect(w, r, "/admin?msg=留言已删除#messages", http.StatusSeeOther)
+	app.redirectAdminSection(w, r, "messages", "留言已删除")
 }

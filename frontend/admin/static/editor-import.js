@@ -47,8 +47,8 @@
     setIfBlank('title', title);
     setIfBlank('summary', data.summary || data.description || '');
     setIfBlank('cover', data.cover || data.image || data.banner || '');
-    setIfBlank('tags', data.tags || data.tag || '');
-    setIfBlank('slug', data.slug || '');
+    const tags = data.tags || data.tag || '';
+    setIfBlank('tags', tags.replace(/^\[|\]$/g,'').split(',').map(tag=>tag.trim().replace(/^['"]|['"]$/g,'')).join(', '));
 
     var bodyField = field('body');
     if (bodyField) {

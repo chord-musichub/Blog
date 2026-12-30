@@ -14,6 +14,7 @@ import (
 // Bind each override to the file revision so deleting and re-uploading the same
 // name does not accidentally inherit a previous file's category.
 type mediaCategoryOverride struct {
+	Label    string    `json:"label,omitempty"`
 	Category string    `json:"category"`
 	Size     int64     `json:"size"`
 	Modified time.Time `json:"modified"`
@@ -65,14 +66,17 @@ func (app *App) categorizedMediaFiles(owner string) []MediaFile {
 	for i := range files {
 		value, ok := values[files[i].Name]
 		if ok && value.matches(filepath.Join(dir, files[i].Name)) {
-			files[i].Category = normalizedMediaCategory(value.Category)
+			if value.Category != "" {
+				files[i].Category = normalizedMediaCategory(value.Category)
+			}
+			files[i].Label = value.Label
 		}
 	}
 	return files
 }
 
-// Caller holds mediaMu. Keep overrides for existing files only.
-func (app *App) writeMediaCategory(media mediaLibraryContext, name, category string) error {
+// Caller holds mediaMu. Validate only the changed revision on each upload.
+func (app *App) writeMediaInfo(media mediaLibraryContext, name, category, label string) error {
 	values, err := app.readMediaCategories(media.owner)
 	if err != nil {
 		return err
@@ -84,12 +88,20 @@ func (app *App) writeMediaCategory(media mediaLibraryContext, name, category str
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("只能分类普通媒体文件")
 	}
-	for key, value := range values {
-		if !validMediaRelativeName(key) || !value.matches(filepath.Join(media.dir, key)) {
-			delete(values, key)
-		}
+	key := filepath.ToSlash(name)
+	entry := values[key]
+	if entry.Size != info.Size() || !entry.Modified.Equal(info.ModTime()) {
+		entry = mediaCategoryOverride{}
 	}
-	values[filepath.ToSlash(name)] = mediaCategoryOverride{Category: category, Size: info.Size(), Modified: info.ModTime()}
+	if category != "" {
+		entry.Category = category
+	}
+	if label != "" {
+		entry.Label = label
+	}
+	entry.Size = info.Size()
+	entry.Modified = info.ModTime()
+	values[key] = entry
 	return writeJSONFile(app.mediaCategoriesPath(media.owner), values, 0600)
 }
 
@@ -104,7 +116,11 @@ func (app *App) copyMediaCategory(media mediaLibraryContext, source, target stri
 	if !ok || !value.matches(filepath.Join(media.dir, source)) {
 		return nil
 	}
-	return app.writeMediaCategory(media, target, value.Category)
+	label := value.Label
+	if label != "" && filepath.Ext(target) != filepath.Ext(label) {
+		label = strings.TrimSuffix(label, filepath.Ext(label)) + filepath.Ext(target)
+	}
+	return app.writeMediaInfo(media, target, value.Category, label)
 }
 
 func (app *App) categorizeMediaFile(w http.ResponseWriter, r *http.Request, media mediaLibraryContext) {
@@ -123,7 +139,7 @@ func (app *App) categorizeMediaFile(w http.ResponseWriter, r *http.Request, medi
 		return
 	}
 	app.mediaMu.Lock()
-	err = app.writeMediaCategory(media, name, category)
+	err = app.writeMediaInfo(media, name, category, "")
 	app.mediaMu.Unlock()
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -131,4 +147,38 @@ func (app *App) categorizeMediaFile(w http.ResponseWriter, r *http.Request, medi
 		return
 	}
 	app.redirect(w, r, mediaLibraryURL(media, "分类已更新，图片路径保持不变"), http.StatusSeeOther)
+}
+
+// Store only a display label. Changing it never invalidates a public URL.
+// If metadata fails, roll back just the newly-created exclusive file.
+func (app *App) recordUpload(media mediaLibraryContext, name, original string) error {
+	app.mediaMu.Lock()
+	defer app.mediaMu.Unlock()
+	label := filepath.Base(strings.ReplaceAll(original, `\`, "/"))
+	if err := app.writeMediaInfo(media, name, "", label); err != nil {
+		_ = os.Remove(filepath.Join(media.dir, name))
+		return err
+	}
+	return nil
+}
+
+func (app *App) labelMediaFile(w http.ResponseWriter, r *http.Request, media mediaLibraryContext) {
+	name, err := isMediaPathOwnedBy(media.owner, r.PostFormValue("old_path"))
+	if err != nil {
+		http.Error(w, "无权修改该素材", http.StatusForbidden)
+		return
+	}
+	label := strings.TrimSpace(r.PostFormValue("new_name"))
+	if label == "" || len([]rune(label)) > 255 || strings.ContainsAny(label, "/\\\r\n") {
+		http.Error(w, "请输入有效的显示名称", 400)
+		return
+	}
+	app.mediaMu.Lock()
+	err = app.writeMediaInfo(media, name, "", label)
+	app.mediaMu.Unlock()
+	if err != nil {
+		http.Error(w, "未能更新显示名称", 500)
+		return
+	}
+	app.redirect(w, r, mediaLibraryURL(media, "显示名称已更新"), http.StatusSeeOther)
 }

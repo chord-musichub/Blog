@@ -5,7 +5,6 @@
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
   {{if .Error}}<div class="flash error" role="alert" data-i18n-text>{{.Error}}</div>{{end}}
   <section class="settings-workspace">
-    {{template "settings-sidebar" .}}
     <form method="post" action="{{adminURL "/admin/site"}}" class="settings-detail site-settings" data-site-settings data-origin="{{.PublicOrigin}}">
       <header class="settings-detail-header">
         <h1 data-i18n-ui>站点信息</h1>
@@ -102,7 +101,7 @@
 </main>
 {{template "media-crop-dialog" .}}
 <script src="/static/cover-cropper.js?v=22.12.4"></script>
-<script src="/static/media-upload.js?v=2"></script>
+<script src="/static/media-upload.js?v=4"></script>
 <script src="/static/cover-uploader.js?v=22.12.4"></script>
 <script src="/static/site-settings.js?v=2"></script>
 </body>

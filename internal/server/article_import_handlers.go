@@ -52,14 +52,15 @@ func (app *App) handleUploadArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title := firstNonEmpty(r.FormValue("title"), fm["title"], firstMarkdownHeading(body), strings.TrimSuffix(header.Filename, filepath.Ext(header.Filename)))
-	slug := slugify(firstNonEmpty(r.FormValue("slug"), fm["slug"], strings.TrimSuffix(header.Filename, filepath.Ext(header.Filename)), title))
+	id := newID()
+	slug := articleCode(id)
 	summary := firstNonEmpty(r.FormValue("summary"), fm["summary"], makeSummary(body))
 	cover := cleanAssetPath(firstNonEmpty(r.FormValue("cover"), fm["cover"], fm["image"], fm["banner"]))
 	coverMode := normalizeCoverMode(firstNonEmpty(r.FormValue("cover_mode"), fm["cover_mode"]))
-	tags := splitTags(firstNonEmpty(r.FormValue("tags"), fm["tags"]))
-	accountType := normalizeAccountType(u.Role, u.AccountType)
-	if accountType != accountSystem {
-		tags = filterProtectedNoticeTags(tags)
+	tags := publishedTags(app.store.AllArticles()).normalize(firstNonEmpty(r.FormValue("tags"), fm["tags"]))
+	if issue := checkArticleTags(tags); issue != "" {
+		http.Error(w, issue, http.StatusBadRequest)
+		return
 	}
 	if title == "" || slug == "" {
 		app.render(w, "upload.html", map[string]any{"User": u, "Error": "无法识别标题或 slug，请手动填写"})
@@ -68,7 +69,7 @@ func (app *App) handleUploadArticle(w http.ResponseWriter, r *http.Request) {
 	if app.store.SlugExists(slug, "") {
 		slug = slug + "-" + newID()[:6]
 	}
-	a := Article{ID: newID(), Title: title, Slug: slug, Summary: summary, Cover: cover, CoverMode: coverMode, Tags: tags, Body: body, SourceMD: text, Author: u.Username, Status: stDraft, CreatedAt: time.Now()}
+	a := Article{ID: id, Title: title, Slug: slug, Summary: summary, Cover: cover, CoverMode: coverMode, Tags: tags, Body: body, SourceMD: text, Author: u.Username, Status: stDraft, CreatedAt: time.Now()}
 	uploadIntent := strings.TrimSpace(r.FormValue("upload_intent"))
 	if uploadIntent == "" {
 		// 兼容旧模板的按钮/复选框。
@@ -136,10 +137,6 @@ func (app *App) deleteArticle(w http.ResponseWriter, r *http.Request, id string,
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	destination := "/"
-	if isAdmin(u) || (isOwner(u) && a.Author != u.Username) {
-		destination = "/admin"
-	}
 	if err := app.removeHugoArticle(a); err != nil {
 		http.Error(w, "删除发布文件失败: "+err.Error(), 500)
 		return
@@ -154,8 +151,8 @@ func (app *App) deleteArticle(w http.ResponseWriter, r *http.Request, id string,
 	}
 	if err := app.runHugo(r.Context()); err != nil {
 		log.Printf("hugo build after delete error: %v", err)
-		app.redirect(w, r, destination+"?msg="+urlMsg("后台文章已删除，但公开站重建失败，旧页面可能仍可见，请重试或查看日志"), http.StatusSeeOther)
+		app.redirectArticleList(w, r, u, a, "后台文章已删除，但公开站重建失败，旧页面可能仍可见，请重试或查看日志")
 		return
 	}
-	app.redirect(w, r, destination+"?msg=文章已删除", http.StatusSeeOther)
+	app.redirectArticleList(w, r, u, a, "文章已删除")
 }

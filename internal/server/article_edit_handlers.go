@@ -18,7 +18,27 @@ func (app *App) showEditor(w http.ResponseWriter, r *http.Request, id string, u 
 		http.Error(w, "forbidden", 403)
 		return
 	}
-	app.render(w, "editor.html", map[string]any{"User": u, "Article": a, "Mode": "edit", "Flash": r.URL.Query().Get("msg"), "CoverFiles": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Workspace": "editor", "WorkspacePage": "article"})
+	app.renderArticleEditor(w, r, u, a, "", "")
+}
+
+func (app *App) renderArticleEditor(w http.ResponseWriter, r *http.Request, u User, a Article, field, problem string) {
+	mode := "edit"
+	if a.ID == "" {
+		mode = "new"
+	}
+	flash := ""
+	if r.Method == http.MethodGet {
+		flash = r.URL.Query().Get("msg")
+	}
+	catalog := publishedTags(app.store.AllArticles())
+	a.Tags = catalog.normalize(strings.Join(a.Tags, ","))
+	app.render(w, "editor.html", map[string]any{
+		"TagChoices": catalog.popular,
+		"User":       u, "Article": a, "Mode": mode, "Flash": flash, "Error": problem, "ErrorField": field,
+		"FromReviews": r.FormValue("from") == "reviews",
+		"CoverFiles":  app.categorizedMediaFiles(u.Username),
+		"Workspace":   "editor", "WorkspacePage": "article",
+	})
 }
 
 func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id string, u User) {
@@ -41,9 +61,7 @@ func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id
 		intent = "submit"
 	}
 
-	var a Article
-	var oldPublished Article
-	wasPublished := false
+	var a, oldPublished Article
 	if id == "" {
 		a = Article{Author: u.Username, Status: stDraft}
 	} else {
@@ -57,77 +75,90 @@ func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id
 			return
 		}
 		a = old
-		if a.Status == stPublished {
-			wasPublished = true
+		if old.Status == stPublished {
 			oldPublished = old
-			if !isAdmin(u) {
-				// 仅在全部校验和保存成功后再撤下公开文件。
-				a.Status = stDraft
-				a.PublishedAt = nil
-			}
-		}
-		if a.Status == stPending && intent == "save" {
-			// 对正在审核的稿件点击“保存草稿”，表示作者要继续修改，所以退回草稿。
-			a.Status = stDraft
 		}
 	}
 
 	body := stripUnsafeHTML(r.FormValue("body"))
 	title := strings.TrimSpace(r.FormValue("title"))
-	slug := slugify(r.FormValue("slug"))
+	// Legacy clients may still send explicit slugs. The current editor never
+	// derives the URL from the title, including when importing Markdown.
+	slug := a.Slug
+	if requested := slugify(r.PostFormValue("slug")); requested != "" && (id == "" || a.Slug != articleCode(id)) {
+		slug = requested
+	}
+	if slug == "" {
+		if a.ID == "" {
+			a.ID = newID()
+		}
+		slug = articleCode(a.ID)
+	}
 	summary := strings.TrimSpace(r.FormValue("summary"))
 	cover := cleanAssetPath(r.FormValue("cover"))
 	coverMode := normalizeCoverMode(r.FormValue("cover_mode"))
-	tags := splitTags(r.FormValue("tags"))
-	accountType := normalizeAccountType(u.Role, u.AccountType)
-	if accountType != accountSystem {
-		tags = filterProtectedNoticeTags(tags)
-	}
+	tags := publishedTags(app.store.AllArticles()).normalize(r.FormValue("tags"))
 
-	if title == "" {
-		app.editorError(w, u, a, "标题不能为空")
+	// 校验失败时回显本次输入，保留已保存稿件的 ID 和发布状态。
+	a.Title, a.Summary, a.Cover, a.CoverMode, a.Tags, a.Body = title, summary, cover, coverMode, tags, body
+	input := a
+	input.ID = id
+	switch {
+	case checkArticleTags(tags) != "":
+		app.renderArticleEditor(w, r, u, input, "tags", checkArticleTags(tags))
 		return
-	}
-	if slug == "" {
-		slug = slugify(title)
-	}
-	if slug == "" {
-		app.editorError(w, u, a, "Slug 不能为空，建议用 my-first-post 这种格式")
+	case title == "":
+		app.renderArticleEditor(w, r, u, input, "title", "标题不能为空")
 		return
-	}
-	if len(body) == 0 {
-		app.editorError(w, u, a, "正文不能为空")
+	case slug == "":
+		app.renderArticleEditor(w, r, u, input, "slug", "请填写有效的网址短名，例如 my-first-post")
 		return
-	}
-	if len(body) > 200*1024 {
-		app.editorError(w, u, a, "正文超过 200KB，第一版先限制一下")
+	case len(body) == 0:
+		app.renderArticleEditor(w, r, u, input, "body", "正文不能为空")
 		return
-	}
-	if app.store.SlugExists(slug, a.ID) {
-		app.editorError(w, u, a, "Slug 已被其他文章使用，换一个英文短名")
+	case len(body) > 200*1024:
+		app.renderArticleEditor(w, r, u, input, "body", "正文不能超过 200 KB")
+		return
+	case app.store.SlugExists(slug, a.ID):
+		app.renderArticleEditor(w, r, u, input, "slug", "网址短名已被其他文章使用，请更换")
 		return
 	}
 
 	// 新文章在保存前先生成 ID；否则 Store.SaveArticle 内部生成的 ID 不会回写到当前变量，
 	// 保存后重定向会变成 /articles//edit，导致 404。
-	if a.ID == "" {
-		a.ID = newID()
+	if id == "" {
+		if a.ID == "" {
+			a.ID = newID()
+		}
 		a.CreatedAt = time.Now()
 	}
 
-	a.Title, a.Slug, a.Summary, a.Cover, a.CoverMode, a.Tags, a.Body = title, slug, summary, cover, coverMode, tags, body
+	wasPublished := a.Status == stPublished
+	if wasPublished && !isAdmin(u) {
+		a.Status = stDraft
+		a.PublishedAt = nil
+	}
+	if a.Status == stPending && intent == "save" {
+		a.Status = stDraft
+	}
+	a.Slug = slug
 	// v20.0.8: 编辑器保存/发布后，同步更新 Markdown 源文本。
 	// 公开文章页会用 source_md_url/source_md_b64 重新渲染正文；如果这里保留旧的上传源文件，
 	// 浏览器会先看到新 .Content，随后又被旧 source_md 覆盖，看起来就像“发布后内容没变”。
 	a.SourceMD = body
 	a.RejectNote = ""
 
+	// 管理员自己的文章在工作台和审核列表都有入口，保存后保留来源。
+	redirectEditor := func(message string) {
+		target := "/articles/" + a.ID + "/edit?msg=" + urlMsg(message)
+		if canManageArticles(u) && r.PostFormValue("from") == "reviews" {
+			target += "&from=reviews"
+		}
+		app.redirect(w, r, target, http.StatusSeeOther)
+	}
+
 	shouldWritePublic := wasPublished && isAdmin(u) && intent == "save"
 	if intent == "submit" {
-		if a.Title == "" || a.Slug == "" || a.Body == "" {
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=请先补全文章再提交审核", http.StatusSeeOther)
-			return
-		}
 		a.Status = stPending
 		a.PublishedAt = nil
 	} else if intent == "publish" && isAdmin(u) {
@@ -139,7 +170,7 @@ func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id
 
 	if shouldWritePublic {
 		if err := app.validatePublicationTarget(a); err != nil {
-			app.editorError(w, u, a, err.Error())
+			app.renderArticleEditor(w, r, u, input, "", err.Error())
 			return
 		}
 	}
@@ -157,13 +188,13 @@ func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id
 		}
 		if err := app.runHugo(r.Context()); err != nil {
 			log.Printf("hugo build after article save error: %v", err)
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已保存，但公开站重建失败，请看服务器日志", http.StatusSeeOther)
+			redirectEditor("已保存，但公开站重建失败，请看服务器日志")
 			return
 		}
 		if intent == "publish" {
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已发布到公开站，首页已同步", http.StatusSeeOther)
+			redirectEditor("已发布到公开站，首页已同步")
 		} else {
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已保存修改，并同步到公开站", http.StatusSeeOther)
+			redirectEditor("已保存修改，并同步到公开站")
 		}
 		return
 	}
@@ -174,22 +205,18 @@ func (app *App) createOrUpdateArticle(w http.ResponseWriter, r *http.Request, id
 		}
 		if err := app.runHugo(r.Context()); err != nil {
 			log.Printf("hugo build after article withdrawal: %v", err)
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg="+urlMsg("已保存，但公开站重建失败，旧页面可能仍可见，请重试或查看日志"), http.StatusSeeOther)
+			redirectEditor("已保存，但公开站重建失败，旧页面可能仍可见，请重试或查看日志")
 			return
 		}
 	}
 
 	if intent == "submit" {
 		if canModerate(u) {
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已放入审核队列（测试用），可到审核后台发布", http.StatusSeeOther)
+			redirectEditor("已放入审核队列（测试用），可到审核后台发布")
 		} else {
-			app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已提交给管理员审核，公开站暂不会更新", http.StatusSeeOther)
+			redirectEditor("已提交给管理员审核，公开站暂不会更新")
 		}
 		return
 	}
-	app.redirect(w, r, "/articles/"+a.ID+"/edit?msg=已保存到草稿箱，未提交审核", http.StatusSeeOther)
-}
-
-func (app *App) editorError(w http.ResponseWriter, u User, a Article, msg string) {
-	app.render(w, "editor.html", map[string]any{"User": u, "Article": a, "Mode": "edit", "Error": msg, "CoverFiles": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Workspace": "editor", "WorkspacePage": "article"})
+	redirectEditor("已保存到草稿箱，未提交审核")
 }

@@ -16,6 +16,13 @@ type articleAuthorGroup struct {
 	Articles    []Article
 }
 
+// The normal browser follows the fragment, but a fetch-based music session
+// receives a fragment-free response URL. Keep the same server-selected tab in
+// the query string for both navigation modes.
+func (app *App) redirectAdminSection(w http.ResponseWriter, r *http.Request, section, message string) {
+	app.redirect(w, r, "/admin?msg="+urlMsg(message)+"&section="+section+"#"+section, http.StatusSeeOther)
+}
+
 func articleGroupsByAuthor(articles []Article, users []User, include func(User) bool) []articleAuthorGroup {
 	byName := make(map[string]User, len(users))
 	for _, user := range users {
@@ -83,10 +90,10 @@ func (app *App) handleNewUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := app.runHugo(r.Context()); err != nil {
 		log.Printf("hugo build after create user error: %v", err)
-		app.redirect(w, r, "/admin?msg=作者已创建，但公开站重建失败，请看日志", http.StatusSeeOther)
+		app.redirectAdminSection(w, r, "users", "作者已创建，但公开站重建失败，请看日志")
 		return
 	}
-	app.redirect(w, r, "/admin?msg=作者已创建，公开站已同步", http.StatusSeeOther)
+	app.redirectAdminSection(w, r, "users", "作者已创建，公开站已同步")
 }
 
 func (app *App) handleCleanup(w http.ResponseWriter, r *http.Request) {
@@ -104,7 +111,7 @@ func (app *App) handleCleanup(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		app.redirect(w, r, fmt.Sprintf("/admin?msg=已清理 %d 篇草稿/退回文章", removed), http.StatusSeeOther)
+		app.redirectAdminSection(w, r, "reviews", fmt.Sprintf("已清理 %d 篇草稿/退回文章", removed))
 		return
 	}
 	if mode == "all" {
@@ -115,10 +122,10 @@ func (app *App) handleCleanup(w http.ResponseWriter, r *http.Request) {
 		_ = os.RemoveAll(app.cfg.HugoContentDir)
 		_ = os.MkdirAll(app.cfg.HugoContentDir, 0755)
 		_ = app.runHugo(r.Context())
-		app.redirect(w, r, "/admin?msg=已清空所有文章", http.StatusSeeOther)
+		app.redirectAdminSection(w, r, "reviews", "已清空所有文章")
 		return
 	}
-	app.redirect(w, r, "/admin?msg=未知清理操作", http.StatusSeeOther)
+	app.redirectAdminSection(w, r, "reviews", "未知清理操作")
 }
 
 func (app *App) canAccessArticle(u User, a Article) bool {

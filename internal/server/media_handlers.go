@@ -110,6 +110,8 @@ func (app *App) handleMediaLibrary(w http.ResponseWriter, r *http.Request) {
 			action = strings.TrimSpace(r.FormValue("action"))
 		}
 		switch action {
+		case "label":
+			app.labelMediaFile(w, r, media)
 		case "rename":
 			app.renameMediaFile(w, r, media)
 		case "delete":

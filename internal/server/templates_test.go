@@ -274,7 +274,7 @@ func TestAdministratorNavigationUsesManagementWorkflow(t *testing.T) {
 	}
 }
 
-func TestSettingsPagesRenderAsTwoPaneWorkspace(t *testing.T) {
+func TestSettingsPagesUseOneSharedNavigation(t *testing.T) {
 	previousDir, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -294,11 +294,11 @@ func TestSettingsPagesRenderAsTwoPaneWorkspace(t *testing.T) {
 		response := httptest.NewRecorder()
 		app.render(response, name, data)
 		body := response.Body.String()
-		navigation := "settings-sidebar"
+		navigation := "admin-client-links"
 		if name == "settings_hub.html" {
 			navigation = "settings-overview-list"
 		}
-		if response.Code != http.StatusOK || !strings.Contains(body, "settings-workspace") || !strings.Contains(body, navigation) || !strings.Contains(body, `href="/admin/site"`) {
+		if response.Code != http.StatusOK || !strings.Contains(body, "settings-workspace") || !strings.Contains(body, navigation) || strings.Contains(body, "settings-sidebar") || !strings.Contains(body, `href="/admin/site"`) || !strings.Contains(body, `data-cc-page="theme"`) || !strings.Contains(body, `data-cc-page="manuscript"`) {
 			t.Fatalf("%s did not render settings workspace: status=%d body=%s", name, response.Code, body)
 		}
 	}

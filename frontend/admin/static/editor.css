@@ -1,0 +1,120 @@
+/* The action row stays outside the scrolling manuscript and its preview. */
+.editor-form { --action-height: 64px; }
+.editor-form [aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: -2px; }
+.editor-form .editor-heading {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 15;
+  gap: 10px;
+  padding-block: 10px;
+  margin: -10px 0 6px -10px;
+  background: var(--admin-bg);
+}
+.editor-heading h1 { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-form .editor-heading .badge { margin-left: 0; }
+.editor-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.editor-actions button { min-height: 38px; padding: 8px 16px; }
+.editor-actions .editor-settings-toggle {
+  color: var(--admin-muted);
+  background: transparent;
+  padding-inline: 10px;
+}
+.editor-actions .editor-settings-toggle:is(:hover,[aria-expanded=true]) {
+  color: var(--admin-accent);
+  background: var(--admin-soft);
+}
+.editor-form :is(.editor-columns, .editor-options, input, textarea, select, summary) { scroll-margin-top: 62px; }
+.editor-columns:has(.editor-options[hidden]) { grid-template-columns: minmax(0,1fr); }
+.editor-columns .writing-surface { container-type: inline-size; min-width: 0; overflow: clip; }
+.editor-form .writing-title { padding: 18px 24px; }
+.writing-surface .writing-toolbar {
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--admin-panel);
+  flex-wrap: wrap;
+}
+.writing-toolbar .actions { gap: 2px; }
+.writing-surface:has(#md[hidden]) .writing-toolbar {
+  position: sticky;
+  z-index: 1;
+  top: calc(var(--header-height) + var(--action-height));
+}
+.writing-toolbar .actions button { border-color: transparent; }
+.writing-toolbar .import-label { margin-left: auto; padding: 6px; }
+.writing-toolbar .formatting-toolbar {
+  padding: 0 0 0 10px;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--admin-border);
+}
+.writing-toolbar .formatting-toolbar button { min-width: 34px; padding: 5px; }
+.writing-toolbar .formatting-toolbar button:hover { background: var(--admin-soft); }
+#mdImportStatus:not(:empty) { display: block; padding: 4px 20px; overflow-wrap: anywhere; }
+#article-form #md, .editor-form .writing-preview {
+  min-height: max(340px, calc(100dvh - var(--header-height) - 316px));
+  padding: 20px 24px;
+  font-size: 16px;
+}
+#article-form #md { display: block; }
+.writing-surface .writing-footer { min-height: 46px; padding: 4px 16px; align-items: center; justify-content: start; gap: 14px; }
+.writing-footer .danger { margin-left: auto; color: var(--admin-muted); }
+.writing-footer .danger:hover { color: var(--danger); }
+.editor-options .card { padding: 16px; margin-bottom: 14px; gap: 14px; }
+.editor-options .card h2 { margin-bottom: 10px; }
+.editor-options .cover-preview { cursor: pointer; margin-bottom: 12px; }
+.editor-options .cover-preview:hover { border-color: var(--admin-accent); }
+.editor-options .cover-preview:not(:has(img)) { aspect-ratio: auto; min-height: 82px; }
+.editor-options .summary-input { min-height: 76px; }
+@media (min-width: 901px) {
+  .editor-form .editor-options {
+    position: sticky;
+    top: calc(var(--header-height) + var(--action-height) + 6px);
+    max-height: calc(100dvh - var(--header-height) - var(--action-height) - 12px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@container (max-width: 550px) {
+  .writing-toolbar .formatting-toolbar {
+    flex-basis: 100%;
+    order: 1;
+    border: 0;
+    padding: 0;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+  .writing-surface .writing-toolbar { gap: 4px; padding: 6px 10px; }
+  #article-form #md, .editor-form .writing-preview, .editor-form .writing-title { padding: 14px 16px; }
+}
+@media (max-width: 1000px) {
+  .editor-settings-toggle span { display: none; }
+  .editor-form .editor-heading { gap: 4px; }
+  .editor-actions { gap: 5px; }
+  .editor-actions button { font-size: 13px; padding-inline: 10px; }
+}
+@media (max-width: 900px) {
+  .editor-form { --action-height: 56px; }
+  .editor-form .editor-heading { padding-block: 6px; }
+  .editor-form .editor-options { order: -1; }
+  .editor-options .card { margin-bottom: 0; }
+  .editor-actions button { min-height: 44px; }
+  .editor-heading h1 { font-size: 16px; }
+}
+@media (max-width: 540px), (min-width: 701px) and (max-width: 900px) {
+  .editor-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 430px) {
+  .editor-form .editor-heading .badge { display: none; }
+  .editor-actions button { padding-inline: 8px; }
+}
+@media (max-width: 375px) {
+  .editor-actions button { font-size: 12px; padding-inline: 6px; }
+  .editor-actions { gap: 3px; }
+}
+.article-tags { display:grid;gap:8px;min-width:0 }
+.tag-selected,.tag-suggestions>div { display:flex;flex-wrap:wrap;gap:6px }
+.tag-suggestions>.meta { display:block;margin-bottom:6px;font-size:12px }
+.article-tags button { padding:4px 9px;border-radius:6px;font-size:13px;font-weight:500;min-height:30px;height:auto;max-width:100%;overflow-wrap:anywhere;white-space:normal;background:transparent;border:1px solid var(--admin-border);color:var(--admin-muted) }
+.article-tags button:hover,.tag-selected button { color:var(--admin-accent);background:var(--admin-soft);border-color:transparent }
+@media(max-width:700px){.article-tags button{min-height:38px}}

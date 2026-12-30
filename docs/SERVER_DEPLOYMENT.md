@@ -320,3 +320,46 @@ sudo systemctl reload nginx
 ## 目录版本兼容
 
 新发布版本在 `runtime/` 下链接服务器原有 `shared/data` 和 `shared/content`，共享数据不搬迁。公开输出统一到 `build/public/`；发布脚本创建 `published -> build/public` 兼容链接，因此旧 PUBLIC_DIR 和旧代理配置可以继续使用。更新代理时再切换到本文的新路径，回滚时核对目标版本的输出目录。
+
+## 固定文章网址与存量兼容
+
+日常升级沿用 Git 迭代流程。首次升级建议先构建候选版，核对旧链接，再提升。不要拿本地发布包覆盖线上数据，`release-from-bundle.sh` 的用途是整套替换运行数据。
+
+```sh
+sudo songline-blog-update
+sudo python3 -I -B /opt/songline-blog/next/deploy/content-index.py plan
+sudo python3 -I -B /opt/songline-blog/next/deploy/content-index.py verify
+sudo bash /opt/songline-blog/next/deploy/release-promote.sh
+```
+
+- `plan` 只读，列出当前已发布的中文路径和对应短地址，也报告没有关联记录的文章目录。手写 Hugo 文章和旧文件可能都在此列，不能凭标题自动删除或合并。确实需要核对历史残留时，管理员仍可直接访问 `/write/admin/publication-repair`。
+- Git 候选构建自动执行 `prepare`。首次发现文章库时，将文章、阅读量和已有媒体分类与显示名索引备份到 `/opt/songline-blog/backups/content-index-v1/`，仅保留这份初始快照。此目录有私有草稿，不能公开。它不含图片、音频、视频和账号数据，定期全站备份仍应包含 `shared/`。如果部署目录不同，给脚本传入 `--root`。
+- 候选构建结束及提升前都会核对正式页面和兼容入口。数据冲突、备份空间不足、已发布页面或旧地址缺失时会终止。构建期间请避免同时编辑或发布。候选版与正式版共用运行数据。
+- 现有规范英文地址保留。中文地址使用基于原文章 ID 计算的固定短地址。原稿目录、原 Markdown 和媒体路径不搬家。旧路径、编码路径和新路径共享阅读量，沿用原计数键，避免批量改写历史数据。评论沿用原 ID。没有文章 ID 的手写页面保留原路径。已删除的文章和无法关联的更早历史地址不会自动复活。
+- 新上传使用自动文件名，原名保留在媒体库，修改显示名和分类都不会改网址。标签只在建站和正常编辑时规范化，不扫描改写全部原稿。推荐只用已发布标签和本次输入的标题、正文，不请求第三方。
+
+### 旧网址跳转
+
+未安装规则时，旧链接仍可通过静态跳转页打开。若使用本项目的 Nginx 部署，**将支持短网址的新版提升到 current 后**，在服务器上执行一次即可启用 HTTP 301。省略 `--apply` 可以只预览。
+
+```sh
+sudo python3 -I -B /opt/songline-blog/current/deploy/install-nginx-301.py --apply
+```
+
+脚本从 `nginx -T` 查找 `/etc/nginx` 下唯一匹配 `blog.songline-blog.com` 的 HTTPS 站点，支持 `current/build/public` 和旧的 `current/published`。它从正式版挑选一条旧链接，先检查 8080 服务和目标文章，再将原配置备份到 `/var/backups/songline-nginx-301-*/`。只有带跳转标记的文章会走后台，普通文章继续由 Nginx 静态提供。
+
+写入后脚本执行 `nginx -t`，平滑重载，并通过本机 HTTPS 核对跳转目标、查询参数、目标文章、首页和文章索引。测试、重载或验收失败会尝试恢复原配置。若文件已被其他人修改，脚本会停止覆盖，输出中保留备份位置。验收绕过 CDN，若公网还有缓存，可用 `curl -I` 再检查一条旧链接。
+
+已有完整规则时只验收，不重复安装。若存在冲突、正在发布、已开启旧网址回退或没有可验收的旧文章，脚本会停止。自定义部署可参照 `deploy/nginx-blog.songline-blog.com.conf.example` 的两个文章跳转区块。Caddy 部署使用对应的 Caddyfile。若回退到完全不支持短网址的旧程序，应同时恢复旧代理配置。
+
+### 保留短链接的回退
+
+若需恢复中文地址为主地址，使用当前新版内置的兼容模式。避免直接还原旧的文章或统计文件覆盖新投稿和访问量。先结束正在运行的发布操作，再执行下列命令。
+
+```sh
+sudo python3 -I -B /opt/songline-blog/current/deploy/content-index.py rollback
+sudo songline-blog-update
+sudo bash /opt/songline-blog/next/deploy/release-promote.sh
+```
+
+`rollback` 仅写入 `shared/data/content/legacy-urls` 标记，下一次构建生效，已经分享的短地址会临时跳回原路径。使用 `enable` 替换 `rollback` 并重新构建可恢复。该标记只影响有中文旧地址的文章。若首次升级尚未提升，请使用 `next/deploy/content-index.py`。回退与重新启用期间都应使用支持这套标记的版本。

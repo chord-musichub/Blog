@@ -40,8 +40,8 @@ test('curtain waits only for its own motion and always releases the fallback', a
 function link(href,media='') {
  return {href:new URL(href,'https://blog.test').href,media,rel:'stylesheet',dataset:{},id:'original',getAttribute:name=>name==='href'?href:null,cloneNode(){return link(href,media);},removeAttribute(name){delete this[name];},remove(){this.removed=true;}};
 }
-function parsed({styles=[],scripts=[],archive=null,main=true}={}) {
- return {head:{querySelector:()=>archive?{content:archive}:null,querySelectorAll:()=>styles},querySelector:()=>main?{innerHTML:'next'}:null,querySelectorAll:selector=>selector.startsWith('script')?scripts:[]};
+function parsed({styles=[],scripts=[],archive=null,post=null,main=true}={}) {
+ return {head:{querySelector:selector=>{const target=selector.includes("songline-post-target")?post:archive;return target?{content:target}:null;},querySelectorAll:()=>styles},querySelector:()=>main?{innerHTML:'next'}:null,querySelectorAll:selector=>selector.startsWith('script')?scripts:[]};
 }
 function harness({pages=[parsed()],fail=null,bodyFail=false,coverFail=false}={}) {
  const calls=[],hints=[],fallback=[],main={innerHTML:'old',classList:{add(){}},querySelector:()=>null};
@@ -51,7 +51,7 @@ function harness({pages=[parsed()],fail=null,bodyFail=false,coverFail=false}={})
   locked:false,queuedNavigation:null,queuedPopState:null,activeURL:'',activePath:'/',TIMELINE:{revealDuration:480},root:{},
   mainContainer:()=>main,saveCurrentHistoryState(){},priority:{getTransitionDirection:()=> 'forward'},
   window:{location:{href:'https://blog.test/',origin:'https://blog.test',assign:url=>fallback.push(url)},matchMedia:media=>({matches:media!=='print'}),setTimeout,scrollTo(){},dispatchEvent:event=>calls.push(event.type),SonglineResources:{preloadScene:()=>calls.push('scene'),bounded:promise=>promise,prepare:async()=>{},}},
-  document:{head:{querySelectorAll:()=>[link('/css/shared.css?v=1')],appendChild:hint=>{hints.push(hint);calls.push('preload');}}},
+  document:{getElementById:()=>null,head:{querySelectorAll:()=>[link('/css/shared.css?v=1')],appendChild:hint=>{hints.push(hint);calls.push('preload');}}},
   fetch:async(url,options)=>{calls.push(url);if(fail)throw fail;return {ok:true,text:async()=>{if(bodyFail)throw new Error('body failed');return 'html';}};},
   DOMParser:function(){this.parseFromString=()=>{calls.push('parse');return pages.shift();};},
   lockNavigation(){context.locked=true;},unlockNavigation(){context.locked=false;},showOverlay:()=>covered,
@@ -103,4 +103,12 @@ test('legacy archive targets warm the final page; external targets fail closed',
 test('failed coverage cleans already created hints and never applies the page',async()=>{
  const h=harness({coverFail:true,pages:[parsed({styles:[link('/css/page.css')]})]}),done=h.run();await flush();h.cover();await done;
  assert(h.hints.every(hint=>hint.removed));assert.equal(h.main.innerHTML,'old');assert.equal(h.fallback.length,1);
+});
+
+test('static post alias keeps incoming query and heading inside the same navigation',async()=>{
+ const h=harness({pages:[parsed({post:'/posts/a123abc/',main:false}),parsed()]});
+ const done=h.context.run(new URL('https://blog.test/posts/旧/?from=home#title'),{pushState:true});
+ await flush();h.cover();await done;
+ assert(h.calls.includes('apply:https://blog.test/posts/a123abc/?from=home#title'));
+ assert.deepEqual(h.fallback,[]);
 });

@@ -18,7 +18,9 @@ func (app *App) syncPublishedArticles() error {
 		return err
 	}
 	seen := map[string]bool{}
-	for _, a := range app.store.AllArticles() {
+	articles := app.store.AllArticles()
+	catalog := publishedTags(articles)
+	for _, a := range articles {
 		if a.Status != stPublished {
 			continue
 		}
@@ -29,6 +31,7 @@ func (app *App) syncPublishedArticles() error {
 			return fmt.Errorf("多篇后台文章共用网址 %q，请先修改为不同网址", a.Slug)
 		}
 		seen[a.Slug] = true
+		a.Tags = catalog.normalize(strings.Join(a.Tags, ","))
 		if err := app.writeHugoArticle(a); err != nil {
 			return err
 		}
@@ -134,6 +137,10 @@ func (app *App) runHugo(ctx context.Context) error {
 	if err := app.ensureCanonicalMediaLayout(); err != nil {
 		return err
 	}
+	idx, err := app.contentIndex()
+	if err != nil {
+		return err
+	}
 	if err := app.syncPublishedArticles(); err != nil {
 		return err
 	}
@@ -152,6 +159,7 @@ func (app *App) runHugo(ctx context.Context) error {
 		return err
 	}
 	if strings.TrimSpace(app.cfg.HugoCommand) == "" {
+		app.publicIndex.Store(idx)
 		return nil
 	}
 	cctx, cancel := context.WithTimeout(ctx, app.cfg.HugoBuildTimeout)
@@ -170,6 +178,9 @@ func (app *App) runHugo(ctx context.Context) error {
 		// only at the filtered hugo-data snapshot.
 		workspace, err := app.prepareHugoBuildWorkspace()
 		if err != nil {
+			return err
+		}
+		if err := idx.prepare(workspace); err != nil {
 			return err
 		}
 		publicDir, err := app.absolutePublicDir()
@@ -210,6 +221,7 @@ func (app *App) runHugo(ctx context.Context) error {
 		return fmt.Errorf("%v\n%s", err, string(out))
 	}
 	if strings.EqualFold(filepath.Base(parts[0]), "hugo") {
+		app.publicIndex.Store(idx)
 		app.notifyIndexNow(origin)
 	}
 	return nil

@@ -8,7 +8,6 @@
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
   {{if .Error}}<div class="flash error">{{.Error}}</div>{{end}}
   <section class="settings-workspace">
-    {{template "settings-sidebar" .}}
     <section class="settings-detail">
       <header class="settings-detail-header"><h1 data-i18n-ui>文章默认</h1></header>
       <form method="post" action="{{adminURL "/admin/manuscript"}}" class="card form">

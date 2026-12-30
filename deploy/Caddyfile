@@ -38,6 +38,16 @@
     @versionedAssets path /css/* /js/*
     header @versionedAssets Cache-Control "public, max-age=31536000, immutable"
 
+    @oldPost {
+        path /posts/*
+        file {
+            root {$PUBLIC_DIR:/opt/songline-blog/current/build/public}
+            try_files {path}/songline-redirect.txt
+        }
+    }
+    handle @oldPost {
+        reverse_proxy 127.0.0.1:8080
+    }
     handle {
         root * {$PUBLIC_DIR:/opt/songline-blog/current/build/public}
         file_server

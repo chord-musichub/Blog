@@ -28,7 +28,7 @@
     </div>
     <div class="article-heading__tags">
     {{ with .Params.tags }}{{ range . }}
-      {{ $tagRaw := . }}{{ $tagHref := printf "/posts/?tag=%s" ($tagRaw | urlquery) }}
+      {{ $tagHref := printf "/posts/?tag=%s" (partial "archive/tag-id.html" .) }}
       <a class="tag" href="{{ $tagHref }}">{{ . }}</a>
     {{ end }}{{ end }}
     </div>

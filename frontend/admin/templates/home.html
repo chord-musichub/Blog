@@ -4,33 +4,25 @@
 <main class="wrap">
   {{if .Flash}}<div class="flash" role="status" data-i18n-text>{{.Flash}}</div>{{end}}
   {{if isAdminUser .User}}
-  <h1 class="dashboard-welcome">{{default .User.Username .User.DisplayName}}<span class="i18n-copy" data-i18n-ui>，欢迎回来</span></h1>
+  <header class="list-heading"><h1 class="dashboard-welcome">{{default .User.Username .User.DisplayName}}<span class="i18n-copy" data-i18n-ui>，欢迎回来</span></h1><a class="btn mobile-compose" href="{{adminURL "/articles/new"}}" data-i18n-ui>发布通知</a></header>
   <nav class="dashboard-shortcuts" aria-label="社区管理" data-i18n-attrs="aria-label">
     {{template "management-links" .}}
   </nav>
-  {{else}}
+  {{end}}
+  {{if or (not (isAdminUser .User)) .Articles}}
   <section id="manuscripts" aria-labelledby="manuscripts-title" data-manuscripts>
     <header class="list-heading">
-      <h1 id="manuscripts-title" data-i18n-ui>稿件管理</h1>
+      {{if isAdminUser .User}}<h2 id="manuscripts-title" data-i18n-ui>我的公告</h2>{{else}}<h1 id="manuscripts-title" data-i18n-ui>我的文章</h1>{{end}}
       <div class="actions">
         <a href="{{adminURL "/articles/new"}}?import=1" class="text-button" data-i18n-ui>导入 Markdown</a>
-        <a class="btn" href="{{adminURL "/articles/new"}}" data-i18n-ui>写文章</a>
+        {{if not (isAdminUser .User)}}<a class="btn mobile-compose" href="{{adminURL "/articles/new"}}" data-i18n-ui>写文章</a>{{end}}
       </div>
     </header>
     <div class="card dashboard-article-list">
-      <div class="list-controls">
-        <div class="status-tabs" role="group" aria-label="按稿件状态筛选" data-i18n-attrs="aria-label">
-          <button type="button" data-status-filter="all" aria-pressed="true" class="active"><span data-i18n-ui>全部</span><span data-stat="all"></span></button>
-          <button type="button" data-status-filter="published" aria-pressed="false"><span data-i18n-ui>已发布</span><span data-stat="published"></span></button>
-          <button type="button" data-status-filter="pending" aria-pressed="false"><span data-i18n-ui>审核中</span><span data-stat="pending"></span></button>
-          <button type="button" data-status-filter="draft" aria-pressed="false"><span data-i18n-ui>草稿</span><span data-stat="draft"></span></button>
-          <button type="button" data-status-filter="rejected" aria-pressed="false"><span data-i18n-ui>已退回</span><span data-stat="rejected"></span></button>
-        </div>
-        <input type="search" data-manuscript-search aria-label="搜索稿件标题" placeholder="搜索稿件" data-i18n-attrs="aria-label placeholder">
-      </div>
+      {{template "manuscript-controls" "搜索稿件"}}
       <div class="manuscript-rows">
       {{range .Articles}}
-        <article class="dashboard-article-row" data-manuscript-status="{{.Status}}" data-title="{{.Title}}">
+        <article class="dashboard-article-row" data-manuscript-status="{{.Status}}" data-title="{{.Title}} {{.Slug}} {{joinTags .Tags}}">
           <a class="dashboard-article-row__main" href="{{adminURL (printf "/articles/%s/edit" .ID)}}">
             {{if .Cover}}<img class="manuscript-cover" src="{{.Cover}}" alt="" loading="lazy" onerror="this.remove()">{{end}}
             <strong>{{.Title}}</strong>
@@ -39,17 +31,13 @@
           </a>
           <div class="dashboard-article-row__actions actions">
             <a class="icon-button" href="{{adminURL (printf "/articles/%s/edit" .ID)}}" aria-label="编辑 {{.Title}}" title="编辑" data-i18n-attrs="title">{{template "admin-icon" "edit"}}</a>
-            {{if canSubmit .}}<form method="post" action="{{adminURL (printf "/articles/%s/submit" .ID)}}"><button class="small ghost" data-i18n-ui>提交审核</button></form>{{end}}
+            {{if and (canSubmit .) (not (isAdminUser $.User))}}<form method="post" action="{{adminURL (printf "/articles/%s/submit" .ID)}}"><button class="small ghost send-review" title="提交审核" aria-label="提交审核" data-i18n-attrs="title aria-label">{{template "admin-icon" "send"}}<span data-i18n-ui>提交审核</span></button></form>{{end}}
             {{if canDeleteArticle $.User .}}<form method="post" action="{{adminURL (printf "/articles/%s/delete" .ID)}}" data-content-delete onsubmit="return confirm(window.SonglineI18n ? window.SonglineI18n.t('确定删除这篇文章吗？已发布内容将从公开站移除。') : '确定删除这篇文章吗？已发布内容将从公开站移除。')"><button type="submit" class="icon-button danger" aria-label="删除 {{.Title}}" title="删除" data-i18n-attrs="title">{{template "admin-icon" "trash"}}</button></form>{{end}}
           </div>
         </article>
       {{else}}<p class="empty" data-i18n-ui>暂无稿件。</p>{{end}}
       </div>
-      <p class="empty" data-manuscript-empty hidden data-i18n-ui>没有找到符合条件的稿件</p>
-      <footer class="list-footer" hidden>
-        <span data-list-result aria-live="polite"></span>
-        <div class="actions" data-list-pagination><button type="button" class="small secondary" data-list-prev data-i18n-ui>上一页</button><span data-list-page></span><button type="button" class="small secondary" data-list-next data-i18n-ui>下一页</button></div>
-      </footer>
+      {{template "manuscript-footer" .}}
     </div>
   </section>
   {{end}}

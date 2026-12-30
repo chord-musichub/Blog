@@ -137,6 +137,8 @@
         }
       });
       if (current !== job) return;
+      // A tiny transfer can finish before the first upload progress event.
+      progress(100);
       job.ready = true;
       if (job.fields) await confirm(job);
       else status('预上传完成，等待确认');
@@ -159,7 +161,7 @@
     const file = input.files[0];
     if (!file) return;
     event.preventDefault();
-    const fields = new URLSearchParams({filename:form.elements.filename.value, category:form.elements.category.value});
+    const fields = new URLSearchParams({category:form.elements.category.value});
     if (!current || current.file !== file || current.failed) {
       start(file, fields);
       return;

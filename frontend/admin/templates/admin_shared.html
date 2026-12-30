@@ -1,7 +1,7 @@
 {{define "admin-head"}}
 <head>
   <meta charset="utf-8">
-  <script defer src="/static/i18n.js?v=11" data-catalog="/static/i18n-catalog.json?v=11"></script>
+  <script defer src="/static/i18n.js?v=11" data-catalog="/static/i18n-catalog.json?v=13"></script>
   <script>
     try {
       if(localStorage.getItem("songline-language")==="en"){
@@ -22,21 +22,22 @@
     (function(){
       var theme;
       try {
+        if(localStorage.getItem('songline-compact-rail')==='1') document.documentElement.dataset.compactRail='1';
         theme = localStorage.getItem('songline-theme');
         if(theme !== 'light' && theme !== 'dark') theme = localStorage.getItem('gexian-admin-theme');
       } catch(e) {}
       document.documentElement.dataset.adminTheme = theme === 'dark' ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="/static/creator-center.css?v=22.12.4">
+  <link rel="stylesheet" href="/static/creator-center.css?v=23.6.0">
   {{with .ExtraStyle}}<link rel="stylesheet" href="{{.}}">{{end}}
   <link rel="stylesheet" href="/static/i18n.css?v=2">
-  <script defer src="/static/admin-theme.js?v=21.1.2"></script>
+  <script defer src="/static/admin-theme.js?v=23.6.0"></script>
   <link rel="stylesheet" href="/static/music-player.css">
-  <script defer src="/static/admin-nav.js?v=22.10.2"></script>
-  <script defer src="/static/creator-center.js?v=22.10.1"></script>
+  <script defer src="/static/admin-nav.js?v=23.6.0"></script>
+  <script defer src="/static/creator-center.js?v=23.6.0"></script>
 <script defer src="/static/resource-readiness.js?v=23.1.0"></script>
-  <script src="/static/document-transition.js?v=23.5.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
+  <script src="/static/document-transition.js?v=23.6.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
   {{with .ExtraScript}}<script defer src="{{.}}"></script>{{end}}
 </head>
 {{end}}
@@ -47,7 +48,7 @@
 {{end}}
 
 {{define "admin-client-nav"}}
-<header class="admin-client-nav" data-admin-client-nav data-base="{{adminURL "/"}}">
+<header class="admin-client-nav" data-admin-client-nav data-base="{{adminURL "/"}}" data-creator="{{.User.Username}}">
   <button class="rail-toggle icon-button" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="creatorRail" data-i18n-attrs="aria-label">{{template "admin-icon" "menu"}}</button>
   <a class="admin-client-brand" href="{{adminURL "/"}}"><img class="creator-brand-mark" src="{{default "/uploads/admin/logo/main_logo.png" .Settings.Site.LogoIcon}}" alt="" data-image-fallback="/uploads/admin/logo/main_logo.png"><span>{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>管理中心</span>{{else}}<span class="i18n-copy" data-i18n-ui>创作中心</span>{{end}}</span></a>
   <div class="admin-client-actions">
@@ -55,14 +56,20 @@
     <a class="admin-client-home icon-button" href="{{publicURL}}" data-document-transition aria-label="返回网站主页" title="返回网站主页" data-i18n-attrs="aria-label title">{{template "admin-icon" "home"}}</a>
     <button class="admin-theme-icon-button" data-admin-theme-toggle type="button" aria-label="切换主题" title="切换主题" data-i18n-attrs="aria-label title">◐</button>
     <button class="language-toggle" data-language-toggle type="button" aria-label="切换为英文">中</button>
-    <a class="admin-client-identity" href="{{adminURL "/account"}}" title="账号设置" data-i18n-attrs="title"><img class="identity-avatar" src="{{userAvatar .User.Avatar}}" alt="" data-image-fallback="/uploads/admin/friends/user-null.png"><span><strong>{{default .User.Username .User.DisplayName}}</strong><small>{{.User.Username}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></small></span></a>
-    <a class="admin-client-logout icon-button" href="{{adminURL "/logout"}}" aria-label="退出登录" title="退出登录" data-i18n-attrs="aria-label title">{{template "admin-icon" "logout"}}</a>
+    <details class="creator-menu account-menu">
+      <summary aria-label="账号菜单" title="账号菜单" data-i18n-attrs="aria-label title"><img class="identity-avatar" src="{{userAvatar .User.Avatar}}" alt="" data-image-fallback="/uploads/admin/friends/user-null.png"></summary>
+      <div class="creator-menu-panel">
+        <div class="account-info"><strong>{{default .User.Username .User.DisplayName}}</strong><small>{{.User.Username}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></small></div>
+        <a href="{{adminURL "/account"}}">{{template "admin-icon" "user"}}<span data-i18n-ui>账号设置</span></a>
+        <a class="admin-client-logout" href="{{adminURL "/logout"}}">{{template "admin-icon" "logout"}}<span data-i18n-ui>退出登录</span></a>
+      </div>
+    </details>
   </div>
 </header>
 <aside class="creator-rail" id="creatorRail" aria-label="创作中心导航" data-i18n-attrs="aria-label">
-  <a class="rail-publish btn" href="{{adminURL "/articles/new"}}">{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>发布通知</span>{{else}}<span class="i18n-copy" data-i18n-ui>投稿</span>{{end}}</a>
+  <a class="rail-publish btn" href="{{adminURL "/articles/new"}}">{{template "admin-icon" "plus"}}<span data-i18n-ui>{{if isAdminUser .User}}发布通知{{else}}写文章{{end}}</span></a>
   <nav class="admin-client-links">
-    <a href="{{adminURL "/"}}" data-cc-page="home">{{template "admin-icon" "home"}}<span class="i18n-copy" data-i18n-ui>工作台</span></a>
+    <a href="{{adminURL "/"}}" data-cc-page="home">{{template "admin-icon" "home"}}<span data-i18n-ui>{{if isAdminUser .User}}工作台{{else}}我的文章{{end}}</span></a>
     {{if isAdminUser .User}}
     {{template "management-links" .}}
     {{else}}
@@ -73,10 +80,9 @@
     <a href="{{adminURL "/admin/media"}}" data-cc-page="media">{{template "admin-icon" "image"}}<span class="i18n-copy" data-i18n-ui>素材管理</span></a>
     {{if isOwnerUser .User}}<a href="{{adminURL "/admin#reviews"}}" data-cc-page="reviews">{{template "admin-icon" "file"}}<span class="i18n-copy" data-i18n-ui>成员文章</span></a>{{end}}
     {{end}}
-    <a href="{{adminURL "/account"}}" data-cc-page="account">{{template "admin-icon" "settings"}}<span class="i18n-copy" data-i18n-ui>账号设置</span></a>
-    {{if isOwnerUser .User}}<a href="{{adminURL "/admin/site"}}" data-cc-page="settings">{{template "admin-icon" "grid"}}<span class="i18n-copy" data-i18n-ui>站点设置</span></a>{{end}}
+    <hr>
+    {{template "settings-links" .}}
   </nav>
-  <div class="rail-foot">{{default .User.Username .User.DisplayName}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></div>
 </aside>
 {{end}}
 {{define "management-links"}}
@@ -89,6 +95,10 @@
 {{if eq . "home"}}<path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/>
 {{else if eq . "logout"}}<path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/>
 {{else if eq . "menu"}}<path d="M4 6h16M4 12h16M4 18h16"/>
+{{else if eq . "plus"}}<path d="M5 12h14M12 5v14"/>
+{{else if eq . "send"}}<path d="M21 3 3 10l7 3 3 8 8-18Zm0 0L10 13"/>
+{{else if eq . "search"}}<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+{{else if eq . "palette"}}<path d="M12 3a9 9 0 0 0 0 18c2 0 2-2 1-3.5S12.6 14 15 14h2c6 0 5-11-5-11Z"/><path d="M7 11h.01M10 7.5h.01M15 8h.01" stroke-width="2.6"/>
 {{else if eq . "user"}}<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
 {{else if eq . "file"}}<path d="M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h6"/>
 {{else if eq . "message"}}<path d="M3 4h18v13H9l-6 4V4ZM7 8h10M7 12h6"/>
@@ -106,4 +116,30 @@
 {{define "article-dates"}}
   {{if not .CreatedAt.IsZero}}<time class="article-date" datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}"><span data-i18n-ui>创建</span> {{fmtTime .CreatedAt}}</time>{{end}}
   {{if not .UpdatedAt.IsZero}}<time class="article-date" datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}"><span data-i18n-ui>更新</span> {{fmtTime .UpdatedAt}}</time>{{end}}
+{{end}}
+
+{{define "creator-search"}}
+  <label class="creator-search">
+    {{template "admin-icon" "search"}}
+    <input type="search" data-manuscript-search aria-label="{{.}}" placeholder="{{.}}" data-i18n-attrs="aria-label placeholder" autocomplete="off">
+  </label>
+{{end}}
+{{define "manuscript-controls"}}
+      <div class="list-controls">
+        <div class="status-tabs" role="group" aria-label="按稿件状态筛选" data-i18n-attrs="aria-label">
+          <button type="button" data-status-filter="all" aria-pressed="true" class="active"><span data-i18n-ui>全部</span><span data-stat="all"></span></button>
+          <button type="button" data-status-filter="published" aria-pressed="false"><span data-i18n-ui>已发布</span><span data-stat="published"></span></button>
+          <button type="button" data-status-filter="pending" aria-pressed="false"><span data-i18n-ui>审核中</span><span data-stat="pending"></span></button>
+          <button type="button" data-status-filter="draft" aria-pressed="false"><span data-i18n-ui>草稿</span><span data-stat="draft"></span></button>
+          <button type="button" data-status-filter="rejected" aria-pressed="false"><span data-i18n-ui>已退回</span><span data-stat="rejected"></span></button>
+        </div>
+        {{template "creator-search" .}}
+      </div>
+{{end}}
+{{define "manuscript-footer"}}
+      <p class="empty" data-manuscript-empty hidden data-i18n-ui>没有找到符合条件的稿件</p>
+      <footer class="list-footer" hidden>
+        <span data-list-result aria-live="polite"></span>
+        <div class="actions" data-list-pagination><button type="button" class="small secondary" data-list-prev data-i18n-ui>上一页</button><span data-list-page></span><button type="button" class="small secondary" data-list-next data-i18n-ui>下一页</button></div>
+      </footer>
 {{end}}

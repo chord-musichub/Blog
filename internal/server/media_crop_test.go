@@ -84,7 +84,7 @@ func TestSaveCoverUploadStoresOwnedImage(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/admin/media?action=cover-upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	res := httptest.NewRecorder()
-	app := &App{cfg: Config{MaxUploadBytes: 1024 * 1024}}
+	app := &App{cfg: Config{DataDir: t.TempDir(), MaxUploadBytes: 1024 * 1024}}
 	app.saveCoverUpload(res, req, mediaLibraryContext{owner: "alice", dir: dir})
 	if res.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", res.Code, res.Body.String())
@@ -129,7 +129,7 @@ func TestImportLegacyMediaCopiesOnlyKnownStaticImage(t *testing.T) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res := httptest.NewRecorder()
 	(&App{}).importLegacyMedia(res, req, mediaLibraryContext{owner: "alice", dir: mediaDir})
-	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "legacy") {
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "/uploads/alice/projects/f") || strings.Contains(res.Body.String(), "legacy.png") {
 		t.Fatalf("legacy import failed: status=%d body=%s", res.Code, res.Body.String())
 	}
 	entries, err := os.ReadDir(mediaDir)

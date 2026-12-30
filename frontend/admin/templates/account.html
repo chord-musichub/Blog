@@ -6,15 +6,18 @@
 
 <main class="wrap wide settings-page">
   <section class="settings-workspace">
-    {{template "settings-sidebar" .}}
     <section class="settings-detail">
-      <header class="settings-detail-header"><h1>{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>账号设置</span>{{else}}<span class="i18n-copy" data-i18n-ui>账号资料</span>{{end}}</h1><span class="meta">{{.User.Username}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span>{{if .User.PasswordMustChange}}<span class="i18n-copy" data-i18n-ui> · 需修改密码</span>{{end}}</span></header>
+      <header class="settings-detail-header profile-heading">
+        <h1 data-i18n-ui>{{if isAdminUser .User}}账号设置{{else}}账号资料{{end}}</h1>
+        {{if not (isAdminUser .User)}}<button type="submit" form="profileForm" data-i18n-ui>保存个人资料</button>{{end}}
+      </header>
+      {{if .User.PasswordMustChange}}<p class="warn" role="alert"><a href="#passwordChange" data-i18n-ui>需修改密码</a></p>{{end}}
   {{if .Flash}}<div class="flash" data-i18n-text>{{.Flash}}</div>{{end}}
   {{if .Error}}<div class="error" data-i18n-text>{{.Error}}</div>{{end}}
 
   {{if isAdminUser .User}}
   <section class="preview-layout account-admin-layout">
-    <form method="post" class="card form account-security-card">
+    <form id="passwordChange" method="post" class="card form account-security-card">
       <h2 data-i18n-ui>管理员密码</h2>
 
       <label><span class="i18n-copy" data-i18n-ui>旧密码 </span><span class="password-field"><input id="old-password" name="old_password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="#old-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
@@ -26,7 +29,7 @@
   </section>
   {{else}}
   <section class="preview-layout">
-    <form method="post" class="card form" enctype="multipart/form-data">
+    <form id="profileForm" method="post" class="card form" enctype="multipart/form-data">
       <input type="hidden" name="action" value="profile">
       <h2 class="sr-only" data-i18n-ui>个人资料</h2>
       <label><span class="i18n-copy" data-i18n-ui>公开显示名 </span><input name="display_name" value="{{.User.DisplayName}}" placeholder="显示在朋友页上的名字" data-i18n-attrs="placeholder"></label>
@@ -47,27 +50,26 @@
         <div class="cover-grid">
           {{range .CoverFiles}}
             <button type="button" class="cover-option" data-cover="{{.Path}}">
-              <img src="{{.Path}}" alt="{{.Name}}">
-              <span>{{.Name}}</span>
+              <img loading="lazy" src="{{.Path}}" alt="{{.DisplayName}}">
+              <span>{{.DisplayName}}</span>
             </button>
           {{else}}
             <p class="meta" data-i18n-ui>你的媒体库还没有图片。先打开媒体库上传。</p>
           {{end}}
         </div>
       </details>
-      <div class="actions">
-        <button><span class="btn-text" data-i18n-ui>保存个人资料</span></button>
-      </div>
     </form>
 
-    <form method="post" class="card form">
-      <h2 data-i18n-ui>修改密码</h2>
+    <details id="passwordChange" class="card security-options" {{if or .User.PasswordMustChange .Error}}open{{end}}>
+      <summary data-i18n-ui>修改密码</summary>
+      <form method="post" class="form">
       <label><span class="i18n-copy" data-i18n-ui>旧密码 </span><span class="password-field"><input id="old-password" name="old_password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="#old-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>新密码 </span><span class="password-field"><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required placeholder="至少 8 位" data-i18n-attrs="placeholder"><button class="password-toggle" type="button" data-password-toggle="#new-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <label><span class="i18n-copy" data-i18n-ui>确认新密码 </span><span class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-password-toggle="#confirm-password" aria-label="显示密码" data-i18n-attrs="aria-label title"></button></span></label>
       <button><span class="btn-text" data-i18n-ui>保存新密码</span></button>
       <section class="help"><h3 data-i18n-ui>忘记旧密码？</h3><p data-i18n-ui>如果你无法登录，可以在登录页提交「密码修改申请」，由管理员批准并设置临时密码。</p></section>
-    </form>
+      </form>
+    </details>
   </section>
   {{end}}
     </section>
@@ -77,7 +79,7 @@
 {{if not (isAdminUser .User)}}
 
 <script src="/static/cover-cropper.js?v=22.12.4"></script>
-<script src="/static/media-upload.js?v=2"></script><script src="/static/cover-uploader.js?v=22.12.4"></script>
+<script src="/static/media-upload.js?v=4"></script><script src="/static/cover-uploader.js?v=22.12.4"></script>
 {{end}}
 </body>
 </html>

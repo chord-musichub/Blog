@@ -69,6 +69,20 @@ async function check(browser,width,direct=false){
    await adminLink('[data-cc-page="media"]','/write/admin/media');
    await page.goBack();await at('/write/account');
    await page.goForward();await at('/write/admin/media');
+   if(direct){
+     // A hidden input named "action" must not replace the form URL.
+     let categoryPosts=0;
+     await page.route(origin+'/write/admin/media',route=>{
+       if(route.request().method()!=='POST') return route.continue();
+       categoryPosts++;
+       assert.equal(new URLSearchParams(route.request().postData()).get('action'),'categorize');
+       return route.fulfill({status:303,headers:{location:'/write/admin/media?msg=saved'}});
+     });
+     await activate('.media-manage');
+     await activate('.media-category-form [type=submit]');
+     await at('/write/admin/media?msg=saved');
+     assert.equal(categoryPosts,1);
+   }
    await adminLink('.rail-publish','/write/articles/new');
    await page.locator('#md').fill('unsaved draft');
    const back=page.waitForEvent('dialog').then(async d=>{assert.equal(d.type(),'confirm');await d.dismiss();});

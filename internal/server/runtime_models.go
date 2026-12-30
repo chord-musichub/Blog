@@ -3,6 +3,7 @@ package server
 import (
 	"html/template"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -64,6 +65,7 @@ type App struct {
 	// 在启动 HTTP 服务前记录一次，只用于发布检查。
 	initialBuildFailed bool
 
+	publicIndex  atomic.Pointer[contentIndex]
 	buildMu      sync.Mutex
 	indexNow     *indexNow
 	articleMu    sync.Mutex

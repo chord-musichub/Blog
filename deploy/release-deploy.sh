@@ -42,7 +42,7 @@ require_command() {
   }
 }
 
-for command_name in git go hugo systemctl curl install; do
+for command_name in git go hugo systemctl curl install python3; do
   require_command "$command_name"
 done
 
@@ -136,10 +136,12 @@ install -d -o blog -g blog -m 0755 "$RELEASE_DIR/build/public"
 ln -s build/public "$RELEASE_DIR/published" # compatibility for existing PUBLIC_DIR and Nginx config
 chown -R blog:blog "$RELEASE_DIR"
 
+python3 -I -B "$RELEASE_DIR/deploy/content-index.py" prepare --root "$APP_ROOT"
 ln -sfn "$RELEASE_DIR" "$APP_ROOT/next"
 systemctl restart blog-admin-next.service
 
 wait_for_release 8081 "$RELEASE_DIR" blog-admin-next.service
+python3 -I -B "$RELEASE_DIR/deploy/content-index.py" verify --root "$APP_ROOT" --public "$RELEASE_DIR/build/public"
 echo "候选版本已就绪：$RELEASE_DIR"
 echo "请在服务器本机检查：curl -I http://127.0.0.1:8081/healthz?startup=1"
 echo "确认后执行：sudo bash $RELEASE_DIR/deploy/release-promote.sh"

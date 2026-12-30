@@ -1,10 +1,9 @@
 (function(){
+  'use strict';
   function uiText(node, value){
     if(window.SonglineI18n) window.SonglineI18n.setText(node, value);
     else if(node) node.textContent = value;
   }
-(function(){
-  'use strict';
   function init(){
     document.querySelectorAll('img[data-image-fallback]').forEach(img=>{
       const fallback = ()=>{
@@ -21,42 +20,104 @@
         if(event.key==='Enter'||event.key===' '){event.preventDefault();label.querySelector('input[type="file"]').click();}
       });
     });
-    const list = document.querySelector('[data-manuscripts]');
-    if(list){
-      const rows = Array.from(list.querySelectorAll('[data-manuscript-status]'));
+    const creator = document.querySelector('[data-creator]')?.dataset.creator;
+    const options = {signal:window.SonglineDocumentTransition?.signal};
+    // Keep a list's place on browser Back. The editor's own return link opens a
+    // fresh history entry, so carry that one return in tab-scoped storage too.
+    function initList(list){
+      const articles = list.hasAttribute('data-manuscripts');
       const search = list.querySelector('[data-manuscript-search]');
-      let filter = 'all', page = 1;
-      const size = 8;
+      const rows = [...list.querySelectorAll(articles?'[data-manuscript-status]':'[data-search-row]')];
+      const key = 'creator-list:' + creator + ':' + location.pathname + ':' + (list.id || '');
+      const groups = [...list.querySelectorAll('.admin-author-group')];
+      const tabs = [...list.querySelectorAll('[data-status-filter]')];
+      const size = list.id === 'reviews' ? 12 : 8;
       const counts = new Map([['all',rows.length]]);
-      rows.forEach(row => {
-        const status = row.dataset.manuscriptStatus;
-        counts.set(status,(counts.get(status) || 0) + 1);
+      const labels = rows.map(row=>{
+        if(articles){
+          const status = row.dataset.manuscriptStatus;
+          counts.set(status,(counts.get(status) || 0) + 1);
+          return [row.dataset.title,row.closest('[data-author]')?.dataset.author].join(' ').toLowerCase();
+        }
+        const label = row.querySelector('td') || row.querySelector('summary') || row;
+        return label.textContent.toLowerCase();
       });
-      list.querySelectorAll('[data-stat]').forEach(el => { el.textContent = counts.get(el.dataset.stat) || 0; });
+      let saved = history.state?.[key];
+      try{
+        const pending = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        if(!saved && pending && (location.hash === '#'+list.id || new URLSearchParams(location.search).has('msg'))){
+          const last = JSON.parse(pending);
+          if(Date.now()-last.at < 3600000) saved=last;
+        }
+      }catch(e){}
+      let filter = tabs.some(tab=>tab.dataset.statusFilter===saved?.filter) ? saved.filter : 'all';
+      let page = Number.isInteger(saved?.page) ? saved.page : 1;
+      search.value = typeof saved?.term==='string' ? saved.term : '';
+      const empty = list.querySelector('[data-manuscript-empty]') || document.createElement('p');
+      if(!articles){
+        empty.className='empty';empty.hidden=true;empty.setAttribute('role','status');
+        uiText(empty,'没有匹配的结果');
+        list.appendChild(empty);
+        if(!rows.length) search.closest('label').hidden=true;
+      }
+      list.querySelectorAll('[data-stat]').forEach(el=>{el.textContent=counts.get(el.dataset.stat)||0;});
       function update(){
-        const term = search.value.trim().toLocaleLowerCase();
-        const matches = rows.filter(row => (filter === 'all' || row.dataset.manuscriptStatus === filter) && row.dataset.title.toLocaleLowerCase().includes(term));
+        const term = search.value.trim().toLowerCase();
+        const matches = rows.filter((row,i)=>(filter==='all'||row.dataset.manuscriptStatus===filter) && labels[i].includes(term));
         const pages = Math.max(1,Math.ceil(matches.length/size));
-        page = Math.min(page,pages);
-        rows.forEach(row => { row.hidden = true; });
-        matches.slice((page-1)*size,page*size).forEach(row => { row.hidden=false; });
-        list.querySelector('[data-manuscript-empty]').hidden = matches.length > 0 || rows.length === 0;
-        list.querySelector('.list-footer').hidden = pages === 1 && !term;
-        list.querySelector('[data-list-pagination]').hidden = pages === 1;
+        page = Math.max(1,Math.min(page,pages));
+        const visible = new Set(articles?matches.slice((page-1)*size,page*size):matches);
+        rows.forEach(row=>{row.hidden=!visible.has(row);});
+        empty.hidden = matches.length>0 || rows.length===0;
+        if(!articles) return;
+        groups.forEach(group=>{
+          const n = group.querySelectorAll('[data-manuscript-status]:not([hidden])').length;
+          group.hidden = !n;
+          group.querySelector('[data-group-size]').textContent = n;
+          if(n && (term || filter!=='all')) group.open=true;
+        });
+        list.querySelector('.list-footer').hidden = pages===1 && !term;
+        list.querySelector('[data-list-pagination]').hidden = pages===1;
         uiText(list.querySelector('[data-list-result]'), '共 ' + matches.length + ' 篇稿件');
         list.querySelector('[data-list-page]').textContent = page + ' / ' + pages;
-        list.querySelector('[data-list-prev]').disabled = page <= 1;
-        list.querySelector('[data-list-next]').disabled = page >= pages;
-        list.querySelectorAll('[data-status-filter]').forEach(button => {
-          const active = button.dataset.statusFilter === filter;
-          button.classList.toggle('active',active); button.setAttribute('aria-pressed',String(active));
+        list.querySelector('[data-list-prev]').disabled = page<=1;
+        list.querySelector('[data-list-next]').disabled = page>=pages;
+        tabs.forEach(button=>{
+          const active = button.dataset.statusFilter===filter;
+          button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
         });
       }
-      search.addEventListener('input', () => { page=1; update(); });
-      list.querySelectorAll('[data-status-filter]').forEach(button => button.addEventListener('click',() => { filter=button.dataset.statusFilter; page=1; update(); }));
-      list.querySelector('[data-list-prev]').addEventListener('click',() => { page--; update(); });
-      list.querySelector('[data-list-next]').addEventListener('click',() => { page++; update(); });
+      function remember(){
+        const state = {filter,page,term:search.value,at:Date.now()};
+        try{history.replaceState({...history.state,[key]:state},'');}catch(e){}
+        try{sessionStorage.setItem(key,JSON.stringify(state));}catch(e){}
+      }
+      list.addEventListener('click',event=>{
+        if(event.target.closest('a[href]') && !event.ctrlKey && !event.metaKey) remember();
+      });
+      list.addEventListener('submit',event=>{if(!event.defaultPrevented) remember();});
+      search.addEventListener('input',()=>{page=1;update();});
+      tabs.forEach(button=>button.addEventListener('click',()=>{
+        filter=button.dataset.statusFilter;page=1;update();
+      }));
+      function step(delta){
+        page+=delta;update();
+        if(list.getBoundingClientRect().top<0) list.scrollIntoView({block:'start'});
+      }
+      list.querySelector('[data-list-prev]')?.addEventListener('click',()=>step(-1));
+      list.querySelector('[data-list-next]')?.addEventListener('click',()=>step(1));
       update();
+    }
+    document.querySelectorAll('[data-manuscripts],[data-search-list]').forEach(initList);
+    const searches = [...document.querySelectorAll('[data-manuscript-search],#mediaSearch')];
+    if(searches.length){
+      document.addEventListener('keydown',event=>{
+        if(event.key!=='/' || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing ||
+          event.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open],.rail-open')) return;
+        const search = searches.find(field=>field.getClientRects().length);
+        if(search){event.preventDefault();search.focus();search.select();}
+      },options);
     }
 
     const form = document.getElementById('article-form');
@@ -70,6 +131,7 @@
       form.resetSubmission = () => { submitting = false; };
       const count = document.querySelector('[data-word-count]');
       function changed(){ dirty=true; uiText(document.querySelector('[data-editor-dirty]'),'有未保存的修改'); }
+      if(form.hasAttribute('data-validation-error')) changed();
       form.addEventListener('input',changed);
       form.addEventListener('change',changed);
       form.addEventListener('submit',event => { if(!event.defaultPrevented) submitting=true; });
@@ -139,8 +201,15 @@
       if(input)connectPreview(input,container);
     });
     document.querySelectorAll('.creator-entry input[name="cover"],.creator-entry input[name="image"]').forEach(input=>{
-      const container=document.createElement('div');container.className='cover-preview creator-image-preview';
-      input.closest('label').before(container);connectPreview(input,container);
+      const details=input.closest('details');
+      function mount(){
+        if(details && !details.open) return;
+        details?.removeEventListener('toggle',mount);
+        const container=document.createElement('div');container.className='cover-preview creator-image-preview';
+        input.closest('label').before(container);connectPreview(input,container);
+      }
+      if(details && !details.open) details.addEventListener('toggle',mount);
+      else mount();
     });
 
     const manager = document.querySelector('.creator-manager');
@@ -170,5 +239,3 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 }());
-
-})();

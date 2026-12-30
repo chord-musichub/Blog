@@ -33,6 +33,7 @@ if ! wait_for_release 8081 "$NEXT_LINK" blog-admin-next.service; then
   exit 1
 fi
 
+python3 -I -B "$NEXT_LINK/deploy/content-index.py" verify --root "$APP_ROOT" --public "$NEXT_LINK/build/public"
 NEXT_TARGET="$(readlink -f "$NEXT_LINK")"
 PREVIOUS_TARGET=""
 if [[ -L "$CURRENT_LINK" ]]; then

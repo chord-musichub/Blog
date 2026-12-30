@@ -189,6 +189,9 @@ func TestCreatorCenterVisualPreview(t *testing.T) {
 	registerSharedAssets(mux)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("frontend/admin/static"))))
 	mux.Handle("/uploads/", http.FileServer(http.Dir("frontend/site/static")))
+	mux.HandleFunc("/uploads/songline/markdown.png", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "frontend/site/static/uploads/admin/background/ground-background.webp")
+	})
 	mux.HandleFunc("/write/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "只读预览，不保存数据", http.StatusMethodNotAllowed)
@@ -199,8 +202,13 @@ func TestCreatorCenterVisualPreview(t *testing.T) {
 			role = roleOwner
 		}
 		data := creatorCenterFixture(role)
+		data["Users"] = append(data["Users"].([]User), User{Username: "guest_writer", DisplayName: "示例成员", Role: roleUser})
+		data["PasswordResets"] = []PasswordResetRequest{{ID: "sample", Username: "guest_writer", Status: "pending"}}
 		data["Flash"] = r.URL.Query().Get("msg")
 		data["Error"] = r.URL.Query().Get("error")
+		data["FromReviews"] = r.URL.Query().Get("from") == "reviews"
+		data["ErrorField"] = r.URL.Query().Get("field")
+		data["TagChoices"] = []string{"Linux", "Go", "系统设计", "C++"}
 		pages := map[string]string{"/write/login": "login.html", "/write/password/request": "request_password.html", "/write/": "home.html", "/write/articles/new": "editor.html", "/write/settings": "settings_hub.html", "/write/account": "account.html", "/write/admin": "admin.html", "/write/admin/media": "media.html", "/write/compose/projects": "creator_projects.html", "/write/compose/memories": "creator_memories.html", "/write/users/new": "new_user.html", "/write/admin/site": "site_settings.html", "/write/admin/theme": "theme_settings.html", "/write/settings/manuscript": "manuscript_settings.html"}
 		page, ok := pages[r.URL.Path]
 		if !ok {

@@ -138,6 +138,10 @@ func (app *App) uploadMediaFile(w http.ResponseWriter, r *http.Request, media me
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	if err := app.recordUpload(media, filepath.Join(category, name), header.Filename); err != nil {
+		http.Error(w, "无法保存素材信息", 500)
+		return
+	}
 	if err := app.runHugo(r.Context()); err != nil {
 		log.Printf("hugo build after media upload error: %v", err)
 	}
@@ -150,13 +154,11 @@ func mediaUploadDestination(media mediaLibraryContext, original, customName, cat
 		return "", "", "", errors.New("上传失败：无法创建素材分类")
 	}
 	ext := strings.ToLower(filepath.Ext(original))
+	// Keep explicit filenames from pre-upgrade clients working. The current
+	// uploader sends only the original display label and category.
 	name := safeUploadName(customName)
 	if name == "" {
-		name = safeUploadName(original)
-		if name == "" {
-			name = "media" + ext
-		}
-		name = uniqueUploadName(dir, name)
+		name = "f" + newID()[:12] + ext
 	}
 	if filepath.Ext(name) == "" {
 		name += ext
@@ -203,10 +205,7 @@ func (app *App) saveCoverUpload(w http.ResponseWriter, r *http.Request, media me
 		writeError(http.StatusInternalServerError, "无法创建素材分类")
 		return
 	}
-	name := uniqueUploadName(categoryDir, safeUploadName("cover-"+strings.TrimSuffix(header.Filename, ext)+ext))
-	if name == "" {
-		name = uniqueUploadName(categoryDir, "cover"+ext)
-	}
+	name := "f" + newID()[:12] + ext
 	outputPath := filepath.Join(categoryDir, name)
 	out, err := os.OpenFile(outputPath, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
 	if err != nil {
@@ -221,6 +220,10 @@ func (app *App) saveCoverUpload(w http.ResponseWriter, r *http.Request, media me
 		return
 	}
 
+	if err := app.recordUpload(media, filepath.Join(category, name), header.Filename); err != nil {
+		writeError(500, "无法保存素材信息")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"ok":   true,
@@ -302,7 +305,7 @@ func (app *App) importLegacyMedia(w http.ResponseWriter, r *http.Request, media 
 		writeError(http.StatusInternalServerError, "无法创建素材分类")
 		return
 	}
-	name := uniqueUploadName(categoryDir, safeUploadName("legacy-"+filepath.Base(sourcePath)))
+	name := "f" + newID()[:12] + strings.ToLower(filepath.Ext(sourcePath))
 	out, err := os.OpenFile(filepath.Join(categoryDir, name), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
 	if err != nil {
 		writeError(http.StatusInternalServerError, "无法复制旧图片")
@@ -313,6 +316,10 @@ func (app *App) importLegacyMedia(w http.ResponseWriter, r *http.Request, media 
 	if copyErr != nil || closeErr != nil {
 		_ = os.Remove(filepath.Join(categoryDir, name))
 		writeError(http.StatusInternalServerError, "复制旧图片失败")
+		return
+	}
+	if err := app.recordUpload(media, filepath.Join(category, name), filepath.Base(sourcePath)); err != nil {
+		writeError(500, "无法保存素材信息")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -383,7 +390,7 @@ func (app *App) saveCoverCrop(w http.ResponseWriter, r *http.Request, media medi
 		return
 	}
 	sourceDir := filepath.Dir(sourceName)
-	base := strings.TrimSuffix(filepath.Base(sourceName), filepath.Ext(sourceName))
+	base := "f" + newID()[:12]
 	targetDir := filepath.Join(media.dir, sourceDir)
 	if err := os.MkdirAll(targetDir, 0755); err != nil {
 		writeError(http.StatusInternalServerError, "无法创建素材目录")

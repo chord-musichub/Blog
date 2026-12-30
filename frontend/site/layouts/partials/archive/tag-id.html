@@ -1,0 +1,2 @@
+{{- /* Labels stay human-readable; public queries use stable, ASCII-only IDs. */ -}}
+{{- return (printf "t%s" (substr (sha256 (replaceRE "[[:space:]]+" "" (lower .))) 0 12)) -}}

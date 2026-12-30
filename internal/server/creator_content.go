@@ -130,7 +130,7 @@ func (app *App) handleCreatorProjects(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		app.render(w, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "project"})
+		app.render(w, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": app.categorizedMediaFiles(u.Username), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "project"})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -156,7 +156,7 @@ func (app *App) handleCreatorProjects(w http.ResponseWriter, r *http.Request) {
 	} else {
 		item := projectFromRequest(r)
 		if item.Title == "" {
-			app.render(w, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Error": "项目名称不能为空", "Workspace": "compose", "WorkspacePage": "project"})
+			app.render(w, "creator_projects.html", map[string]any{"User": u, "Projects": projects, "Files": app.categorizedMediaFiles(u.Username), "Error": "项目名称不能为空", "Workspace": "compose", "WorkspacePage": "project"})
 			return
 		}
 		if action == "update" {
@@ -212,7 +212,7 @@ func (app *App) handleCreatorMemories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		app.render(w, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "memory"})
+		app.render(w, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": app.categorizedMediaFiles(u.Username), "Flash": r.URL.Query().Get("msg"), "Workspace": "compose", "WorkspacePage": "memory"})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -238,7 +238,7 @@ func (app *App) handleCreatorMemories(w http.ResponseWriter, r *http.Request) {
 	} else {
 		item := memoryFromRequest(r)
 		if item.Date == "" || item.Title == "" {
-			app.render(w, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": listMediaFiles(app.userMediaDir(u.Username), userMediaPublicPrefix(u.Username)), "Error": "年月和标题不能为空", "Workspace": "compose", "WorkspacePage": "memory"})
+			app.render(w, "creator_memories.html", map[string]any{"User": u, "Memories": memories, "Files": app.categorizedMediaFiles(u.Username), "Error": "年月和标题不能为空", "Workspace": "compose", "WorkspacePage": "memory"})
 			return
 		}
 		if action == "update" {

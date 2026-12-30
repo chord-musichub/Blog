@@ -20,7 +20,7 @@ function fixture(t, extra = {}) {
     assert(guard.test(code),'fixture must identify the privilege guard: '+name);
     fs.writeFileSync(path.join(source,'deploy',name),code.replace(guard,'if false; then'));
   }
-  for (const name of ['push-server.sh','publish.sh','prune-releases.py','release-common.sh']) {
+  for (const name of ['push-server.sh','publish.sh','prune-releases.py','content-index.py','release-common.sh']) {
     fs.copyFileSync(path.join(repo,'deploy',name),path.join(source,'deploy',name));
   }
   fs.writeFileSync(path.join(source,'go.mod'),'module fixture\n');

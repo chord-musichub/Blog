@@ -93,7 +93,7 @@ func TestMediaWorkflowDeleteRenameReuploadAndRestart(t *testing.T) {
 	if files := listMediaFiles(app.userMediaDir("admin"), "/uploads/admin/"); len(files) != 0 {
 		t.Fatalf("removed media resurrected: %+v", files)
 	}
-	// Editor upload reuses a previously deleted name; the live bytes must win
+	// New uploads must not silently reassign an old public URL.
 	// without clearing the marker or reviving the repository fallback.
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -111,9 +111,20 @@ func TestMediaWorkflowDeleteRenameReuploadAndRestart(t *testing.T) {
 	if res := mediaRequest(app, req); res.Code != 200 {
 		t.Fatalf("reupload failed: %d %s", res.Code, res.Body.String())
 	}
-	get("cover-photo.png", 200, "fresh-upload")
-	post("delete", "cover-photo.png", "")
 	get("cover-photo.png", 404, "")
+	files := app.categorizedMediaFiles("admin")
+	if len(files) != 1 || files[0].DisplayName() != "photo.png" || strings.Contains(files[0].Path, "photo") {
+		t.Fatalf("unexpected uploaded media: %+v", files)
+	}
+	name := filepath.Base(files[0].Name)
+	get(name, 200, "fresh-upload")
+	post("label", name, "相册照片")
+	get(name, 200, "fresh-upload")
+	if files := app.categorizedMediaFiles("admin"); len(files) != 1 || files[0].DisplayName() != "相册照片" {
+		t.Fatal("display name lost")
+	}
+	post("delete", name, "")
+	get(name, 404, "")
 }
 
 func TestMediaRemovalFailurePreservesFile(t *testing.T) {
