@@ -66,6 +66,23 @@ async function check(browser,width,direct=false){
    assert.equal(await page.locator('#headerMusic [data-home-music-title]').textContent(),'continuity');
    assert(await page.locator('#headerMusic [data-home-music-seek]').isVisible());
    await activate('#headerMusicToggle');
+   if(direct){
+     // A slow read should not stall a newer destination or disturb the audio.
+     let release;
+     const gate=new Promise(resolve=>{release=resolve;});
+     await page.route(origin+'/write/articles/new?slow=1',async route=>{
+       await gate;
+       await route.abort().catch(()=>{});
+     });
+     try{
+       const started=page.waitForRequest(origin+'/write/articles/new?slow=1');
+       await page.evaluate(()=>SonglineDocumentTransition.visit(new URL('/write/articles/new?slow=1',location.href)));
+       await started;
+       await adminLink('[data-cc-page="media"]','/write/admin/media');
+       assert.equal(await page.locator('[data-admin-client-nav][data-loading]').count(),0);
+       await page.goBack();await at('/write/account');
+     }finally{release();}
+   }
    await adminLink('[data-cc-page="media"]','/write/admin/media');
    await page.goBack();await at('/write/account');
    await page.goForward();await at('/write/admin/media');

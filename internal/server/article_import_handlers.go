@@ -26,29 +26,29 @@ func (app *App) handleUploadArticle(w http.ResponseWriter, r *http.Request) {
 	defer app.articleMu.Unlock()
 	r.Body = http.MaxBytesReader(w, r.Body, 1200*1024)
 	if err := r.ParseMultipartForm(1200 * 1024); err != nil {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "上传失败：文件过大或表单格式错误"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "上传失败：文件过大或表单格式错误"})
 		return
 	}
 	file, header, err := r.FormFile("mdfile")
 	if err != nil {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "请选择一个 .md 文件"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "请选择一个 .md 文件"})
 		return
 	}
 	defer file.Close()
 	if !strings.HasSuffix(strings.ToLower(header.Filename), ".md") && !strings.HasSuffix(strings.ToLower(header.Filename), ".markdown") {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "只允许上传 .md / .markdown 文件"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "只允许上传 .md / .markdown 文件"})
 		return
 	}
 	b, err := io.ReadAll(io.LimitReader(file, 1024*1024+1))
 	if err != nil || len(b) > 1024*1024 {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "读取失败，或文件超过 1MB"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "读取失败，或文件超过 1MB"})
 		return
 	}
 	text := strings.TrimPrefix(string(b), "\ufeff")
 	fm, body := parseFrontMatter(text)
 	body = strings.TrimSpace(stripUnsafeHTML(body))
 	if body == "" {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "Markdown 正文不能为空"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "Markdown 正文不能为空"})
 		return
 	}
 	title := firstNonEmpty(r.FormValue("title"), fm["title"], firstMarkdownHeading(body), strings.TrimSuffix(header.Filename, filepath.Ext(header.Filename)))
@@ -63,7 +63,7 @@ func (app *App) handleUploadArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if title == "" || slug == "" {
-		app.render(w, "upload.html", map[string]any{"User": u, "Error": "无法识别标题或 slug，请手动填写"})
+		app.renderPage(w, r, "upload.html", map[string]any{"User": u, "Error": "无法识别标题或 slug，请手动填写"})
 		return
 	}
 	if app.store.SlugExists(slug, "") {

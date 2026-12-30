@@ -9,7 +9,7 @@
 </div>
 {{end}}
 
-{{template "admin-head" (dict "Title" "外观主题" "Data" . "Navigation" true "ExtraStyle" "/static/theme-settings.css?v=1")}}
+{{template "admin-head" (dict "Title" "外观主题" "Data" . "Navigation" true "ExtraStyle" (adminAsset "/static/theme-settings.css"))}}
 <body>
 {{template "admin-client-nav" .}}
 <main class="wrap wide settings-page">
@@ -88,8 +88,8 @@
     </form>
   </section>
 </main>
-<script src="/static/media-upload.js?v=4"></script>
-<script src="/static/cover-uploader.js?v=22.12.4"></script>
-<script src="/static/theme-settings.js?v=2"></script>
+<script src="{{adminAsset "/static/media-upload.js"}}"></script>
+<script src="{{adminAsset "/static/cover-uploader.js"}}"></script>
+<script src="{{adminAsset "/static/theme-settings.js"}}"></script>
 </body>
 </html>

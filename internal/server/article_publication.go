@@ -244,7 +244,7 @@ func (app *App) handlePublicationRepair(w http.ResponseWriter, r *http.Request) 
 	}
 	if r.Method == http.MethodGet {
 		app.buildMu.Unlock()
-		app.render(w, "publication_repair.html", map[string]any{"User": u, "Entries": entries, "Workspace": "admin", "Flash": r.URL.Query().Get("msg")})
+		app.renderPage(w, r, "publication_repair.html", map[string]any{"User": u, "Entries": entries, "Workspace": "admin", "Flash": r.URL.Query().Get("msg")})
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 8192)

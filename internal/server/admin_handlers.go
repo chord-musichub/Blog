@@ -58,7 +58,7 @@ func (app *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		// 自己的创作留在首页，成员和管理员的稿件均可代管。
 		include = func(user User) bool { return user.Username != u.Username }
 	}
-	app.render(w, "admin.html", map[string]any{
+	app.renderPage(w, r, "admin.html", map[string]any{
 		"User":           u,
 		"ArticleGroups":  articleGroupsByAuthor(articles, users, include),
 		"Users":          users,
@@ -72,7 +72,7 @@ func (app *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 func (app *App) handleNewUser(w http.ResponseWriter, r *http.Request) {
 	u, _ := app.currentUser(r)
 	if r.Method == http.MethodGet {
-		app.render(w, "new_user.html", map[string]any{"User": u})
+		app.renderPage(w, r, "new_user.html", map[string]any{"User": u})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -85,7 +85,7 @@ func (app *App) handleNewUser(w http.ResponseWriter, r *http.Request) {
 	}
 	err := app.store.CreateUser(r.FormValue("username"), r.FormValue("display"), r.FormValue("role"), r.FormValue("account_type"), r.FormValue("password"))
 	if err != nil {
-		app.render(w, "new_user.html", map[string]any{"User": u, "Error": err.Error()})
+		app.renderPage(w, r, "new_user.html", map[string]any{"User": u, "Error": err.Error()})
 		return
 	}
 	if err := app.runHugo(r.Context()); err != nil {

@@ -218,6 +218,9 @@ td .actions{gap:8px}
 .admin-message-card form{margin-top:16px}
 .password-field{position:relative;display:block}
 .password-field input{padding-right:48px}
+/* Edge adds its own reveal control while the password field has focus. */
+.password-field input::-ms-reveal{display:none}
+.password-field input::-ms-clear{display:none}
 .password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
 .auth-page{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 20% 10%,var(--admin-soft),transparent 60%),var(--admin-bg)}
 .auth-page>.admin-theme-icon-button{position:fixed;top:22px;right:26px}
@@ -389,16 +392,31 @@ td .actions{gap:8px}
 .creator-menu>summary{list-style:none;display:grid;place-items:center;width:42px;height:44px;border-radius:50%}
 .creator-menu>summary::-webkit-details-marker,.creator-entry--saved>summary::-webkit-details-marker{display:none}
 .creator-menu:is([open],:hover) .identity-avatar{outline:2px solid var(--admin-accent);outline-offset:2px}
-.creator-menu-panel{position:absolute;right:0;top:calc(100% + 6px);width:216px;background:var(--admin-panel-strong);border:1px solid var(--admin-border);border-radius:12px;padding:6px;box-shadow:0 12px 36px #0a1c2b22}
+.creator-menu-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(244px,calc(100vw - 32px));max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain;background:var(--admin-panel-strong);border:1px solid var(--admin-border);border-radius:12px;padding:6px;box-shadow:0 12px 36px #0a1c2b22}
 .account-info{display:grid;gap:2px;padding:10px 12px 14px;overflow-wrap:anywhere;border-bottom:1px solid var(--admin-border);margin-bottom:5px}
-.creator-menu-panel>a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:7px;color:var(--admin-text)}
-.creator-menu-panel>a:hover{background:var(--admin-soft);color:var(--admin-accent)}
+.creator-menu-panel :is(a,button){display:flex;justify-content:flex-start;text-align:left;width:100%;font:inherit;background:transparent;border:0;align-items:center;gap:12px;padding:11px 12px;border-radius:7px;color:var(--admin-text)}
+.creator-menu-panel :is(a,button):is(:hover,:focus-visible){background:var(--admin-soft);color:var(--admin-accent)}
 .creator-menu-panel .admin-client-logout:hover,.icon-button.danger:hover{background:color-mix(in srgb,var(--danger) 9%,transparent);color:var(--danger)}
+.creator-menu-panel form{margin:0}
+.account-choices{border-bottom:1px solid var(--admin-border);padding:6px 0;margin:4px 0}
+.account-choices:not(:first-child){border-top:1px solid var(--admin-border)}
+.account-choices>small{display:block;padding:4px 12px}
+.account-choices button{padding-block:7px}
+.account-choices img{border-radius:50%;object-fit:cover;flex-shrink:0}
+.account-choices button span{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.account-choices button small{display:block}
+@media(max-width:420px){
+  .auth-home-link{min-width:44px;justify-content:center;padding-inline:8px}
+  .auth-home-link>span{display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 @media(min-width:701px){
   :root[data-compact-rail="1"]{--rail-width:72px}
   [data-compact-rail="1"] .creator-rail{padding-inline:12px}
-  [data-compact-rail="1"] .creator-rail a{justify-content:center;padding-inline:0}
-  [data-compact-rail="1"] .creator-rail a>span{display:block;position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+  .creator-rail{overflow-x:hidden}
+  .creator-rail a>span{display:block;overflow:hidden;white-space:nowrap}
+  .creator-rail .rail-publish>span{max-width:135px}
+  [data-compact-rail="1"] .creator-rail a{padding-inline:13px;gap:0}
+  [data-compact-rail="1"] .creator-rail a>span{opacity:0;max-width:0}
   :root:not([data-compact-rail="1"]) .mobile-compose{display:none}
 }
 .security-options summary{font-size:16px;font-weight:600}
@@ -496,4 +514,26 @@ td .actions{gap:8px}
   .list-heading{gap:6px}
   .list-heading h1{font-size:20px}
   .creator-entry--saved>summary{gap:7px}
+}
+
+@keyframes admin-enter{from{opacity:.65;translate:0 4px}}
+@keyframes menu-enter{from{opacity:0;transform:translateY(-5px) scale(.98)}}
+@keyframes rail-shade{from{opacity:0}}
+@keyframes admin-loading{from{transform:scaleX(0)}to{transform:scaleX(.95)}}
+@media(prefers-reduced-motion:no-preference){
+  .creator-menu[open]>.creator-menu-panel{animation:menu-enter .16s ease-out;transform-origin:top right}
+  .creator-rail-backdrop{animation:rail-shade .2s ease-out}
+  .has-admin-client-nav>main.wrap:not(:has(.admin-workspace-section)),.admin-workspace-section:not([hidden]){animation:admin-enter .18s ease-out}
+  .rail-toggle svg{transition:transform .2s ease}
+  .rail-toggle[aria-expanded="false"] svg{transform:scaleX(.85)}
+  .admin-client-links a .admin-icon{transition:transform .18s ease}
+  .admin-client-links a:hover .admin-icon{transform:translateX(2px)}
+  .admin-client-nav[data-loading]::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--admin-accent);pointer-events:none;transform:scaleX(0);transform-origin:left;animation:admin-loading 1.6s .16s ease-out forwards}
+}
+@media(min-width:701px) and (prefers-reduced-motion:no-preference){
+  .creator-rail{transition:width .22s cubic-bezier(.22,.7,.3,1),padding .22s ease}
+  body:has(.creator-rail)>main.wrap{transition:margin-left .22s cubic-bezier(.22,.7,.3,1)}
+  .creator-rail a{transition:background .16s,color .16s,padding .22s ease,gap .22s ease}
+  .creator-rail a>span{transition:opacity .13s .07s,max-width .22s ease}
+  [data-compact-rail="1"] .creator-rail a>span{transition-delay:0s}
 }

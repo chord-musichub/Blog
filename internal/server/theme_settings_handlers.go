@@ -14,7 +14,7 @@ func (app *App) handleThemeSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render := func(message string) {
-		app.render(w, "theme_settings.html", map[string]any{
+		app.renderPage(w, r, "theme_settings.html", map[string]any{
 			"User": u, "Theme": theme, "SettingsSection": "theme", "Flash": r.URL.Query().Get("msg"), "Error": message,
 		})
 	}

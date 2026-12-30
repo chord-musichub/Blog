@@ -40,6 +40,9 @@ func publicationFixture(t *testing.T) (*App, User, User) {
 func articleRequest(app *App, method, target string, form url.Values, user User) *http.Request {
 	r := httptest.NewRequest(method, target, strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if user.Username == "" {
+		return r
+	}
 	cookie := httptest.NewRecorder()
 	app.setSession(cookie, user.Username, false)
 	r.AddCookie(cookie.Result().Cookies()[0])

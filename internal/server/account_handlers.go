@@ -35,7 +35,7 @@ func (app *App) handleComposeHub(w http.ResponseWriter, r *http.Request) {
 		app.redirect(w, r, "/articles/new", http.StatusSeeOther)
 		return
 	}
-	app.render(w, "compose_hub.html", map[string]any{
+	app.renderPage(w, r, "compose_hub.html", map[string]any{
 		"User":          u,
 		"Flash":         r.URL.Query().Get("msg"),
 		"Workspace":     "compose",
@@ -107,7 +107,7 @@ func (app *App) handleAccount(w http.ResponseWriter, r *http.Request) {
 	u, _ := app.currentUser(r)
 	coverFiles := app.categorizedMediaFiles(u.Username)
 	if r.Method == http.MethodGet {
-		app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Flash": r.URL.Query().Get("msg"), "SettingsSection": "account"})
+		app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Flash": r.URL.Query().Get("msg"), "SettingsSection": "account"})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -134,7 +134,7 @@ func (app *App) handleAccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err := app.store.CreateUser(r.FormValue("username"), r.FormValue("display"), r.FormValue("role"), r.FormValue("account_type"), r.FormValue("password")); err != nil {
-			app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
 			return
 		}
 		if err := app.runHugo(r.Context()); err != nil {
@@ -150,31 +150,31 @@ func (app *App) handleAccount(w http.ResponseWriter, r *http.Request) {
 		avatar := r.FormValue("avatar")
 		cover := r.FormValue("cover")
 		if uploaded, err := app.saveAccountImageUpload(r, u.Username, "avatar_file", "avatar"); err != nil {
-			app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "头像上传失败：" + err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "头像上传失败：" + err.Error()})
 			return
 		} else if uploaded != "" {
 			avatar = uploaded
 		}
 		if uploaded, err := app.saveAccountImageUpload(r, u.Username, "cover_file", "friend-cover"); err != nil {
-			app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "横幅上传失败：" + err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "横幅上传失败：" + err.Error()})
 			return
 		} else if uploaded != "" {
 			cover = uploaded
 		}
 
 		if err := app.store.SaveOwnProfile(u.Username, r.FormValue("display_name"), r.FormValue("bio"), r.FormValue("homepage"), avatar, cover); err != nil {
-			app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
 			return
 		}
 		newProfileUser, _ := app.store.GetUser(u.Username)
 		if err := app.syncUserProfileToFriendsJSON(oldProfileUser, newProfileUser); err != nil {
 			log.Printf("sync profile to friends.json error: %v", err)
-			app.render(w, "account.html", map[string]any{"User": newProfileUser, "CoverFiles": coverFiles, "Error": "个人资料已保存，但同步朋友页失败：" + err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": newProfileUser, "CoverFiles": coverFiles, "Error": "个人资料已保存，但同步朋友页失败：" + err.Error()})
 			return
 		}
 		if err := app.runHugo(r.Context()); err != nil {
 			log.Printf("hugo build after profile save error: %v", err)
-			app.render(w, "account.html", map[string]any{"User": newProfileUser, "CoverFiles": coverFiles, "Error": "个人资料已保存，但公开站重建失败，请看日志：" + err.Error()})
+			app.renderPage(w, r, "account.html", map[string]any{"User": newProfileUser, "CoverFiles": coverFiles, "Error": "个人资料已保存，但公开站重建失败，请看日志：" + err.Error()})
 			return
 		}
 		app.redirect(w, r, "/settings?msg=个人资料已保存，公开站已重建", http.StatusSeeOther)
@@ -184,12 +184,15 @@ func (app *App) handleAccount(w http.ResponseWriter, r *http.Request) {
 	newPass := r.FormValue("new_password")
 	confirm := r.FormValue("confirm_password")
 	if newPass != confirm {
-		app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "两次输入的新密码不一致"})
+		app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": "两次输入的新密码不一致"})
 		return
 	}
+	active, _ := app.activeSession(r)
 	if err := app.store.ChangeOwnPassword(u.Username, oldPass, newPass); err != nil {
-		app.render(w, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
+		app.renderPage(w, r, "account.html", map[string]any{"User": u, "CoverFiles": coverFiles, "Error": err.Error()})
 		return
 	}
+	active.user, _ = app.store.GetUser(u.Username)
+	app.writeSession(w, "session", active)
 	app.redirect(w, r, "/settings?msg=账号密码已修改", http.StatusSeeOther)
 }

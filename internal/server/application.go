@@ -8,7 +8,9 @@ import (
 )
 
 func newApp(cfg Config, store *Store) *App {
+	assets := loadAdminAssets()
 	funcs := template.FuncMap{
+		"adminAsset": assets.url,
 		"dict": func(values ...any) (map[string]any, error) {
 			if len(values)%2 != 0 {
 				return nil, fmt.Errorf("dict expects even arg count")
@@ -71,6 +73,7 @@ func newApp(cfg Config, store *Store) *App {
 	tpl := template.Must(template.New("").Funcs(funcs).ParseGlob("frontend/admin/templates/*.html"))
 	template.Must(tpl.ParseFiles("frontend/site/layouts/partials/home/music.html", "frontend/site/layouts/partials/home/music-toggle.html"))
 	return &App{
+		assets:     assets,
 		cfg:        cfg,
 		store:      store,
 		tpl:        tpl,

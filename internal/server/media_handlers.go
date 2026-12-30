@@ -62,7 +62,7 @@ func (app *App) renderMediaLibrary(w http.ResponseWriter, r *http.Request, media
 	for k, v := range extra {
 		data[k] = v
 	}
-	app.render(w, "media.html", data)
+	app.renderPage(w, r, "media.html", data)
 }
 
 // 后台媒体库的路由入口：页面展示与动作分发。

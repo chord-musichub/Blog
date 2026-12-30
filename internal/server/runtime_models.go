@@ -57,6 +57,7 @@ type Config struct {
 
 // App 保存 HTTP 服务运行所需的共享依赖和构建锁。
 type App struct {
+	assets    adminAssets
 	cfg       Config
 	store     *Store
 	tpl       *template.Template

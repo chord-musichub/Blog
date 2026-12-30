@@ -17,7 +17,7 @@ func (app *App) handleManuscriptSettings(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method == http.MethodGet {
-		app.render(w, "manuscript_settings.html", map[string]any{
+		app.renderPage(w, r, "manuscript_settings.html", map[string]any{
 			"User":            u,
 			"Settings":        settings,
 			"Flash":           r.URL.Query().Get("msg"),
@@ -151,7 +151,7 @@ func (app *App) handleSiteSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	origin := app.cfg.publicOrigin()
 	render := func(message string) {
-		app.render(w, "site_settings.html", map[string]any{
+		app.renderPage(w, r, "site_settings.html", map[string]any{
 			"User": u, "Settings": settings, "SettingsSection": "site", "PublicOrigin": origin,
 			"IndexNow": app.indexNow.status(),
 			"Flash":    r.URL.Query().Get("msg"), "Error": message,

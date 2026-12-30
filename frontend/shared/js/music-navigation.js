@@ -26,7 +26,7 @@ export function createNavigation(transition){
   const player = window.__songlineHomeMusicPlayer;
   const audio = document.querySelector('body > audio[data-home-music-audio]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let shell, busy = false, queued, reverting = false;
+  let shell, busy = false, queued, reverting = false, pendingRead;
   let current = new URL(location.href);
   let currentIndex = history.state?.creatorIndex || 0;
   let position = window.navigation?.currentEntry?.index;
@@ -74,6 +74,7 @@ export function createNavigation(transition){
 
   async function openCreator(url,options){
     const controller = new AbortController();
+    if(transition.backend && !options.body && !options.traversal) pendingRead = controller;
     const timer = setTimeout(()=>controller.abort(),options.body ? 120000 : 15000);
     let doc, target;
     try{
@@ -87,7 +88,10 @@ export function createNavigation(transition){
         throw new Error('Unexpected creator response');
       }
       doc = new DOMParser().parseFromString(await response.text(),'text/html');
-    }finally{clearTimeout(timer);}
+    }finally{
+      clearTimeout(timer);
+      pendingRead = null;
+    }
     const base = doc.head.querySelector('script[data-backend]')?.dataset.backendBase;
     if(!base || !doc.querySelector('[data-admin-client-nav],body.auth-page')) throw new Error('Missing creator layout');
     const sources = [];
@@ -115,7 +119,7 @@ export function createNavigation(transition){
       sheets.add(sheet);
     }
     await Promise.all(pending);
-    if(queued?.options.traversal) return;
+    if(queued?.options.traversal || (queued && transition.backend && !options.body && !options.traversal)) return;
     const parking = !transition.backend;
     window.dispatchEvent(new CustomEvent('songline:page-transition-start',{detail:{from:current.pathname,to:target.pathname}}));
     if(parking){
@@ -153,11 +157,15 @@ export function createNavigation(transition){
 
   async function visit(url,options={}){
     if(busy){
-      if(options.traversal || (!options.body && !queued?.options.traversal)) queued = {url,options};
+      if(options.traversal || (!options.body && !queued?.options.traversal)){
+        queued = {url,options};
+        // Only supersede an in-flight read. Never abort or replay a write.
+        pendingRead?.abort();
+      }
       return;
     }
     const editor = document.getElementById('article-form');
-    if(!options.body && editor?.hasUnsavedChanges?.() &&
+    if((!options.body || options.form?.hasAttribute('data-account-action')) && editor?.hasUnsavedChanges?.() &&
        !confirm(window.SonglineI18n?.t('文章尚未保存，确定离开吗？') || '文章尚未保存，确定离开吗？')){
       if(options.traversal){
         const delta = Number.isInteger(position) ? position - window.navigation.currentEntry.index :
@@ -170,6 +178,8 @@ export function createNavigation(transition){
     busy = true;
     const entering = !transition.backend && transition.isBackend(url);
     const returning = transition.backend && !transition.isBackend(url);
+    const header = document.querySelector('[data-admin-client-nav]');
+    header?.setAttribute('data-loading','');
     try{
       if(!options.traversal){
         if(entering) window.SonglinePageTransition.saveHistory();
@@ -194,12 +204,14 @@ export function createNavigation(transition){
       currentIndex = currentState?.creatorIndex ?? 0;
       position = window.navigation?.currentEntry?.index;
     }catch(error){
+      if(error.name==='AbortError' && queued && !options.body) return;
       console.warn('[music-navigation]',error);
       if(options.body && options.form?.isConnected){
         editor?.resetSubmission?.();
         window.alert('无法确认提交结果，请检查网络和保存状态。');
       }else location.assign(options.body ? location.href : url.href);
     }finally{
+      header?.removeAttribute('data-loading');
       root.classList.remove('document-cover','is-document-covered','is-document-revealing');
       busy = false;
       if(queued){

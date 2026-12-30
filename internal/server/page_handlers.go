@@ -41,5 +41,5 @@ func (app *App) handleHome(w http.ResponseWriter, r *http.Request) {
 	// 首页始终只展示登录者自己的稿件。审核管理员从专门的工作台按作者查看全站稿件，
 	// 站主需要编辑成员文章时也从成员文章入口进入，避免创作首页被所有人的稿件淹没。
 	articles := app.store.ArticlesByAuthor(u.Username)
-	app.render(w, "home.html", map[string]any{"User": u, "Articles": articles, "Flash": r.URL.Query().Get("msg"), "IsDashboard": true})
+	app.renderPage(w, r, "home.html", map[string]any{"User": u, "Articles": articles, "Flash": r.URL.Query().Get("msg"), "IsDashboard": true})
 }

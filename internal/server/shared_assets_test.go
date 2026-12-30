@@ -53,3 +53,22 @@ func TestSharedAssetsAreAvailableBeforeHugoBuild(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminAssetsCacheOnlyExactContentVersions(t *testing.T) {
+	app, _, _ := publicationFixture(t)
+	handler := app.router()
+	for _, path := range []string{"/static/creator-center.css", "/static/admin-nav.js", "/static/i18n.js"} {
+		versioned := app.assets.url(path)
+		if path == versioned {
+			t.Fatalf("unversioned asset %s", path)
+		}
+		for _, target := range []string{versioned, path, path + "?v=old"} {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, target, nil))
+			cached := w.Header().Get("Cache-Control") == "public, max-age=31536000, immutable"
+			if cached != (target == versioned) || (cached && (w.Code != 200 || w.Body.Len() == 0)) {
+				t.Fatalf("wrong cache policy for %s", target)
+			}
+		}
+	}
+}

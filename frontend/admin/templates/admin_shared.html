@@ -1,7 +1,7 @@
 {{define "admin-head"}}
 <head>
   <meta charset="utf-8">
-  <script defer src="/static/i18n.js?v=11" data-catalog="/static/i18n-catalog.json?v=13"></script>
+  <script defer src="{{adminAsset "/static/i18n.js"}}" data-catalog="{{adminAsset "/static/i18n-catalog.json"}}"></script>
   <script>
     try {
       if(localStorage.getItem("songline-language")==="en"){
@@ -29,15 +29,15 @@
       document.documentElement.dataset.adminTheme = theme === 'dark' ? 'dark' : 'light';
     })();
   </script>
-  <link rel="stylesheet" href="/static/creator-center.css?v=23.6.0">
+  <link rel="stylesheet" href="{{adminAsset "/static/creator-center.css"}}">
   {{with .ExtraStyle}}<link rel="stylesheet" href="{{.}}">{{end}}
-  <link rel="stylesheet" href="/static/i18n.css?v=2">
-  <script defer src="/static/admin-theme.js?v=23.6.0"></script>
-  <link rel="stylesheet" href="/static/music-player.css">
-  <script defer src="/static/admin-nav.js?v=23.6.0"></script>
-  <script defer src="/static/creator-center.js?v=23.6.0"></script>
-<script defer src="/static/resource-readiness.js?v=23.1.0"></script>
-  <script src="/static/document-transition.js?v=23.6.0" data-backend data-backend-base="{{adminURL "/"}}"></script>
+  <link rel="stylesheet" href="{{adminAsset "/static/i18n.css"}}">
+  <script defer src="{{adminAsset "/static/admin-theme.js"}}"></script>
+  <link rel="stylesheet" href="{{adminAsset "/static/music-player.css"}}">
+  <script defer src="{{adminAsset "/static/admin-nav.js"}}"></script>
+  <script defer src="{{adminAsset "/static/creator-center.js"}}"></script>
+  <script defer src="{{adminAsset "/static/resource-readiness.js"}}"></script>
+  <script src="{{adminAsset "/static/document-transition.js"}}" data-backend data-backend-base="{{adminURL "/"}}"></script>
   {{with .ExtraScript}}<script defer src="{{.}}"></script>{{end}}
 </head>
 {{end}}
@@ -47,8 +47,45 @@
   <div class="header-music" id="headerMusic" inert><template>{{template "music.html" .}}</template></div>
 {{end}}
 
+{{define "account-menu"}}
+  {{if or .User .OtherAccounts}}
+  <details class="creator-menu account-menu">
+    <summary aria-label="账号菜单" title="账号菜单" data-i18n-attrs="aria-label title">
+      <img class="identity-avatar" src="{{if .User}}{{userAvatar .User.Avatar}}{{else}}{{userAvatar (index .OtherAccounts 0).Avatar}}{{end}}" alt="" data-image-fallback="/uploads/admin/friends/user-null.png">
+    </summary>
+    <div class="creator-menu-panel">
+      {{if .User}}
+      <div class="account-info"><strong>{{default .User.Username .User.DisplayName}}</strong><small>{{.User.Username}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></small></div>
+      {{if .LoginPage}}<a href="{{adminURL "/"}}">{{template "admin-icon" "back"}}<span data-i18n-ui>返回后台</span></a>
+      {{else}}<a href="{{adminURL "/account"}}">{{template "admin-icon" "user"}}<span data-i18n-ui>账号设置</span></a>{{end}}
+      {{end}}
+      {{if .OtherAccounts}}
+      <section class="account-choices">
+        <small data-i18n-ui>切换账号</small>
+        {{range .OtherAccounts}}
+        <form method="post" action="{{adminURL "/account/switch"}}" data-account-action>
+          <input type="hidden" name="proof" value="{{.Proof}}">
+          <button type="submit" name="account" value="{{.Username}}">
+            <img src="{{userAvatar .Avatar}}" alt="" width="30" height="30" loading="lazy" data-image-fallback="/uploads/admin/friends/user-null.png">
+            <span>{{.DisplayName}}{{if ne .DisplayName .Username}}<small>{{.Username}}</small>{{end}}</span>
+          </button>
+        </form>
+        {{end}}
+      </section>
+      {{end}}
+      {{if not .LoginPage}}<a href="{{adminURL "/login?add=1"}}">{{template "admin-icon" "plus"}}<span data-i18n-ui>添加账号</span></a>{{end}}
+      <form method="post" action="{{adminURL "/logout"}}" data-account-action>
+        <input type="hidden" name="proof" value="{{.LogoutProof}}">
+        {{if .User}}<button class="admin-client-logout" type="submit">{{template "admin-icon" "logout"}}<span data-i18n-ui>退出登录</span></button>{{end}}
+        {{if .OtherAccounts}}<button type="submit" name="all" value="1">{{template "admin-icon" "logout"}}<span data-i18n-ui>退出全部账号</span></button>{{end}}
+      </form>
+    </div>
+  </details>
+  {{end}}
+{{end}}
+
 {{define "admin-client-nav"}}
-<header class="admin-client-nav" data-admin-client-nav data-base="{{adminURL "/"}}" data-creator="{{.User.Username}}">
+<header class="admin-client-nav" data-admin-client-nav data-account-state="{{.AccountState}}" data-base="{{adminURL "/"}}" data-creator="{{.User.Username}}">
   <button class="rail-toggle icon-button" type="button" aria-label="展开导航" aria-expanded="false" aria-controls="creatorRail" data-i18n-attrs="aria-label">{{template "admin-icon" "menu"}}</button>
   <a class="admin-client-brand" href="{{adminURL "/"}}"><img class="creator-brand-mark" src="{{default "/uploads/admin/logo/main_logo.png" .Settings.Site.LogoIcon}}" alt="" data-image-fallback="/uploads/admin/logo/main_logo.png"><span>{{if isAdminUser .User}}<span class="i18n-copy" data-i18n-ui>管理中心</span>{{else}}<span class="i18n-copy" data-i18n-ui>创作中心</span>{{end}}</span></a>
   <div class="admin-client-actions">
@@ -56,14 +93,7 @@
     <a class="admin-client-home icon-button" href="{{publicURL}}" data-document-transition aria-label="返回网站主页" title="返回网站主页" data-i18n-attrs="aria-label title">{{template "admin-icon" "home"}}</a>
     <button class="admin-theme-icon-button" data-admin-theme-toggle type="button" aria-label="切换主题" title="切换主题" data-i18n-attrs="aria-label title">◐</button>
     <button class="language-toggle" data-language-toggle type="button" aria-label="切换为英文">中</button>
-    <details class="creator-menu account-menu">
-      <summary aria-label="账号菜单" title="账号菜单" data-i18n-attrs="aria-label title"><img class="identity-avatar" src="{{userAvatar .User.Avatar}}" alt="" data-image-fallback="/uploads/admin/friends/user-null.png"></summary>
-      <div class="creator-menu-panel">
-        <div class="account-info"><strong>{{default .User.Username .User.DisplayName}}</strong><small>{{.User.Username}} · <span class="i18n-copy" data-i18n-ui>{{roleText .User.Role}}</span></small></div>
-        <a href="{{adminURL "/account"}}">{{template "admin-icon" "user"}}<span data-i18n-ui>账号设置</span></a>
-        <a class="admin-client-logout" href="{{adminURL "/logout"}}">{{template "admin-icon" "logout"}}<span data-i18n-ui>退出登录</span></a>
-      </div>
-    </details>
+    {{template "account-menu" .}}
   </div>
 </header>
 <aside class="creator-rail" id="creatorRail" aria-label="创作中心导航" data-i18n-attrs="aria-label">

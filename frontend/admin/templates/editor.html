@@ -1,4 +1,4 @@
-{{template "admin-head" (dict "Title" "文章创作" "Data" . "Navigation" true "ExtraStyle" "/static/editor.css?v=2")}}
+{{template "admin-head" (dict "Title" "文章创作" "Data" . "Navigation" true "ExtraStyle" (adminAsset "/static/editor.css"))}}
 <body>
 {{template "admin-client-nav" .}}
 <main class="wrap wide workspace-shell editor-workspace">
@@ -76,9 +76,9 @@
   {{if canDeleteArticle .User .Article}}<form id="article-delete-form" method="post" action="{{adminURL (printf "/articles/%s/delete" .Article.ID)}}" data-content-delete onsubmit="return confirm(window.SonglineI18n ? window.SonglineI18n.t('确定删除这篇文章吗？已发布内容将从公开站移除。') : '确定删除这篇文章吗？已发布内容将从公开站移除。')">{{if $review}}<input type="hidden" name="from" value="reviews">{{end}}</form>{{end}}
   {{template "media-crop-dialog" .}}
 </main>
-<script src="/static/markdown-renderer.js?v=20.3.5"></script>
-<script src="/static/editor.js?v=24.0.0"></script>
-<script src="/static/cover-cropper.js?v=22.12.4"></script>
-<script src="/static/media-upload.js?v=4"></script><script src="/static/cover-uploader.js?v=22.12.4"></script>
-<script src="/static/editor-import.js?v=24.0.0"></script>
+<script src="{{adminAsset "/static/markdown-renderer.js"}}"></script>
+<script src="{{adminAsset "/static/editor.js"}}"></script>
+<script src="{{adminAsset "/static/cover-cropper.js"}}"></script>
+<script src="{{adminAsset "/static/media-upload.js"}}"></script><script src="{{adminAsset "/static/cover-uploader.js"}}"></script>
+<script src="{{adminAsset "/static/editor-import.js"}}"></script>
 </body></html>

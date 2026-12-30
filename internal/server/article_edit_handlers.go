@@ -32,7 +32,7 @@ func (app *App) renderArticleEditor(w http.ResponseWriter, r *http.Request, u Us
 	}
 	catalog := publishedTags(app.store.AllArticles())
 	a.Tags = catalog.normalize(strings.Join(a.Tags, ","))
-	app.render(w, "editor.html", map[string]any{
+	app.renderPage(w, r, "editor.html", map[string]any{
 		"TagChoices": catalog.popular,
 		"User":       u, "Article": a, "Mode": mode, "Flash": flash, "Error": problem, "ErrorField": field,
 		"FromReviews": r.FormValue("from") == "reviews",
